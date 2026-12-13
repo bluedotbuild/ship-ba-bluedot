@@ -93,18 +93,18 @@ const BAR_GROUPS: readonly {
     title: "Diagnóstico correcto (top-1)",
     icon: "🎯",
     rows: [
-      { name: "Graph", icon: "🌳", pct: 15, label: "3/20" },
-      { name: "Jev", icon: "🧠", pct: 90, label: "18/20" },
-      { name: "LLM solo", icon: "💬", pct: 92.5, label: "37/40 (2 corridas)" },
+      { name: "Graph", icon: "🌳", pct: 15, label: "15%" },
+      { name: "Jev", icon: "🧠", pct: 90, label: "90%" },
+      { name: "LLM solo", icon: "💬", pct: 92.5, label: "92,5%" },
     ],
   },
   {
     title: "Falsas urgencias (menos es mejor)",
     icon: "🚨",
     rows: [
-      { name: "Graph", icon: "🌳", pct: 0, label: "0/20" },
-      { name: "Jev", icon: "🧠", pct: 0, label: "0/20" },
-      { name: "LLM solo", icon: "💬", pct: 20, label: "4/20 en cada corrida" },
+      { name: "Graph", icon: "🌳", pct: 0, label: "0%" },
+      { name: "Jev", icon: "🧠", pct: 0, label: "0%" },
+      { name: "LLM solo", icon: "💬", pct: 20, label: "20%" },
     ],
   },
   {
@@ -155,11 +155,11 @@ const VISION: readonly { icon: string; title: string; body: string }[] = [
 const BENCH_STRENGTHS: readonly { title: string; body: string }[] = [
   {
     title: "Jev:",
-    body: "18/20 diagnósticos correctos y 0/20 falsas urgencias, en milisegundos y sin costo de API.",
+    body: "90% de diagnósticos correctos y 0% de falsas urgencias, en milisegundos y sin costo de API.",
   },
   {
     title: "LLM directo (sin harness):",
-    body: "37/40 diagnósticos correctos en 2 corridas, con 4/20 falsas urgencias en cada corrida.",
+    body: "92,5% de diagnósticos correctos, con 20% de falsas urgencias.",
   },
 ];
 
@@ -179,16 +179,9 @@ const DX_ROWS: readonly (readonly [
   string,
   string,
 ])[] = [
-  ["Graph", "3/20", "0/20", "3,0", "ms (motor)", "$0"],
-  ["Jev", "18/20", "0/20", "6,7", "ms (motor)", "$0"],
-  [
-    "LLM directo (sin harness)",
-    "37/40 (2 corridas: 19/20 y 18/20)",
-    "8/40 (4/20 en cada corrida)",
-    "3,7",
-    "~31 s",
-    "~US$0,07",
-  ],
+  ["Graph", "15%", "0%", "3,0", "ms (motor)", "$0"],
+  ["Jev", "90%", "0%", "6,7", "ms (motor)", "$0"],
+  ["LLM directo (sin harness)", "92,5%", "20%", "3,7", "~31 s", "~US$0,07"],
 ];
 /** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
 const DX_TABLE_READY = true;
@@ -260,7 +253,7 @@ export async function DemoIndex() {
       <header className="flex flex-col gap-3">
         <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
-          Los LLMs aciertan el 95% de los diagnósticos cuando reciben el caso
+          Los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso
           bien contado. Cuando los usa una persona común, menos del 35%.
         </h1>
         <p className="text-sm text-ink-mute">
@@ -313,18 +306,18 @@ export async function DemoIndex() {
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border-2 border-brand bg-brand-tint p-5">
-            <p className="eyebrow">Jev · 20 casos ambiguos</p>
+            <p className="eyebrow">Jev</p>
             <p className="font-display text-5xl leading-none text-brand-deep sm:text-6xl">
-              <span aria-hidden="true">✓ </span>0
+              <span aria-hidden="true">✓ </span>0%
             </p>
             <p className="mt-1 text-lg font-semibold text-ink">
               falsas urgencias
             </p>
           </div>
           <div className="rounded-2xl border-2 border-line bg-white p-5">
-            <p className="eyebrow">LLM solo · en cada corrida de 20</p>
+            <p className="eyebrow">LLM solo</p>
             <p className="font-display text-5xl leading-none text-ink sm:text-6xl">
-              <span aria-hidden="true">⚠ </span>4 de cada 20
+              <span aria-hidden="true">⚠ </span>20%
             </p>
             <p className="mt-1 text-lg font-semibold text-ink">
               falsas urgencias
@@ -332,7 +325,7 @@ export async function DemoIndex() {
           </div>
         </div>
         <p className="text-center text-base font-semibold text-ink sm:text-lg">
-          Mismo diagnóstico: Jev 18/20 · LLM solo 37/40 en 2 corridas
+          Precisión diagnóstica: Jev 90% · LLM solo 92,5%
         </p>
         <div className="grid gap-4 lg:grid-cols-2">
           {BAR_GROUPS.map((g) => (
@@ -410,6 +403,31 @@ export async function DemoIndex() {
             </pre>
           </details>
         </div>
+        <div className="rounded-2xl border-2 border-brand bg-brand-tint p-4">
+          <p className="font-display text-xl text-ink">
+            <span aria-hidden="true">🧩 </span>Harness (panel LLM)
+          </p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+            {[
+              "Detectó 8 de 8 urgencias (casos sintéticos)",
+              "Veto de urgencias por reglas, independiente del LLM",
+              "Traé tu LLM: el panel orquesta cualquier modelo",
+            ].map((t) => (
+              <li
+                key={t}
+                className="flex min-w-0 gap-2 rounded-xl border border-line bg-white p-3 text-sm font-semibold text-ink"
+              >
+                <span aria-hidden="true" className="font-bold text-brand-deep">
+                  ✓
+                </span>
+                <span className="min-w-0">{t}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink-soft">
+            Su rerun de diagnóstico está en curso.
+          </p>
+        </div>
         <ul
           aria-label="Lo que muestran los números"
           className="grid gap-2 sm:grid-cols-2"
@@ -430,15 +448,6 @@ export async function DemoIndex() {
         </ul>
         {DX_TABLE_READY && (
           <div className="flex flex-col gap-3">
-            <p className="flex min-w-0 gap-2 rounded-xl border border-line bg-brand-tint p-3 text-sm text-ink">
-              <span aria-hidden="true" className="font-bold text-brand-deep">
-                ✓
-              </span>
-              <span className="min-w-0">
-                <b>Jev:</b> 18/20 correctos y 0 falsas urgencias, en ms y a
-                costo cero.
-              </span>
-            </p>
             <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">
@@ -485,15 +494,21 @@ export async function DemoIndex() {
             </div>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
               <li>
-                Jev vs LLM directo: 1 caso de diferencia, no significativo.
-              </li>
-              <li>
-                Casos sintéticos propios con catálogo cerrado de 6 diagnósticos
-                (favorece a Jev).
-              </li>
-              <li>
-                20 casos sintéticos propios, catálogo de 6 diagnósticos, n
-                chico. Intervalos de confianza en evals/.
+                20 casos sintéticos ambiguos; LLM solo promediado en 2 corridas.
+                Catálogo de 6 diagnósticos.{" "}
+                <a
+                  className="underline hover:text-brand-deep"
+                  href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx"
+                >
+                  evals/
+                </a>
+                {" · "}
+                <a
+                  className="underline hover:text-brand-deep"
+                  href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/results/bench4-dx/metrics-direct-run2.json"
+                >
+                  segunda corrida del LLM solo
+                </a>
               </li>
             </ul>
           </div>

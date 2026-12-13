@@ -1,6 +1,6 @@
 "use client";
 
-import { JEV_DX_PRUNE_PROBABILITY, JEV_IG_STOP_BITS, JEV_MAX_BANK_QUESTIONS, JEV_TABLE_STATUS, JEV_TOP_STOP_PROBABILITY, type BankQuestion, type JevAnswer, type JevDecision } from "@upa/triage-core";
+import { JEV_DIAGNOSES, JEV_DX_PRUNE_PROBABILITY, JEV_IG_STOP_BITS, JEV_MAX_BANK_QUESTIONS, JEV_TABLE_STATUS, JEV_TOP_STOP_PROBABILITY, type BankQuestion, type JevAnswer, type JevDecision } from "@upa/triage-core";
 
 const bits = (b: number) => b.toFixed(2).replace(".", ",");
 const pct = (p: number) => Math.round(p * 100) + " %";
@@ -197,9 +197,15 @@ export function JevEvolution({ history }: { history: readonly { jev: JevDecision
   const xAt = (i: number) => L + (n === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (n - 1));
   const yAt = (p: number) => T + (1 - p) * (H - T - B);
   const prob = (i: number, id: string) => history[i]!.jev.posterior.find((p) => p.id === id)?.probability ?? 0;
-  const short = (id: string) => history[0]!.jev.posterior.find((p) => p.id === id)?.label.split(" ")[0] ?? id;
+  const short = (id: string) => JEV_DIAGNOSES.find((d) => d.id === id)?.short ?? id;
   const ends = ids.map((id) => ({ id, y: yAt(prob(n - 1, id)) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < 11) ends[i]!.y = ends[i - 1]!.y + 11;
+  // Si se pasan del borde inferior, se reacomodan hacia arriba (siempre visibles dentro del gráfico).
+  const maxY = H - B;
+  for (let i = ends.length - 1; i >= 0; i--) {
+    const limit = i === ends.length - 1 ? maxY : ends[i + 1]!.y - 11;
+    if (ends[i]!.y > limit) ends[i]!.y = limit;
+  }
   const moves = history.slice(1).map((h, k) => {
     const i = k + 1;
     let best = ids[0]!, d = 0;

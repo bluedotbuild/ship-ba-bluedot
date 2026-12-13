@@ -285,7 +285,8 @@ export function GuidedFlow() {
       status: e.status,
       triggeredRuleIds: e.triggeredRuleIds,
       canProceedToDiagnosis: e.canProceedToDiagnosis,
-      needsManualReview: e.needsManualReview,
+      // «No sé» en lo que queda de seguridad u obligatorio: el motor no habilita el diagnóstico → revisión manual (Jev no sigue).
+      needsManualReview: e.needsManualReview || (!e.canProceedToDiagnosis && !e.isTerminal && consulted && e.flippableSlots.every((f) => skip.has(f.slot)) && e.missingRequired.every((x) => skip.has(x))),
       safetySlots: e.isTerminal ? [] : e.flippableSlots.filter((f) => !skip.has(f.slot)).map((f) => f.slot),
       missingRequired: e.missingRequired.filter((s) => !skip.has(s)),
       facts: e.normalizedFacts,
@@ -687,12 +688,12 @@ export function GuidedFlow() {
               <section role="alert" className="flex flex-col gap-2 rounded-xl border-4 border-orange-700 bg-orange-50 p-4 text-orange-950">
                 <p className="text-lg font-bold"><span aria-hidden="true">⚠ </span>Esto es una urgencia</p>
                 <p className="text-base font-bold">{URGENT_GUIDANCE}</p>
-                <p className="text-sm">Ya le avisamos a Pablo. No esperes la respuesta para salir.</p>
+                <p className="text-sm">No esperes ninguna respuesta para salir. (Demo: en esta versión no se envía ningún aviso automático.)</p>
               </section>
             )}
             {stop && stop.kind !== "tripped" && !signature && (
               <section role="status" className="flex flex-col gap-1 rounded-xl border-2 border-blue-800 bg-blue-50 p-4 text-blue-950">
-                <p className="text-base font-bold"><span aria-hidden="true">✓ </span>{stop.kind === "ready" ? "¡Listo! Con esto alcanza. Pablo está revisando tu caso." : "Pablo va a revisar tu caso personalmente."}</p>
+                <p className="text-base font-bold"><span aria-hidden="true">✓ </span>{stop.kind === "ready" ? "¡Listo! Con esto alcanza: tu caso queda listo para que lo revise Pablo." : "Tu caso queda para que lo revise Pablo personalmente."} <span className="font-normal">(Demo: Pablo lo ve en el panel de la derecha.)</span></p>
                 <p className="text-sm">Si mientras tanto aparece algún signo de alarma (le cuesta respirar, está muy dormido, se pone azul), andá a la guardia.</p>
               </section>
             )}
@@ -700,6 +701,7 @@ export function GuidedFlow() {
               <section role="status" aria-label="Plan de Pablo" className="flex flex-col gap-2 rounded-xl border-4 border-blue-800 bg-white p-4 text-sm text-slate-900">
                 <p className="text-lg font-bold text-blue-950"><span aria-hidden="true">✉ </span>Pablo te envió el plan</p>
                 <p><b>Qué tiene, según Pablo:</b> {verified.differentials.find((d) => d.id === selectedDx)?.label}</p>
+                <p><b>Tratamiento:</b> {treatment.label}</p>
                 {treatment.drugs.length > 0 && (
                   <ul className="list-disc pl-5">
                     {treatment.drugs.map((drug) => {
@@ -711,7 +713,7 @@ export function GuidedFlow() {
                 <ul className="list-disc pl-5">
                   {[...plan.specificCare, ...treatment.homeCare.filter((h) => !plan.specificCare.includes(h))].map((h) => <li key={h}>{h}</li>)}
                 </ul>
-                <p><b>Control:</b> {plan.followUp}</p>
+                <p><b>Control:</b> {treatment.id === plan.treatmentId ? plan.followUp : treatment.id === "tx-control-presencial" ? "Evaluación presencial con el pediatra en menos de 24 h." : "El que te indique Pablo. " + plan.followUp}</p>
                 <p className="font-bold text-orange-950"><span aria-hidden="true">⚠ </span>Volvé a la guardia ya si: {treatment.returnPrecautions.join(" · ").toLowerCase()}.</p>
                 <p className="text-xs text-slate-600">Este plan no reemplaza la consulta presencial con un profesional.</p>
               </section>
@@ -832,14 +834,15 @@ export function GuidedFlow() {
                         );
                       })}
                     </div>
-                    {verified && verified.ruleOut.length > 0 && (
+                    {verified && (verified.ruleOut ?? []).length > 0 && (
                       <p className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm text-orange-950">
                         <b>⚑ A descartar (no hay que perderlo):</b> {verified.ruleOut.map((r) => r.label).join(" · ")}. Quedó fuera del top 3, pero Pablo lo tiene que descartar en el control.
                       </p>
                     )}
                     {verified?.jev && jev && (
                       <p className="text-xs text-slate-600">
-                        {verified.jev.jevHash === jev.jevHash ? "✓ Paridad Jev: el server recalculó la misma posterior (jevHash " + jev.jevHash.slice(0, 12) + ")" : "⚠ Paridad Jev: el server calculó otra posterior"} · el LLM recibió las respuestas del banco y la posterior como evidencia.
+                        {verified.jev.jevHash === jev.jevHash ? "✓ Paridad Jev: el servidor recalculó la misma probabilidad por diagnóstico" : "⚠ Paridad Jev: el servidor calculó otra probabilidad"}
+                        {verified.mode === "llm" ? " · el LLM recibió las respuestas y la probabilidad de Jev como evidencia." : ""}
                       </p>
                     )}
                   </>

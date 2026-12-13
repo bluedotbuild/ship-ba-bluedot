@@ -1,0 +1,711 @@
+{
+  "_disclaimer": "CONTENIDO DE DEMO. NO es guía clínica ni está validado. Lo reemplaza el árbol real que entrega el equipo clínico.",
+  "start": "q_age",
+  "order": [
+    "q_age",
+    "q_fever",
+    "q_temp",
+    "q_fever_days",
+    "q_cough",
+    "q_fast_breathing",
+    "q_unable_drink",
+    "q_vomits_everything",
+    "q_convulsions",
+    "q_lethargic",
+    "q_other_symptoms",
+    "q_pain",
+    "q_pain_where",
+    "q_flacc"
+  ],
+  "skip_when": {
+    "q_fast_breathing": {
+      "node_id": "q_cough",
+      "codes": [
+        "no",
+        "unsure"
+      ]
+    },
+    "q_temp": {
+      "node_id": "q_fever",
+      "codes": [
+        "no",
+        "unsure"
+      ]
+    },
+    "q_fever_days": {
+      "node_id": "q_fever",
+      "codes": [
+        "no",
+        "unsure"
+      ]
+    },
+    "q_pain_where": {
+      "node_id": "q_pain",
+      "codes": [
+        "pain_none",
+        "unsure"
+      ]
+    }
+  },
+  "age_from_node": "q_age",
+  "nodes": [
+    {
+      "node_id": "q_age",
+      "protocol_ref": "DEMO.intake.age_months",
+      "canonical_text": "Child age in months.",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Cuántos meses tiene tu hijo o hija?",
+          "options": {}
+        },
+        "en": {
+          "text": "How many months old is your child?",
+          "options": {}
+        }
+      },
+      "answer_type": "number",
+      "options": [],
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "edad en meses; un año son 12 meses"
+      },
+      "answer_config": {
+        "min": 0,
+        "max": 144,
+        "step": 1,
+        "unit": "months"
+      }
+    },
+    {
+      "node_id": "q_fever",
+      "protocol_ref": "DEMO.fever.present",
+      "canonical_text": "Does the child have fever (by history or feels hot)?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Tiene fiebre o el cuerpo caliente?",
+          "options": {
+            "yes": "Sí",
+            "no": "No"
+          }
+        },
+        "en": {
+          "text": "Does your child have a fever or feel hot?",
+          "options": {
+            "yes": "Yes",
+            "no": "No"
+          }
+        }
+      },
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "code": "yes"
+        },
+        {
+          "code": "no"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "tocar la frente o la panza; calor fuerte en el cuerpo"
+      }
+    },
+    {
+      "node_id": "q_cough",
+      "protocol_ref": "DEMO.cough.present",
+      "canonical_text": "Does the child have cough or difficult breathing?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Tiene tos o le cuesta respirar?",
+          "options": {
+            "yes": "Sí",
+            "no": "No"
+          }
+        },
+        "en": {
+          "text": "Does your child have a cough or trouble breathing?",
+          "options": {
+            "yes": "Yes",
+            "no": "No"
+          }
+        }
+      },
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "code": "yes"
+        },
+        {
+          "code": "no"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "tos; respirar con esfuerzo"
+      }
+    },
+    {
+      "node_id": "q_fast_breathing",
+      "protocol_ref": "DEMO.cough.fast_breathing.count",
+      "canonical_text": "Count the child's breaths for one full minute.",
+      "i18n": {
+        "es-AR": {
+          "text": "Mirá el pecho o la panza. Tocá el botón cada vez que sube, durante 1 minuto.",
+          "options": {}
+        },
+        "en": {
+          "text": "Watch the chest or belly. Tap the button each time it rises, for 1 minute.",
+          "options": {}
+        }
+      },
+      "answer_type": "count_timer",
+      "options": [],
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "cada vez que el pecho sube es una respiración; contar sin despertar"
+      },
+      "answer_config": {
+        "duration_s": 60
+      }
+    },
+    {
+      "node_id": "q_unable_drink",
+      "protocol_ref": "DEMO.danger.unable_to_drink",
+      "canonical_text": "Is the child able to drink or breastfeed?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Puede tomar el pecho o líquidos?",
+          "options": {
+            "yes": "Sí, puede",
+            "no": "No puede"
+          }
+        },
+        "en": {
+          "text": "Can your child drink or breastfeed?",
+          "options": {
+            "yes": "Yes, can drink",
+            "no": "Cannot drink"
+          }
+        }
+      },
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "code": "yes"
+        },
+        {
+          "code": "no"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": true,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "tomar agua, leche o pecho"
+      }
+    },
+    {
+      "node_id": "q_vomits_everything",
+      "protocol_ref": "DEMO.danger.vomits_everything",
+      "canonical_text": "Does the child vomit everything?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Vomita todo lo que come o toma?",
+          "options": {
+            "yes": "Sí",
+            "no": "No"
+          }
+        },
+        "en": {
+          "text": "Does your child throw up everything they eat or drink?",
+          "options": {
+            "yes": "Yes",
+            "no": "No"
+          }
+        }
+      },
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "code": "yes"
+        },
+        {
+          "code": "no"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": true,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "devuelve todo; no le queda nada en la panza"
+      }
+    },
+    {
+      "node_id": "q_convulsions",
+      "protocol_ref": "DEMO.danger.convulsions",
+      "canonical_text": "Has the child had convulsions during this illness?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Tuvo convulsiones (ataques) en estos días?",
+          "options": {
+            "yes": "Sí",
+            "no": "No"
+          }
+        },
+        "en": {
+          "text": "Has your child had fits or seizures in these days?",
+          "options": {
+            "yes": "Yes",
+            "no": "No"
+          }
+        }
+      },
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "code": "yes"
+        },
+        {
+          "code": "no"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": true,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "el cuerpo se sacude o se pone duro y no responde"
+      }
+    },
+    {
+      "node_id": "q_lethargic",
+      "protocol_ref": "DEMO.danger.lethargic_unconscious",
+      "canonical_text": "Is the child lethargic or unconscious?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Cómo está de despierto o despierta?",
+          "options": {
+            "awake": "Despierto, como siempre",
+            "sleepy_wakes": "Con mucho sueño, pero se despierta",
+            "hard_to_wake": "No se despierta o casi no responde"
+          }
+        },
+        "en": {
+          "text": "How awake is your child?",
+          "options": {
+            "awake": "Awake, as usual",
+            "sleepy_wakes": "Very sleepy, but wakes up",
+            "hard_to_wake": "Will not wake up or barely responds"
+          }
+        }
+      },
+      "answer_type": "single_choice",
+      "options": [
+        {
+          "code": "awake"
+        },
+        {
+          "code": "sleepy_wakes"
+        },
+        {
+          "code": "hard_to_wake"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": true,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "si lo llamás o lo tocás, ¿se despierta y te mira?"
+      }
+    },
+    {
+      "node_id": "q_pain",
+      "protocol_ref": "DEMO.comfort.pain_scale",
+      "canonical_text": "How much does it hurt? (self-report if old enough)",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Cuánto duele?",
+          "options": {
+            "pain_none": "No duele",
+            "pain_little": "Duele un poco",
+            "pain_more": "Duele bastante",
+            "pain_lot": "Duele mucho"
+          }
+        },
+        "en": {
+          "text": "How much does it hurt?",
+          "options": {
+            "pain_none": "No hurt",
+            "pain_little": "Hurts a little",
+            "pain_more": "Hurts more",
+            "pain_lot": "Hurts a lot"
+          }
+        }
+      },
+      "answer_type": "scale",
+      "options": [
+        {
+          "code": "pain_none"
+        },
+        {
+          "code": "pain_little"
+        },
+        {
+          "code": "pain_more"
+        },
+        {
+          "code": "pain_lot"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "child",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "elegir la carita que se parece a cómo se siente"
+      }
+    },
+    {
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "options": [],
+      "node_id": "q_temp",
+      "protocol_ref": "DEMO.fever.measured_temperature",
+      "canonical_text": "If measured, what was the temperature (°C)?",
+      "i18n": {
+        "es-AR": {
+          "text": "Si le tomaste la temperatura, ¿cuánto marcó el termómetro?",
+          "options": {}
+        },
+        "en": {
+          "text": "If you took the temperature, what did the thermometer say?",
+          "options": {}
+        }
+      },
+      "answer_type": "number",
+      "help": {
+        "rephrase_seed": "el número que aparece en el termómetro; si no tenés termómetro, elegí no sé"
+      },
+      "answer_config": {
+        "min": 34,
+        "max": 42,
+        "step": 0.1,
+        "decimals": 1,
+        "unit": "celsius"
+      }
+    },
+    {
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "options": [],
+      "node_id": "q_fever_days",
+      "protocol_ref": "DEMO.fever.duration_days",
+      "canonical_text": "For how many days has the child had fever?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Hace cuántos días que tiene fiebre?",
+          "options": {}
+        },
+        "en": {
+          "text": "How many days has your child had a fever?",
+          "options": {}
+        }
+      },
+      "answer_type": "number",
+      "help": {
+        "rephrase_seed": "contá los días desde que empezó el calor en el cuerpo; hoy cuenta como uno"
+      },
+      "answer_config": {
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "unit": "days"
+      }
+    },
+    {
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "options": [
+        {
+          "code": "rash"
+        },
+        {
+          "code": "diarrhea"
+        },
+        {
+          "code": "runny_nose"
+        },
+        {
+          "code": "red_eyes"
+        },
+        {
+          "code": "none"
+        }
+      ],
+      "node_id": "q_other_symptoms",
+      "protocol_ref": "DEMO.general.other_signs",
+      "canonical_text": "Any of these: rash, watery stools, runny nose, red eyes?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Notás alguna de estas cosas?",
+          "options": {
+            "rash": "Manchas en la piel",
+            "diarrhea": "Caca líquida",
+            "runny_nose": "Mocos",
+            "red_eyes": "Ojos rojos",
+            "none": "Nada de esto"
+          }
+        },
+        "en": {
+          "text": "Do you notice any of these?",
+          "options": {
+            "rash": "Spots on the skin",
+            "diarrhea": "Watery poo",
+            "runny_nose": "Runny nose",
+            "red_eyes": "Red eyes",
+            "none": "None of these"
+          }
+        }
+      },
+      "answer_type": "multi_choice",
+      "help": {
+        "rephrase_seed": "podés marcar varias; si no pasa ninguna, marcá nada de esto"
+      },
+      "answer_config": {
+        "exclusive_codes": [
+          "none"
+        ]
+      }
+    },
+    {
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "caregiver",
+      "child_age_months": 24,
+      "options": [
+        {
+          "code": "head"
+        },
+        {
+          "code": "ear"
+        },
+        {
+          "code": "throat"
+        },
+        {
+          "code": "chest"
+        },
+        {
+          "code": "belly"
+        }
+      ],
+      "node_id": "q_pain_where",
+      "protocol_ref": "DEMO.comfort.pain_location",
+      "canonical_text": "Where does it hurt?",
+      "i18n": {
+        "es-AR": {
+          "text": "¿Dónde le duele?",
+          "options": {
+            "head": "La cabeza",
+            "ear": "El oído",
+            "throat": "La garganta",
+            "chest": "El pecho",
+            "belly": "La panza"
+          }
+        },
+        "en": {
+          "text": "Where does it hurt?",
+          "options": {
+            "head": "The head",
+            "ear": "The ear",
+            "throat": "The throat",
+            "chest": "The chest",
+            "belly": "The tummy"
+          }
+        }
+      },
+      "answer_type": "body_location",
+      "help": {
+        "rephrase_seed": "tocá la parte del cuerpo donde más le duele"
+      }
+    },
+    {
+      "node_id": "q_flacc",
+      "protocol_ref": "DEMO.pain.flacc",
+      "canonical_text": "FLACC behavioral pain scale (Merkel et al., 1997): observe the child and choose one descriptor per category.",
+      "i18n": {
+        "es-AR": {
+          "text": "Observá al niño o niña unos minutos y elegí una opción en cada parte.",
+          "options": {
+            "face": "Cara",
+            "face_0": "Sin expresión particular o sonríe",
+            "face_1": "A veces hace muecas o frunce el ceño; retraído/a, desinteresado/a",
+            "face_2": "Mentón tembloroso seguido o constante, mandíbula apretada",
+            "legs": "Piernas",
+            "legs_0": "Posición normal o relajadas",
+            "legs_1": "Inquietas, intranquilas, tensas",
+            "legs_2": "Patea o tiene las piernas encogidas",
+            "activity": "Actividad",
+            "activity_0": "Acostado/a tranquilo/a, posición normal, se mueve con facilidad",
+            "activity_1": "Se retuerce, se mueve de un lado a otro, tenso/a",
+            "activity_2": "Arqueado/a, rígido/a o con sacudidas",
+            "cry": "Llanto",
+            "cry_0": "No llora (despierto/a o dormido/a)",
+            "cry_1": "Gime o lloriquea; se queja a veces",
+            "cry_2": "Llora sin parar, grita o solloza; se queja seguido",
+            "consolability": "Consuelo",
+            "consol_0": "Contento/a, relajado/a",
+            "consol_1": "Se calma si lo tocan, abrazan o le hablan de vez en cuando; se distrae",
+            "consol_2": "Difícil de consolar o calmar"
+          }
+        },
+        "en": {
+          "text": "Watch the child for a few minutes and choose one option for each part.",
+          "options": {
+            "face": "Face",
+            "face_0": "No particular expression or smile",
+            "face_1": "Occasional grimace or frown, withdrawn, disinterested",
+            "face_2": "Frequent to constant quivering chin, clenched jaw",
+            "legs": "Legs",
+            "legs_0": "Normal position or relaxed",
+            "legs_1": "Uneasy, restless, tense",
+            "legs_2": "Kicking, or legs drawn up",
+            "activity": "Activity",
+            "activity_0": "Lying quietly, normal position, moves easily",
+            "activity_1": "Squirming, shifting back and forth, tense",
+            "activity_2": "Arched, rigid or jerking",
+            "cry": "Cry",
+            "cry_0": "No cry (awake or asleep)",
+            "cry_1": "Moans or whimpers; occasional complaint",
+            "cry_2": "Crying steadily, screams or sobs, frequent complaints",
+            "consolability": "Consolability",
+            "consol_0": "Content, relaxed",
+            "consol_1": "Reassured by occasional touching, hugging or being talked to; distractible",
+            "consol_2": "Difficult to console or comfort"
+          }
+        }
+      },
+      "answer_type": "observation_scale",
+      "options": [
+        {
+          "code": "face_0"
+        },
+        {
+          "code": "face_1"
+        },
+        {
+          "code": "face_2"
+        },
+        {
+          "code": "legs_0"
+        },
+        {
+          "code": "legs_1"
+        },
+        {
+          "code": "legs_2"
+        },
+        {
+          "code": "activity_0"
+        },
+        {
+          "code": "activity_1"
+        },
+        {
+          "code": "activity_2"
+        },
+        {
+          "code": "cry_0"
+        },
+        {
+          "code": "cry_1"
+        },
+        {
+          "code": "cry_2"
+        },
+        {
+          "code": "consol_0"
+        },
+        {
+          "code": "consol_1"
+        },
+        {
+          "code": "consol_2"
+        }
+      ],
+      "allow_unsure": true,
+      "critical": false,
+      "respondent": "health_worker",
+      "child_age_months": 24,
+      "help": {
+        "rephrase_seed": "mirá la cara, las piernas, cómo se mueve, si llora y si se calma; elegí lo que más se parece"
+      },
+      "answer_config": {
+        "items": [
+          {
+            "item_id": "face",
+            "codes": [
+              "face_0",
+              "face_1",
+              "face_2"
+            ]
+          },
+          {
+            "item_id": "legs",
+            "codes": [
+              "legs_0",
+              "legs_1",
+              "legs_2"
+            ]
+          },
+          {
+            "item_id": "activity",
+            "codes": [
+              "activity_0",
+              "activity_1",
+              "activity_2"
+            ]
+          },
+          {
+            "item_id": "cry",
+            "codes": [
+              "cry_0",
+              "cry_1",
+              "cry_2"
+            ]
+          },
+          {
+            "item_id": "consolability",
+            "codes": [
+              "consol_0",
+              "consol_1",
+              "consol_2"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "_flacc_note": "DEMO: textos de FLACC parafraseados del original en inglés (Merkel S. et al., Pediatr Nurs 1997; © 2002 Regents of the University of Michigan). Usar la versión en español validada y verificar licencia para uso comercial/gubernamental."
+}

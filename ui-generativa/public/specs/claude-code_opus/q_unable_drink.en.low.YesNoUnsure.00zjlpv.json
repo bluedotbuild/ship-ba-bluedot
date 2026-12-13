@@ -1,0 +1,62 @@
+{
+  "node_id": "q_unable_drink",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "q_unable_drink_alert",
+      "text": "Can your child drink or breastfeed?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_unable_drink_audio",
+      "text": "Can your child drink or breastfeed?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "q_unable_drink_answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Yes, can drink",
+          "pictogram_id": "pg.yes",
+          "audio_text": "Yes, can drink"
+        },
+        {
+          "code": "no",
+          "label": "Cannot drink",
+          "pictogram_id": "pg.no",
+          "audio_text": "Cannot drink"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "I don't know"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_unable_drink_help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Can your child drink water or milk? Can your child feed from the breast?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_unable_drink_confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

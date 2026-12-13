@@ -1,0 +1,39 @@
+{
+  "node_id": "q_age",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "How many months old is your child?"
+    },
+    {
+      "type": "NumberStepper",
+      "id": "answer",
+      "min": 0,
+      "max": 144,
+      "step": 1,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "How many months old is your child?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

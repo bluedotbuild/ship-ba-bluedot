@@ -1,0 +1,75 @@
+{
+  "node_id": "q_pain",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_pain_progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_pain_text",
+      "role": "question",
+      "text": "¿Cuánto duele?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_pain_audio",
+      "text": "¿Cuánto duele?"
+    },
+    {
+      "type": "FacesScale",
+      "id": "q_pain_faces",
+      "options": [
+        {
+          "code": "pain_none",
+          "label": "No duele",
+          "pictogram_id": "pg.face_0",
+          "audio_text": "No duele"
+        },
+        {
+          "code": "pain_little",
+          "label": "Duele un poco",
+          "pictogram_id": "pg.face_1",
+          "audio_text": "Duele un poco"
+        },
+        {
+          "code": "pain_more",
+          "label": "Duele bastante",
+          "pictogram_id": "pg.face_2",
+          "audio_text": "Duele bastante"
+        },
+        {
+          "code": "pain_lot",
+          "label": "Duele mucho",
+          "pictogram_id": "pg.face_3",
+          "audio_text": "Duele mucho"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "No sé"
+        }
+      ],
+      "min_target_px": 64
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_pain_help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "Mirá las caritas. Elegí la carita que se parece a cómo te sentís.",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_pain_confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    }
+  ],
+  "generated_by": "llm"
+}

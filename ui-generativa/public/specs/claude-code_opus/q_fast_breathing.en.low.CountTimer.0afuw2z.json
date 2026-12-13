@@ -1,0 +1,50 @@
+{
+  "node_id": "q_fast_breathing",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_fast_breathing.progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_fast_breathing.text",
+      "role": "instruction",
+      "text": "Watch the chest or belly. Tap the button each time it rises, for 1 minute."
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_fast_breathing.audio",
+      "text": "Watch the chest or belly. Tap the button each time it rises, for 1 minute."
+    },
+    {
+      "type": "CountTimer",
+      "id": "q_fast_breathing.counter",
+      "duration_s": 60,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure",
+        "audio_text": "I don't know"
+      },
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_fast_breathing.help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Each time the chest goes up, that is one breath. Tap once for each breath for 1 minute. Do not wake the child.",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_fast_breathing.confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

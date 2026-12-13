@@ -1,0 +1,54 @@
+{
+  "node_id": "q_unable_drink",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "question",
+      "text": "¿Puede tomar el pecho o líquidos?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Sí, puede",
+          "pictogram_id": "pg.yes"
+        },
+        {
+          "code": "no",
+          "label": "No puede",
+          "pictogram_id": "pg.no"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 56
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: tomar agua, leche o pecho.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

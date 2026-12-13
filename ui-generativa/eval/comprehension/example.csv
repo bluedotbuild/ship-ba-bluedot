@@ -1,0 +1,11 @@
+# DATOS INVENTADOS DE EJEMPLO, solo para probar el script. NO son resultados de un test real.
+participant,locale,pictogram_id,concept,response_text,correct
+P01,es-AR,pg.fever,fiebre,calor / fiebre,1
+P02,es-AR,pg.fever,fiebre,termómetro,1
+P03,es-AR,pg.fever,fiebre,frío,0
+P01,es-AR,pg.convulsion,convulsión,electricidad,0
+P02,es-AR,pg.convulsion,convulsión,rayo,0
+P03,es-AR,pg.convulsion,convulsión,ataque,1
+P01,es-AR,pg.yes,sí,está bien,1
+P02,es-AR,pg.yes,sí,sí,1
+P03,es-AR,pg.yes,sí,correcto,1

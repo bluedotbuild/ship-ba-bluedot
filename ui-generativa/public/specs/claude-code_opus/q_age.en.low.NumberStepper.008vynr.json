@@ -1,0 +1,52 @@
+{
+  "node_id": "q_age",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_age_progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_age_text",
+      "role": "question",
+      "text": "How many months old is your child?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_age_audio",
+      "text": "How many months old is your child?"
+    },
+    {
+      "type": "NumberStepper",
+      "id": "q_age_stepper",
+      "min": 0,
+      "max": 144,
+      "step": 1,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure",
+        "audio_text": "I don't know"
+      },
+      "min_target_px": 64
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_age_help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Tell us your child's age in months. One year is 12 months.",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_age_confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

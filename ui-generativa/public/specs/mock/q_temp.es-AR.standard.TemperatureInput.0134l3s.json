@@ -1,0 +1,41 @@
+{
+  "node_id": "q_temp",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Si le tomaste la temperatura, ¿cuánto marcó el termómetro?"
+    },
+    {
+      "type": "TemperatureInput",
+      "id": "answer",
+      "min": 34,
+      "max": 42,
+      "step": 0.1,
+      "decimals": 1,
+      "unit_label": "°C",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: el número que aparece en el termómetro; si no tenés termómetro, elegí no sé.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

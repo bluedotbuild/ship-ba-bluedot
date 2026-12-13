@@ -1,0 +1,54 @@
+{
+  "node_id": "q_vomits_everything",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "question",
+      "text": "¿Vomita todo lo que come o toma?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "answer",
+      "options": [
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no"
+        },
+        {
+          "code": "yes",
+          "label": "Sí",
+          "pictogram_id": "pg.yes"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: devuelve todo; no le queda nada en la panza.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

@@ -1,0 +1,146 @@
+{
+  "node_id": "q_flacc",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Observá al niño o niña unos minutos y elegí una opción en cada parte."
+    },
+    {
+      "type": "ObservationScale",
+      "id": "answer",
+      "presentation": "all",
+      "items": [
+        {
+          "item_id": "face",
+          "label": "Cara",
+          "pictogram_id": "pg.obs_face",
+          "options": [
+            {
+              "code": "face_0",
+              "label": "Sin expresión particular o sonríe",
+              "pictogram_id": "pg.hi_face_calm"
+            },
+            {
+              "code": "face_1",
+              "label": "A veces hace muecas o frunce el ceño; retraído/a, desinteresado/a",
+              "pictogram_id": "pg.hi_face_not_ok"
+            },
+            {
+              "code": "face_2",
+              "label": "Mentón tembloroso seguido o constante, mandíbula apretada",
+              "pictogram_id": "pg.hi_face_clenched"
+            }
+          ]
+        },
+        {
+          "item_id": "legs",
+          "label": "Piernas",
+          "pictogram_id": "pg.obs_legs",
+          "options": [
+            {
+              "code": "legs_0",
+              "label": "Posición normal o relajadas"
+            },
+            {
+              "code": "legs_1",
+              "label": "Inquietas, intranquilas, tensas"
+            },
+            {
+              "code": "legs_2",
+              "label": "Patea o tiene las piernas encogidas"
+            }
+          ]
+        },
+        {
+          "item_id": "activity",
+          "label": "Actividad",
+          "pictogram_id": "pg.obs_activity",
+          "options": [
+            {
+              "code": "activity_0",
+              "label": "Acostado/a tranquilo/a, posición normal, se mueve con facilidad"
+            },
+            {
+              "code": "activity_1",
+              "label": "Se retuerce, se mueve de un lado a otro, tenso/a"
+            },
+            {
+              "code": "activity_2",
+              "label": "Arqueado/a, rígido/a o con sacudidas"
+            }
+          ]
+        },
+        {
+          "item_id": "cry",
+          "label": "Llanto",
+          "pictogram_id": "pg.obs_cry",
+          "options": [
+            {
+              "code": "cry_0",
+              "label": "No llora (despierto/a o dormido/a)",
+              "pictogram_id": "pg.hi_face_calm"
+            },
+            {
+              "code": "cry_1",
+              "label": "Gime o lloriquea; se queja a veces",
+              "pictogram_id": "pg.hi_face_crying"
+            },
+            {
+              "code": "cry_2",
+              "label": "Llora sin parar, grita o solloza; se queja seguido",
+              "pictogram_id": "pg.hi_face_loud_crying"
+            }
+          ]
+        },
+        {
+          "item_id": "consolability",
+          "label": "Consuelo",
+          "pictogram_id": "pg.obs_consolability",
+          "options": [
+            {
+              "code": "consol_0",
+              "label": "Contento/a, relajado/a",
+              "pictogram_id": "pg.hi_face_happy"
+            },
+            {
+              "code": "consol_1",
+              "label": "Se calma si lo tocan, abrazan o le hablan de vez en cuando; se distrae",
+              "pictogram_id": "pg.hi_child_care"
+            },
+            {
+              "code": "consol_2",
+              "label": "Difícil de consolar o calmar",
+              "pictogram_id": "pg.hi_face_loud_crying"
+            }
+          ]
+        }
+      ],
+      "next_label": "Siguiente",
+      "back_label": "Anterior",
+      "submit_label": "Listo",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: mirá la cara, las piernas, cómo se mueve, si llora y si se calma; elegí lo que más se parece.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

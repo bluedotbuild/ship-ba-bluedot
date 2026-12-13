@@ -1,0 +1,62 @@
+{
+  "node_id": "q_convulsions",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "q_convulsions_alert",
+      "text": "Has your child had fits or seizures in these days?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_convulsions_audio",
+      "text": "Has your child had fits or seizures in these days?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "q_convulsions_answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Yes",
+          "pictogram_id": "pg.yes",
+          "audio_text": "Yes"
+        },
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no",
+          "audio_text": "No"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "I don't know"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_convulsions_help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "During this illness, did your child's body shake or go stiff? And your child did not respond?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_convulsions_confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

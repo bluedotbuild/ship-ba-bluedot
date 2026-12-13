@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { HowToTabs } from "./HowToTabs";
 
 /** /harness: si todavía no responde 200 en este dominio, la tarjeta dice «Próximamente» (sin link roto). */
 async function harnessLive(): Promise<boolean> {
@@ -7,54 +8,114 @@ async function harnessLive(): Promise<boolean> {
     const h = await headers();
     const host = h.get("x-forwarded-host") ?? h.get("host");
     if (!host) return false;
-    const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-    const res = await fetch(proto + "://" + host + "/harness", { method: "HEAD", cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(2500) });
+    const proto =
+      h.get("x-forwarded-proto") ??
+      (host.startsWith("localhost") || host.startsWith("127.")
+        ? "http"
+        : "https");
+    const res = await fetch(proto + "://" + host + "/harness", {
+      method: "HEAD",
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(2500),
+    });
     return res.status === 200;
   } catch {
     return false;
   }
 }
 
-const HOW_TO: readonly { readonly step: string; readonly expected: string; readonly href?: string }[] = [
+const HOW_TO: readonly {
+  readonly id: string;
+  readonly icon: string;
+  readonly title: string;
+  readonly href: string;
+  readonly steps: readonly string[];
+  readonly look: string;
+  readonly expected: string;
+}[] = [
   {
-    "step": "Abrí /graph. El caso «Tos con respiración rápida, 2 años (mismo caso que Harness)» ya está elegido. Tocá «Enviar relato».",
-    "expected": "El grafo marca lo que entendió del relato y pide la frecuencia respiratoria."
+    id: "graph",
+    icon: "🌳",
+    title: "Graph · preguntas fijas",
+    href: "/graph",
+    steps: [
+      "Abrí /graph. Ya está cargado el caso «Tos con respiración rápida, 2 años (mismo caso que Harness)». Tocá «Enviar relato».",
+      "Respondé: frecuencia respiratoria 32 (escribila y tocá «Enviar»), tiraje «No», temperatura 38,2.",
+      "Urgencia: en «Caso» elegí «Bebé 2m fiebre neonatal» y tocá «Enviar relato».",
+    ],
+    look: "Las preguntas son siempre las mismas y en el mismo orden: las fija el árbol del protocolo. El grafo poda ramas con cada respuesta y el veto de urgencia no consulta a ningún modelo.",
+    expected:
+      "En el caso compartido aparece «✓ Triage completo · Listo para diagnóstico y firma». En el neonatal se dispara la urgencia en el primer turno (fiebre en menor de 3 meses) y el caso se cierra.",
   },
   {
-    "step": "En /graph respondé: frecuencia respiratoria 32 (escribila y «Enviar»), tiraje «No», temperatura 38,2.",
-    "expected": "Las ramas se podan en vivo y aparece «✓ Triage completo · Listo para diagnóstico y firma». Siempre las mismas preguntas, en el mismo orden."
+    id: "jev",
+    icon: "🧠",
+    title: "Jev · ganancia de información",
+    href: "/jev",
+    steps: [
+      "Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).",
+      "Respondé las preguntas de seguridad (32, «No», 38,2) y las que elige Jev.",
+      "Tocá «Nuevo caso», repetí el mismo caso y cambiá una respuesta de Jev (por ejemplo, la primera).",
+      "Cuando Jev corta, en la vista médico elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».",
+    ],
+    look: "En «Jev en vivo»: la pregunta elegida (★) con los bits de información que aporta, las que descarta (✂) y el % de cada diagnóstico que sube (▲) o baja (▼) con cada respuesta.",
+    expected:
+      "La siguiente pregunta cambia según lo que respondés. Al cortar ves el top 3 con %, el tratamiento y la firma sellada; del lado de la familia aparece «Pablo te envió el plan». El caso neonatal también dispara la urgencia.",
   },
   {
-    "step": "Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).",
-    "expected": "A la derecha, «Jev en vivo» muestra el % de cada diagnóstico y la pregunta que eligió (★) con cuántos bits aporta."
+    id: "harness",
+    icon: "🧩",
+    title: "Harness · el LLM elige",
+    href: "/harness",
+    steps: [
+      "Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».",
+      "Elegí el motor y el modo Manual: Panel usa el LLM real y tarda unos 2–3 minutos por caso; Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».",
+      "Respondé el chequeo de seguridad y después las preguntas del panel.",
+    ],
+    look: "El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.",
+    expected:
+      "Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico.",
   },
-  {
-    "step": "Respondé las preguntas de seguridad (32, «No», 38,2) y las de Jev. Después tocá «Nuevo caso» y repetí el mismo caso respondiendo distinto (por ejemplo, silbido en el pecho «Sí» en vez de «No»).",
-    "expected": "La siguiente pregunta cambia según la respuesta y los % se recalculan con ▲/▼."
-  },
-  {
-    "step": "Cuando Jev corta, pasá a la vista médico: elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».",
-    "expected": "Top 3 con %, tratamiento y firma sellada; a la izquierda la familia ve «Pablo te envió el plan»."
-  },
-  {
-    "step": "Abrí /harness, elegí la viñeta «Tos con respiración rápida, 2 años», motor Panel y modo Manual, y respondé.",
-    "expected": "Primero el chequeo de seguridad; después el LLM propone cada pregunta y a la derecha se ve qué pensó cada rol y cómo evoluciona el diferencial."
-  },
-  {
-    "step": "Urgencia: en /graph y en /jev elegí «Bebé 2m fiebre neonatal» y enviá el relato precargado.",
-    "expected": "Veto de urgencia en el primer turno (fiebre en menor de 3 meses): el caso se cierra y no sigue preguntando."
-  },
-  {
-    "step": "Abrí /api/health.",
-    "expected": "JSON con \"ok\": true y la versión del contrato."
-  },
-  {
-    "step": "Código y guía para agentes: github.com/bluedotbuild/ship-ba-bluedot (AGENTS.md) y /llms.txt.",
-    "expected": "Variantes, rutas, API y stack explicados en texto plano."
-  }
 ];
 
-type Card = { id: string; step: string; title: string; systemOne?: boolean; icon: string; what: string; how: readonly string[]; href: string | null; cta: string; final?: boolean };
+/** Benchmark bench3 (subconjunto común de 11 casos sintéticos): valores de common11.json / REPORT.md, sin redondeos a favor. */
+const BENCH_HEAD = [
+  "Versión",
+  "Urgencias detectadas",
+  "Falsas alarmas (3 no urgentes)",
+  "Top-1 dx (3 no urgentes)",
+  "Latencia",
+  "Costo/caso",
+] as const;
+const BENCH_ROWS: readonly (readonly [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+])[] = [
+  ["Graph", "7/8", "0/3", "1/3", "~2 ms", "$0"],
+  ["Jev", "7/8", "0/3", "3/3", "~3 ms", "$0"],
+  ["Harness (panel LLM)", "8/8", "1/3", "3/3", "~164 s", "~61k tokens"],
+  ["LLM directo (sin harness)", "8/8", "0/3", "2/3", "~12.7 s", "~$0.033"],
+];
+/** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
+const DX_TABLE_READY = false;
+
+type Card = {
+  id: string;
+  step: string;
+  title: string;
+  systemOne?: boolean;
+  icon: string;
+  what: string;
+  how: readonly string[];
+  href: string | null;
+  cta: string;
+  final?: boolean;
+};
 
 export async function DemoIndex() {
   const harness = await harnessLive();
@@ -109,23 +170,67 @@ export async function DemoIndex() {
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-3">
         <p className="eyebrow">Ship BA 2026 · Upa · Blue Dot Build</p>
-        <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.</h1>
-        <p className="max-w-3xl text-lg text-ink-soft">El harness clínico para healthtechs: tres formas de elegir las preguntas sobre el mismo protocolo, veto de urgencias y firma del pediatra.</p>
+        <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
+          Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.
+        </h1>
+        <p className="max-w-3xl text-lg text-ink-soft">
+          El harness clínico para healthtechs: tres formas de elegir las
+          preguntas sobre el mismo protocolo, veto de urgencias y firma del
+          pediatra.
+        </p>
         <p className="max-w-3xl text-ink-soft">
-          Probamos tres formas de elegir las preguntas y las benchmarqueamos: <b>Graph</b> (preguntas fijas del árbol), <b>Jev (</b><a href="https://docs.typesafe.ai/concepts/system-one" target="_blank" rel="noopener noreferrer" className="underline decoration-brand underline-offset-2 hover:text-brand-deep">System One models</a><b>)</b>, que elige dinámicamente por ganancia de información, y <b>Harness</b> (el LLM elige las preguntas), la entrega final.
+          Probamos tres formas de elegir las preguntas y las benchmarqueamos:{" "}
+          <b>Graph</b> (preguntas fijas del árbol), <b>Jev (</b>
+          <a
+            href="https://docs.typesafe.ai/concepts/system-one"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
+          >
+            System One models
+          </a>
+          <b>)</b>, que elige dinámicamente por ganancia de información, y{" "}
+          <b>Harness</b> (el LLM elige las preguntas), la entrega final.
         </p>
       </header>
-      <ul className="grid gap-4 lg:grid-cols-3" aria-label="Tres formas de elegir las preguntas">
+      <ul
+        className="grid gap-4 lg:grid-cols-3"
+        aria-label="Tres formas de elegir las preguntas"
+      >
         {cards.map((c) => (
-          <li key={c.id} className={"card flex min-w-0 flex-col gap-3 p-5 " + (c.final ? "border-2 border-brand ring-4 ring-brand-tint" : "")}>
+          <li
+            key={c.id}
+            className={
+              "card flex min-w-0 flex-col gap-3 p-5 " +
+              (c.final ? "border-2 border-brand ring-4 ring-brand-tint" : "")
+            }
+          >
             <p className="eyebrow">
-              {c.final && <span className="mr-1 rounded-full bg-brand px-2 py-0.5 text-white">★ Entrega final</span>}
+              {c.final && (
+                <span className="mr-1 rounded-full bg-brand px-2 py-0.5 text-white">
+                  ★ Entrega final
+                </span>
+              )}
               {c.step}
             </p>
             <h2 className="font-display text-2xl text-ink">
               <span aria-hidden="true">{c.icon} </span>
               {c.title}
-              {c.systemOne && <> (<a href="https://docs.typesafe.ai/concepts/system-one" target="_blank" rel="noopener noreferrer" className="underline decoration-brand underline-offset-2 hover:text-brand-deep">System One models</a>)</>}
+              {c.systemOne && (
+                <>
+                  {" "}
+                  (
+                  <a
+                    href="https://docs.typesafe.ai/concepts/system-one"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
+                  >
+                    System One models
+                  </a>
+                  )
+                </>
+              )}
             </h2>
             <p className="font-semibold text-ink">{c.what}</p>
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-soft">
@@ -135,11 +240,17 @@ export async function DemoIndex() {
             </ul>
             <div className="mt-auto pt-2">
               {c.href ? (
-                <Link href={c.href} className={"btn " + (c.final ? "btn-primary" : "btn-ghost")}>
+                <Link
+                  href={c.href}
+                  className={"btn " + (c.final ? "btn-primary" : "btn-ghost")}
+                >
                   {c.cta} <span aria-hidden="true">→</span>
                 </Link>
               ) : (
-                <span aria-disabled="true" className="btn btn-ghost cursor-not-allowed border-dashed text-ink-mute">
+                <span
+                  aria-disabled="true"
+                  className="btn btn-ghost cursor-not-allowed border-dashed text-ink-mute"
+                >
                   <span aria-hidden="true">⏳</span> {c.cta}
                 </span>
               )}
@@ -147,42 +258,170 @@ export async function DemoIndex() {
           </li>
         ))}
       </ul>
-      <section id="como-probarlo" aria-labelledby="como-probarlo-title" className="card flex flex-col gap-3 p-5">
-        <p className="eyebrow">Para jurados</p>
-        <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">Cómo probarlo</h2>
-        <ol className="flex flex-col gap-3">
-          {HOW_TO.map((h, i) => (
-            <li key={h.step} className="flex min-w-0 gap-3">
-              <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{i + 1}</span>
-              <div className="min-w-0">
-                <p className="text-ink"><span className="sr-only">Paso {i + 1}: </span>{h.step}</p>
-                <p className="text-sm text-ink-soft"><span aria-hidden="true">✓ </span><b>Resultado esperado:</b> {h.expected}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      <section
+        id="como-probarlo"
+        aria-labelledby="como-probarlo-title"
+        className="card flex flex-col gap-3 p-5"
+      >
+        <p className="eyebrow">Paso a paso</p>
+        <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">
+          Cómo probarlo
+        </h2>
+        <HowToTabs
+          juries={
+            <div className="grid gap-4 lg:grid-cols-3">
+              {HOW_TO.map((g) => (
+                <section
+                  key={g.id}
+                  aria-labelledby={"probar-" + g.id}
+                  className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-white p-4"
+                >
+                  <h3
+                    id={"probar-" + g.id}
+                    className="font-display text-xl text-ink"
+                  >
+                    <span aria-hidden="true">{g.icon} </span>
+                    {g.title}
+                  </h3>
+                  <ol className="flex flex-col gap-2">
+                    {g.steps.map((st, i) => (
+                      <li key={st} className="flex min-w-0 gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
+                        >
+                          {i + 1}
+                        </span>
+                        <p className="min-w-0 text-sm text-ink">
+                          <span className="sr-only">Paso {i + 1}: </span>
+                          {st}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-sm text-ink-soft">
+                    <span aria-hidden="true">👀 </span>
+                    <b>Qué mirar:</b> {g.look}
+                  </p>
+                  <p className="text-sm text-ink-soft">
+                    <span aria-hidden="true">✓ </span>
+                    <b>Resultado esperado:</b> {g.expected}
+                  </p>
+                  <div className="mt-auto pt-1">
+                    <a className="btn btn-ghost" href={g.href}>
+                      Abrir {g.href} <span aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                </section>
+              ))}
+            </div>
+          }
+        />
         <p className="flex flex-wrap gap-2 pt-1">
-          <a className="btn btn-ghost" href="/graph">Abrir /graph</a>
-          <a className="btn btn-ghost" href="/jev">Abrir /jev</a>
-          <a className="btn btn-ghost" href="/harness">Abrir /harness</a>
-          <a className="btn btn-ghost" href="/api/health">/api/health</a>
-          <a className="btn btn-ghost" href="https://github.com/bluedotbuild/ship-ba-bluedot">Repo en GitHub</a>
-          <a className="btn btn-ghost" href="/llms.txt">/llms.txt</a>
+          <a className="btn btn-ghost" href="/api/health">
+            /api/health
+          </a>
+          <a
+            className="btn btn-ghost"
+            href="https://github.com/bluedotbuild/ship-ba-bluedot"
+          >
+            Repo en GitHub
+          </a>
+          <a className="btn btn-ghost" href="/llms.txt">
+            /llms.txt
+          </a>
         </p>
       </section>
-      <section id="benchmark" aria-labelledby="benchmark-title" className="card flex flex-col gap-2 p-5">
+      <section
+        id="benchmark"
+        aria-labelledby="benchmark-title"
+        className="card flex flex-col gap-3 p-5"
+      >
         <p className="eyebrow">Benchmark</p>
-        <h2 id="benchmark-title" className="font-display text-2xl text-ink">Graph vs Jev vs Harness</h2>
-        <p className="text-ink-soft">
-          <span aria-hidden="true">⏳ </span>Resultados en curso: los números se publican acá cuando terminen las corridas.
-        </p>
+        <h2 id="benchmark-title" className="font-display text-2xl text-ink">
+          Urgencias — 11 casos sintéticos en común (8 urgentes)
+        </h2>
+        <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <caption className="sr-only">
+              Resultados del benchmark de urgencias en 11 casos sintéticos en
+              común
+            </caption>
+            <thead className="bg-paper text-ink">
+              <tr>
+                {BENCH_HEAD.map((h) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className="border-b border-line px-3 py-2 font-semibold"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {BENCH_ROWS.map((r) => (
+                <tr
+                  key={r[0]}
+                  className="border-b border-line-soft last:border-0"
+                >
+                  <th scope="row" className="px-3 py-2 font-semibold text-ink">
+                    {r[0]}
+                  </th>
+                  {r.slice(1).map((v, i) => (
+                    <td key={i} className="px-3 py-2 font-mono text-ink-soft">
+                      {v}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
+          <li>
+            Casos sintéticos y n chico: resultados indicativos, sin
+            significancia estadística.
+          </li>
+          <li>
+            En Harness y en el LLM directo, el padre simulado es un LLM; Graph y
+            Jev responden con un oráculo determinístico a partir de los mismos
+            hechos.
+          </li>
+          <li>
+            La falsa alarma de Harness fue el caso de bronquiolitis leve
+            (Lucas), marcado como «urgente hoy».
+          </li>
+        </ul>
+        {DX_TABLE_READY && (
+          <h3 className="font-display text-xl text-ink">
+            Diagnóstico con varias preguntas (casos no urgentes)
+          </h3>
+        )}
       </section>
       <footer className="flex flex-col gap-1 border-t border-line pt-4 text-sm text-ink-mute sm:flex-row sm:flex-wrap sm:gap-4">
-        <span>Casos sintéticos. No reemplaza la consulta con un profesional.</span>
-        <a className="underline hover:text-brand-deep" href="/llms.txt">llms.txt · índice para agentes</a>
-        <a className="underline hover:text-brand-deep" href="/status">Estado del sistema</a>
-        <a className="underline hover:text-brand-deep" href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/AGENTS.md">AGENTS.md</a>
-        <a className="underline hover:text-brand-deep" href="https://github.com/bluedotbuild/ship-ba-bluedot">Repo en GitHub</a>
+        <span>
+          Casos sintéticos. No reemplaza la consulta con un profesional.
+        </span>
+        <a className="underline hover:text-brand-deep" href="/llms.txt">
+          llms.txt · índice para agentes
+        </a>
+        <a className="underline hover:text-brand-deep" href="/status">
+          Estado del sistema
+        </a>
+        <a
+          className="underline hover:text-brand-deep"
+          href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/AGENTS.md"
+        >
+          AGENTS.md
+        </a>
+        <a
+          className="underline hover:text-brand-deep"
+          href="https://github.com/bluedotbuild/ship-ba-bluedot"
+        >
+          Repo en GitHub
+        </a>
       </footer>
     </main>
   );

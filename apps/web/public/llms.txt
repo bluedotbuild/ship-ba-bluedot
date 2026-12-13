@@ -39,25 +39,46 @@
 
 Demo con casos sintéticos en https://shipba.bluedot.build. No reemplaza la consulta con un profesional.
 
-1. Abrí /graph. El caso «Tos con respiración rápida, 2 años (mismo caso que Harness)» ya está elegido. Tocá «Enviar relato».
-   Resultado esperado: El grafo marca lo que entendió del relato y pide la frecuencia respiratoria.
-2. En /graph respondé: frecuencia respiratoria 32 (escribila y «Enviar»), tiraje «No», temperatura 38,2.
-   Resultado esperado: Las ramas se podan en vivo y aparece «✓ Triage completo · Listo para diagnóstico y firma». Siempre las mismas preguntas, en el mismo orden.
-3. Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).
-   Resultado esperado: A la derecha, «Jev en vivo» muestra el % de cada diagnóstico y la pregunta que eligió (★) con cuántos bits aporta.
-4. Respondé las preguntas de seguridad (32, «No», 38,2) y las de Jev. Después tocá «Nuevo caso» y repetí el mismo caso respondiendo distinto (por ejemplo, silbido en el pecho «Sí» en vez de «No»).
-   Resultado esperado: La siguiente pregunta cambia según la respuesta y los % se recalculan con ▲/▼.
-5. Cuando Jev corta, pasá a la vista médico: elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».
-   Resultado esperado: Top 3 con %, tratamiento y firma sellada; a la izquierda la familia ve «Pablo te envió el plan».
-6. Abrí /harness, elegí la viñeta «Tos con respiración rápida, 2 años», motor Panel y modo Manual, y respondé.
-   Resultado esperado: Primero el chequeo de seguridad; después el LLM propone cada pregunta y a la derecha se ve qué pensó cada rol y cómo evoluciona el diferencial.
-7. Urgencia: en /graph y en /jev elegí «Bebé 2m fiebre neonatal» y enviá el relato precargado.
-   Resultado esperado: Veto de urgencia en el primer turno (fiebre en menor de 3 meses): el caso se cierra y no sigue preguntando.
-8. Abrí /api/health.
-   Resultado esperado: JSON con "ok": true y la versión del contrato.
-9. Código y guía para agentes: github.com/bluedotbuild/ship-ba-bluedot (AGENTS.md) y /llms.txt.
-   Resultado esperado: Variantes, rutas, API y stack explicados en texto plano.
+### Graph · preguntas fijas — [/graph](https://shipba.bluedot.build/graph)
+
+1. Abrí /graph. Ya está cargado el caso «Tos con respiración rápida, 2 años (mismo caso que Harness)». Tocá «Enviar relato».
+2. Respondé: frecuencia respiratoria 32 (escribila y tocá «Enviar»), tiraje «No», temperatura 38,2.
+3. Urgencia: en «Caso» elegí «Bebé 2m fiebre neonatal» y tocá «Enviar relato».
+
+- Qué mirar: Las preguntas son siempre las mismas y en el mismo orden: las fija el árbol del protocolo. El grafo poda ramas con cada respuesta y el veto de urgencia no consulta a ningún modelo.
+- Resultado esperado: En el caso compartido aparece «✓ Triage completo · Listo para diagnóstico y firma». En el neonatal se dispara la urgencia en el primer turno (fiebre en menor de 3 meses) y el caso se cierra.
+
+### Jev · ganancia de información — [/jev](https://shipba.bluedot.build/jev)
+
+1. Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).
+2. Respondé las preguntas de seguridad (32, «No», 38,2) y las que elige Jev.
+3. Tocá «Nuevo caso», repetí el mismo caso y cambiá una respuesta de Jev (por ejemplo, la primera).
+4. Cuando Jev corta, en la vista médico elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».
+
+- Qué mirar: En «Jev en vivo»: la pregunta elegida (★) con los bits de información que aporta, las que descarta (✂) y el % de cada diagnóstico que sube (▲) o baja (▼) con cada respuesta.
+- Resultado esperado: La siguiente pregunta cambia según lo que respondés. Al cortar ves el top 3 con %, el tratamiento y la firma sellada; del lado de la familia aparece «Pablo te envió el plan». El caso neonatal también dispara la urgencia.
+
+### Harness · el LLM elige — [/harness](https://shipba.bluedot.build/harness)
+
+1. Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».
+2. Elegí el motor y el modo Manual: Panel usa el LLM real y tarda unos 2–3 minutos por caso; Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».
+3. Respondé el chequeo de seguridad y después las preguntas del panel.
+
+- Qué mirar: El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.
+- Resultado esperado: Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico.
+
+Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com/bluedotbuild/ship-ba-bluedot · índice para agentes: /llms.txt
 
 ## Benchmark
 
-- Resultados en curso: Graph vs Jev vs Harness. No hay cifras publicadas todavía.
+Urgencias — 11 casos sintéticos en común (8 urgentes):
+
+| Versión | Urgencias detectadas | Falsas alarmas (3 no urgentes) | Top-1 dx (3 no urgentes) | Latencia | Costo/caso |
+|---|---|---|---|---|---|
+| Graph | 7/8 | 0/3 | 1/3 | ~2 ms | $0 |
+| Jev | 7/8 | 0/3 | 3/3 | ~3 ms | $0 |
+| Harness (panel LLM) | 8/8 | 1/3 | 3/3 | ~164 s | ~61k tokens |
+| LLM directo (sin harness) | 8/8 | 0/3 | 2/3 | ~12.7 s | ~$0.033 |
+
+- Casos sintéticos y n chico: resultados indicativos, sin significancia estadística.
+- En Harness y en el LLM directo el padre simulado es un LLM; Graph y Jev responden con un oráculo determinístico a partir de los mismos hechos.

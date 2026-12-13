@@ -144,7 +144,7 @@ describe('dudas', () => {
     const m = scripted([[...text('Dale paracetamol y andá a la guardia.')]])
     const r = await runDoubt({ node, locale: 'es-AR', profile: 'low', doubt: '¿qué hago?', model: m, emit: () => {} })
     expect(r.replaced).toBe(true)
-    expect(r.text).toBe(node.i18n['es-AR'].text)
+    expect(r.text).toBe(node.i18n['es-AR']?.text)
   })
 })
 

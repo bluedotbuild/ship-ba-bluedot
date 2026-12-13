@@ -14,7 +14,7 @@ import { JSONUIProvider, Renderer, defineRegistry } from '@json-render/react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { ANSWER_COMPONENTS, type ComponentSpec } from '../catalog/components'
 import type { UISpec } from '../catalog/spec'
-import type { Answer, LiteracyProfile, Locale, QuestionNode } from '../contract/node'
+import { type Answer, dirFor, type LiteracyProfile, type Locale, type QuestionNode } from '../contract/node'
 import * as C from '../components/catalogComponents'
 import { buildTemplateSpec } from '../pipeline/template'
 import { uiString } from '../uiStrings/uiStrings'
@@ -34,6 +34,9 @@ const { registry } = defineRegistry(jsonRenderCatalog, {
     YesNoUnsure: ({ props }) => <A><C.YesNoUnsure {...props} /></A>,
     FacesScale: ({ props }) => <A><C.FacesScale {...props} /></A>,
     NumberStepper: ({ props }) => <A><C.NumberStepper {...props} /></A>,
+    AgeInput: ({ props }) => <A><C.AgeInput {...props} /></A>,
+    RulerScrubber: ({ props }) => <A><C.RulerScrubber {...props} /></A>,
+    FreeText: ({ props }) => <A><C.FreeText {...props} /></A>,
     CountTimer: ({ props }) => <A><C.CountTimer {...props} /></A>,
     BodyMap: ({ props }) => <A><C.BodyMap {...props} /></A>,
     ObservationScale: ({ props }) => <A><C.ObservationScale {...props} /></A>,
@@ -90,7 +93,15 @@ export function SpecView({ node, locale, profile, live = [], spec, progress, dis
 
   const submit = (s: Selection) =>
     onAnswer(
-      { node_id: node.node_id, code: s.code, ...(s.codes ? { codes: s.codes } : {}), input_modality: s.modality, answered_at: new Date().toISOString() },
+      {
+        node_id: node.node_id,
+        code: s.code,
+        ...(s.codes ? { codes: s.codes } : {}),
+        ...(s.text !== undefined ? { text: s.text } : {}),
+        ...(s.value_unit ? { value_unit: s.value_unit } : {}),
+        input_modality: s.modality,
+        answered_at: new Date().toISOString(),
+      },
       s.label,
     )
 
@@ -108,10 +119,12 @@ export function SpecView({ node, locale, profile, live = [], spec, progress, dis
         change: () => setPending(null),
       }}
     >
-      <JSONUIProvider registry={registry} initialState={{}}>
-        <Renderer spec={jr} registry={registry} />
-      </JSONUIProvider>
-      {!ready && <AnswerSkeleton label={uiString(locale, 'preparing_options')} />}
+      <div dir={dirFor(locale)} lang={locale} data-generated-by={spec?.generated_by} data-answer-component={components.find(isAnswer)?.type}>
+        <JSONUIProvider registry={registry} initialState={{}}>
+          <Renderer spec={jr} registry={registry} />
+        </JSONUIProvider>
+        {!ready && <AnswerSkeleton label={uiString(locale, 'preparing_options')} />}
+      </div>
     </ScreenContext.Provider>
   )
 }

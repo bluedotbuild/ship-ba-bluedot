@@ -6,6 +6,7 @@
  */
 import type { LiteracyProfile, Locale, QuestionNode } from '../contract/node'
 import { FEATURES } from '../config/features'
+import { i18nFor } from '../contract/node'
 import { FREE_TEXT_LIMITS } from '../validator/connector'
 import { buildUserPrompt, SYSTEM_PROMPT } from './prompt'
 import { selectComponentFamily } from '../rules/selectComponentFamily'
@@ -37,7 +38,7 @@ Si la duda no es sobre entender esta pregunta, respondé exactamente con el text
 Escribí solo la respuesta, en el idioma del locale (rioplatense si es es-AR).`
 
 export function buildDoubtPrompt(node: QuestionNode, locale: Locale, doubt: string, outOfScope: string): string {
-  const i18n = node.i18n[locale]
+  const i18n = i18nFor(node, locale)
   return JSON.stringify(
     {
       locale,

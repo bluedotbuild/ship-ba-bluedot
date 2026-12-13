@@ -10,19 +10,23 @@
  *  - "No sé" es una opción válida pero secundaria (borde punteado), siempre al final.
  *  - Áreas táctiles >= min_target_px y nunca < 48px; foco visible ámbar; alto contraste.
  */
-import { Check, CircleHelp, MessageCircle, RotateCcw, Timer, TriangleAlert, Volume2 } from 'lucide-react'
+import { Check, CircleHelp, MessageCircle, Mic, MicOff, RotateCcw, Send, Timer, TriangleAlert, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from './ui/button'
 import { cn } from '../lib/utils'
 import { feedback } from '../app/feedback'
 import { FEATURES } from '../config/features'
 import { speak, ttsAvailable } from '../app/tts'
+import { useSpeechInput } from '../app/speechInput'
+import { FREE_TEXT_CODE } from '../contract/node'
 import type { ChoiceOptionSpec, ComponentOf } from '../catalog/components'
 import { getPictogram } from '../pictograms/bank'
 import { useScreen } from '../renderer/ScreenContext'
 import { uiString } from '../uiStrings/uiStrings'
 import { RollingCounter } from '../vendor/bencho/RollingCounter'
 import '../vendor/bencho/RollingCounter.css'
+import { RulerScrubber as Ruler } from '../vendor/bencho/RulerScrubber'
+import '../vendor/bencho/RulerScrubber.css'
 
 type P<T> = Omit<T, 'type' | 'id'>
 const px = (n: number) => Math.max(48, n)
@@ -84,6 +88,7 @@ export function OptionCard({
         type="button"
         disabled={disabled}
         aria-pressed={selected}
+        data-code={option.code}
         onClick={() => {
           if (onToggle) return onToggle()
           feedback('select')
@@ -91,7 +96,7 @@ export function OptionCard({
         }}
         style={{ minHeight: px(minTarget) }}
         className={cn(
-          'flex h-full w-full items-center gap-3 rounded-[22px] border-2 bg-white text-left text-ink transition-[border-color,background-color,transform] duration-150 active:scale-[0.985] disabled:opacity-50',
+          'flex h-full w-full items-center gap-3 rounded-[22px] border-2 bg-white text-start break-words text-ink transition-[border-color,background-color,transform] duration-150 active:scale-[0.985] disabled:opacity-50',
           // Tarjeta grande: pictograma arriba a la izquierda, texto abajo; el audio vive en la esquina libre.
           isTile ? 'flex-col items-start justify-between gap-4 p-3.5' : cn('py-2.5 pl-2.5', FEATURES.audio ? 'pr-16' : 'pr-4'),
           isUnsure ? 'border-dashed border-ink-soft/50 bg-transparent' : 'border-line shadow-[0_2px_0_var(--line)] hover:border-ink-soft',
@@ -200,9 +205,11 @@ export function PictogramChoice({ options, layout, min_target_px }: P<ComponentO
   const grid = layout === 'grid' && profile !== 'low'
   const main = options.filter((o) => o.code !== 'unsure')
   const unsure = options.find((o) => o.code === 'unsure')
+  // scroll: más de 8 opciones. Todas quedan en el DOM; el contenedor scrollea.
+  const cls = grid ? 'grid grid-cols-2 gap-3' : layout === 'scroll' ? 'flex max-h-[60vh] flex-col gap-3 overflow-y-auto rounded-[22px] p-1 ring-2 ring-line' : 'flex flex-col gap-3'
   return (
     <Group>
-      <div className={grid ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-3'}>
+      <div className={cls} data-layout={layout} tabIndex={layout === 'scroll' ? 0 : undefined}>
         {main.map((o) => (
           <OptionCard key={o.code} option={o} minTarget={grid ? Math.max(min_target_px, 148) : min_target_px} variant={grid ? 'tile' : 'row'} />
         ))}
@@ -261,6 +268,154 @@ export function NumberStepper({ min, max, step, unit_label, unsure_option, min_t
       >
         <Check className="size-6" strokeWidth={3} />
         {uiString(locale, 'number_done')}
+      </Button>
+      {unsure_option && <OptionCard option={unsure_option} minTarget={min_target_px} variant="unsure" />}
+    </Group>
+  )
+}
+
+/** Medida con regla (Bencho Time scrubber adaptado): se arrastra la regla bajo la marca. */
+export function RulerScrubber({ min, max, step, unit_label: unit, unsure_option, min_target_px }: P<ComponentOf<'RulerScrubber'>>) {
+  const { locale, choose, disabled } = useScreen()
+  const [value, setValue] = useState<number>(min)
+  return (
+    <Group>
+      <div className="rounded-[24px] ring-2 ring-line">
+        <Ruler value={value} onChange={setValue} min={min} max={max} step={step} unit={unit} label={unit ? `${uiString(locale, 'number_done')} (${unit})` : uiString(locale, 'number_done')} disabled={disabled} />
+      </div>
+      <Button
+        type="button"
+        size="touch"
+        disabled={disabled}
+        style={{ minHeight: px(min_target_px) }}
+        onClick={() => choose({ code: String(value), label: unit ? `${value} ${unit}` : String(value), modality: 'tap' })}
+        className={cn('w-full text-xl', FOCUS)}
+      >
+        <Check className="size-6" strokeWidth={3} />
+        {uiString(locale, 'number_done')}
+      </Button>
+      {unsure_option && <OptionCard option={unsure_option} minTarget={min_target_px} variant="unsure" />}
+    </Group>
+  )
+}
+
+/** Edad en años + meses (-> meses) o en días para menores de 1 mes. Solo captura el número. */
+export function AgeInput({ mode, unsure_option, min_target_px }: P<ComponentOf<'AgeInput'>>) {
+  const { locale, choose, disabled } = useScreen()
+  const modes = mode === 'years_months_or_days' ? (['years_months', 'days'] as const) : ([mode] as const)
+  const [current, setCurrent] = useState<'years_months' | 'days'>(modes[0])
+  const [years, setYears] = useState(0)
+  const [months, setMonths] = useState(0)
+  const [days, setDays] = useState(0)
+  const size = px(Math.max(min_target_px, 64))
+  const counter = (label: string, value: number, onChange: (n: number) => void, max: number) => (
+    <div className="flex flex-col gap-1">
+      <span className="text-lg font-bold text-ink-soft">{label}</span>
+      <div className="flex justify-center rounded-[24px] bg-white p-1 ring-2 ring-line [&_.rct]:w-full [&_.rct]:justify-between [&_.rct-num]:flex-1">
+        <RollingCounter
+          value={value}
+          onChange={onChange}
+          min={0}
+          max={max}
+          step={1}
+          cell={64}
+          button={size}
+          corner={22}
+          disabled={disabled}
+          labels={{ less: uiString(locale, 'number_less'), more: uiString(locale, 'number_more'), value: label }}
+        />
+      </div>
+    </div>
+  )
+  const lower = (k: 'age_years' | 'age_months' | 'age_days') => uiString(locale, k).toLowerCase()
+  return (
+    <Group>
+      {modes.length > 1 && (
+        <div role="radiogroup" className="grid grid-cols-2 gap-2 rounded-[22px] bg-white p-1 ring-2 ring-line">
+          {modes.map((md) => (
+            <button
+              key={md}
+              type="button"
+              role="radio"
+              aria-checked={current === md}
+              onClick={() => setCurrent(md)}
+              className={cn('min-h-12 rounded-[18px] px-2 text-lg font-bold', current === md ? 'bg-action text-white' : 'text-ink-soft hover:bg-action-soft', FOCUS)}
+            >
+              {uiString(locale, md === 'days' ? 'age_mode_days' : 'age_mode_ym')}
+            </button>
+          ))}
+        </div>
+      )}
+      {current === 'years_months' ? (
+        <>
+          {counter(uiString(locale, 'age_years'), years, setYears, 18)}
+          {counter(uiString(locale, 'age_months'), months, setMonths, 11)}
+        </>
+      ) : (
+        counter(uiString(locale, 'age_days'), days, setDays, 31)
+      )}
+      <Button
+        type="button"
+        size="touch"
+        disabled={disabled}
+        style={{ minHeight: px(min_target_px) }}
+        onClick={() =>
+          current === 'years_months'
+            ? choose({ code: String(years * 12 + months), label: `${years} ${lower('age_years')}, ${months} ${lower('age_months')}`, modality: 'tap', value_unit: 'months' })
+            : choose({ code: String(days), label: `${days} ${lower('age_days')}`, modality: 'tap', value_unit: 'days' })
+        }
+        className={cn('w-full text-xl', FOCUS)}
+      >
+        <Check className="size-6" strokeWidth={3} />
+        {uiString(locale, 'number_done')}
+      </Button>
+      {unsure_option && <OptionCard option={unsure_option} minTarget={min_target_px} variant="unsure" />}
+    </Group>
+  )
+}
+
+/** Texto libre (teclado o voz). Se devuelve crudo en Answer.text: la UI no lo interpreta. */
+export function FreeText({ voice, unsure_option, min_target_px }: P<ComponentOf<'FreeText'>>) {
+  const { locale, choose, disabled } = useScreen()
+  const [text, setText] = useState('')
+  const [usedVoice, setUsedVoice] = useState(false)
+  const speech = useSpeechInput(locale, (t) => {
+    setUsedVoice(true)
+    setText((prev) => (prev ? `${prev} ${t}` : t))
+  })
+  return (
+    <Group>
+      <textarea
+        rows={4}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={uiString(locale, 'text_placeholder')}
+        aria-label={uiString(locale, 'text_placeholder')}
+        className={cn('w-full rounded-[22px] border-2 border-line bg-white p-4 text-xl leading-snug text-ink placeholder:text-ink-soft/70', FOCUS)}
+      />
+      {voice && speech.supported && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="touch"
+          aria-pressed={speech.listening}
+          onClick={speech.listening ? speech.stop : speech.start}
+          className={cn('w-full bg-action-soft text-lg text-action', FOCUS)}
+        >
+          {speech.listening ? <MicOff /> : <Mic />}
+          {uiString(locale, speech.listening ? 'voice_stop' : 'voice_start')}
+        </Button>
+      )}
+      <Button
+        type="button"
+        size="touch"
+        disabled={disabled || !text.trim()}
+        style={{ minHeight: px(min_target_px) }}
+        onClick={() => choose({ code: FREE_TEXT_CODE, label: text, text, modality: usedVoice ? 'voice' : 'text' })}
+        className={cn('w-full text-xl', FOCUS)}
+      >
+        <Send className="size-6" />
+        {uiString(locale, 'send')}
       </Button>
       {unsure_option && <OptionCard option={unsure_option} minTarget={min_target_px} variant="unsure" />}
     </Group>
@@ -370,7 +525,7 @@ export function CountTimer({ duration_s, unsure_option, min_target_px }: P<Compo
 
 // --- soporte ----------------------------------------------------------------------
 
-export function HelpButton({ label, rephrase_text }: P<ComponentOf<'HelpButton'>>) {
+export function HelpButton({ label, rephrase_text, generated }: P<ComponentOf<'HelpButton'>>) {
   const { locale } = useScreen()
   const [open, setOpen] = useState(false)
   return (
@@ -381,7 +536,10 @@ export function HelpButton({ label, rephrase_text }: P<ComponentOf<'HelpButton'>
           role="status"
         >
           <MessageCircle aria-hidden className="mt-0.5 size-5 shrink-0 text-action" />
-          <span>{rephrase_text}</span>
+          <span>
+            {generated && <span className="mb-0.5 block text-sm font-bold uppercase tracking-wide text-action">{uiString(locale, 'rephrased_label')}</span>}
+            {rephrase_text}
+          </span>
         </p>
       )}
       <Button

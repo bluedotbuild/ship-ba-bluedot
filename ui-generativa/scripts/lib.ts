@@ -1,6 +1,6 @@
 /** Utilidades compartidas por precompile y eval. */
 import { loadEnv } from 'vite'
-import { LOCALES, type LiteracyProfile, type Locale, type QuestionNode } from '../src/contract/node'
+import { type LiteracyProfile, type Locale, nodeLocales, type QuestionNode } from '../src/contract/node'
 import { specKey } from '../src/pipeline/generateSpec'
 import { TREE } from '../src/tree/tree'
 
@@ -16,7 +16,7 @@ export function allCases(): Case[] {
   const out: Case[] = []
   for (const base of TREE.nodes)
     for (const age of AGE_SCENARIOS)
-      for (const locale of LOCALES)
+      for (const locale of nodeLocales(base))
         for (const profile of PROFILES) {
           const node = { ...base, child_age_months: age }
           const key = specKey(node, locale, profile)

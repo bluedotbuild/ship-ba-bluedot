@@ -13,7 +13,7 @@ import type { LanguageModel, ToolSet } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import type { LanguageModelV4StreamPart } from '@ai-sdk/provider'
 import type { LiteracyProfile, Locale, QuestionNode } from '../../src/contract/node'
-import { UNSURE_CODE } from '../../src/contract/node'
+import { i18nFor, UNSURE_CODE } from '../../src/contract/node'
 import { TOOL_FINISH, TOOL_SHOW } from '../../src/llm/conversationPrompt'
 import { fnv1a } from '../../src/llm/hash'
 import { buildTemplateComponents } from '../../src/pipeline/template'
@@ -83,6 +83,7 @@ export async function createTurnModel(id: string, env: NodeJS.ProcessEnv = proce
 const MOCK_CONNECTORS: Record<Locale, { first: string; next: string[] }> = {
   'es-AR': { first: 'Hola. Vamos de a una pregunta por vez, sin apuro.', next: ['Gracias. Seguimos.', 'Bien, vamos con la próxima.', 'Perfecto. Ahora otra cosa.'] },
   en: { first: "Hi. We'll go one question at a time, no rush.", next: ['Thanks. Let us go on.', 'Good, on to the next one.', 'Great. Now something else.'] },
+  ar: { first: 'مرحبا. سنمضي سؤالا واحدا في كل مرة، بلا عجلة.', next: ['شكرا. لنكمل.', 'حسنا، إلى السؤال التالي.', 'ممتاز. الآن شيء آخر.'] },
 }
 
 const USAGE = {
@@ -160,7 +161,7 @@ export function mockTurnModel(ctx: Omit<TurnContext, 'tools'>, faults: boolean, 
 export function mockReplyModel(ctx: { node: QuestionNode; locale: Locale; doubt: string }, speed = Number(process.env.MOCK_SPEED ?? 1)) {
   const { node, locale } = ctx
   const seed = node.help.rephrase_seed
-  const text = seed && locale === 'es-AR' ? `Te lo digo de otra forma: ${seed}.` : node.i18n[locale].text
+  const text = seed && locale === 'es-AR' ? `Te lo digo de otra forma: ${seed}.` : i18nFor(node, locale).text
   return new MockLanguageModelV4({
     doStream: async () => {
       const parts: { delay: number; part: LanguageModelV4StreamPart }[] = [

@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Upa — Ship BA 2026",
-  description: "La IA pregunta. El protocolo decide. El pediatra firma.",
+  description: "Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.",
 };
 
 export const viewport: Viewport = {

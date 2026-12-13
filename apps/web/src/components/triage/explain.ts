@@ -106,14 +106,14 @@ export function explainStop(e: CounterfactualEvaluation, hasQuestion: boolean, s
     const required = PEDIATRIC_PROTOCOL.slots.filter((s) => s.tier === "required").map((s) => s.label);
     return {
       kind: "ready",
-      title: "Deja de preguntar: ya tiene toda la información que cambia la conducta",
+      title: "Deja de preguntar: screening obligatorio completo y ninguna rama de urgencia abierta",
       bullets: [
         discarded + " de " + rules.length + " reglas de urgencia quedaron descartadas con los datos del caso: ninguna se cumple.",
         ...(spontaneous.length
-          ? ["Las otras " + spontaneous.length + " son señales de alarma de reporte espontáneo (" + spontaneous.join(", ") + "): no se mencionaron, no se dan por descartadas y quedan en las pautas de alarma del tratamiento."]
+          ? ["Las otras " + spontaneous.length + " son señales de alarma de reporte espontáneo (" + spontaneous.join(", ") + "): no se mencionaron y NO se dan por descartadas; si aparecen, el caso escala a urgencia."]
           : []),
         "Datos obligatorios completos: " + required.join(", ") + ".",
-        "Ningún dato faltante puede disparar una urgencia (0 preguntas decisivas o condicionales): preguntar más no aporta información que cambie la rama.",
+        "El screening obligatorio del protocolo está completo y no queda ninguna pregunta decisiva o condicional: preguntar más del screening no cambia la rama.",
         "Rama C_READY_FOR_DX → listo para consultar al LLM los diagnósticos posibles.",
       ],
     };

@@ -53,3 +53,18 @@ describe("demo guiada: poda didáctica y explicación de parada", () => {
   });
 });
 
+
+describe("caso base editable: validación clínica", () => {
+  const base = { childName: "Ana", age: "2,6", ageUnit: "meses" as const, weightKg: "5", conditions: "", allergies: "", consultText: "" };
+  it("la edad es en meses cumplidos (2,6 meses sigue siendo < 3: aplica FEVER_NEONATAL)", async () => {
+    const { ageMonthsOf, draftError } = await import("../GuidedFlow");
+    expect(ageMonthsOf(base)).toBe(2);
+    expect(ageMonthsOf({ ...base, age: "1,5", ageUnit: "años" })).toBe(18);
+    expect(draftError(base)).toBeNull();
+  });
+  it("más de 20 alergias es un error, nunca se truncan en silencio", async () => {
+    const { draftError } = await import("../GuidedFlow");
+    const many = Array.from({ length: 21 }, (_, i) => "alergia " + i).join(", ");
+    expect(draftError({ ...base, allergies: many })).toMatch(/máximo 20 alergias/);
+  });
+});

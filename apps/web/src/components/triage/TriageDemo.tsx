@@ -21,7 +21,7 @@ type Mode = "offline" | "online";
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: "guiada", label: "▶ Demo guiada" },
   { id: "consulta", label: "Avanzado · Consulta + Grafo" },
-  { id: "auditoria", label: "Auditoría y tamper-test" },
+  { id: "auditoria", label: "Avanzado · Auditoría y tamper-test" },
   { id: "replay", label: "CI Clínico · Replay 200 casos" },
 ];
 

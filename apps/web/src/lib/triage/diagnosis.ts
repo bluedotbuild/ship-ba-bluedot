@@ -155,7 +155,7 @@ function applicableTreatments(facts: Facts, dosing: readonly DosingEntry[]): Pro
 
 const PLAN_TEXT: Readonly<Record<DifferentialId, { readonly care: readonly string[]; readonly studies: readonly string[]; readonly followUp: string; readonly presencial: boolean }>> = {
   "dx-bronquiolitis-leve": {
-    care: ["Lavados nasales antes de cada toma", "Posición semisentada para dormir", "Tomas fraccionadas"],
+    care: ["Lavados nasales antes de cada toma", "Dormir boca arriba, en superficie firme y sin almohadas (sueño seguro)", "Tomas fraccionadas"],
     studies: ["Saturometría y auscultación en el control"],
     followUp: "Control en 24–48 h: la bronquiolitis suele empeorar entre el día 3 y el 5.",
     presencial: false,

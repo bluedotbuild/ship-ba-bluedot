@@ -6,7 +6,7 @@ import type { TurnInputRequest } from "@/lib/triage/schemas";
 import type { DiagnoseResponse, SignResponse } from "@/lib/triage/orchestrator";
 import { DEMO_CASES, type DemoCase } from "./demo-cases";
 import { explainStop, explainTurn, fmtFact, slotLabel, type TurnExplanation } from "./explain";
-import type { ObservationDraft } from "./extract-es";
+import { extractFactsEs, type ObservationDraft } from "./extract-es";
 import { GraphPanel, type Renderer } from "./GraphPanel";
 import { QuestionCard } from "./QuestionCard";
 import { planNextQuestion } from "./question-spec";
@@ -31,7 +31,7 @@ const DOCTOR = "Dr. Pablo Alfaro";
 
 const STEPS = ["Caso base", "Consulta", "Preguntas", "Diagnóstico LLM", "Posibles diagnósticos", "Tratamiento"] as const;
 
-interface BaseDraft {
+export interface BaseDraft {
   childName: string;
   age: string;
   ageUnit: "meses" | "años";
@@ -80,18 +80,25 @@ const SUGGESTIONS = [
   "Tiene fiebre y unas manchitas que no se borran",
 ];
 
-const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
 const num = (s: string) => Number(s.replace(",", "."));
 
-function ageMonthsOf(d: BaseDraft): number {
+export function ageMonthsOf(d: BaseDraft): number {
   const v = num(d.age);
-  return Math.round(d.ageUnit === "años" ? v * 12 : v);
+  // Meses cumplidos (como ageInMonthsAt): nunca se redondea para arriba (2,6 meses sigue siendo < 3).
+  return Math.floor((d.ageUnit === "años" ? v * 12 : v) + 1e-9);
 }
 
-function draftError(d: BaseDraft): string | null {
+export function draftError(d: BaseDraft): string | null {
   if (!d.childName.trim()) return "Falta el nombre.";
+  const raw = num(d.age);
   const a = ageMonthsOf(d);
-  if (d.age.trim() === "" || !Number.isFinite(a) || a < 0 || a > 216) return "La edad tiene que estar entre 0 meses y 18 años.";
+  if (d.age.trim() === "" || !Number.isFinite(raw) || raw < 0 || a > 216) return "La edad tiene que estar entre 0 meses y 18 años.";
+  for (const [field, value] of [["antecedentes", d.conditions], ["alergias", d.allergies]] as const) {
+    const items = list(value);
+    if (items.length > 20) return "Cargá como máximo 20 " + field + " (hay " + items.length + "): no se descarta información clínica en silencio.";
+    if (items.some((x) => x.length > 120)) return "Cada ítem de " + field + " puede tener hasta 120 caracteres.";
+  }
   const w = num(d.weightKg);
   if (!Number.isFinite(w) || w < 0.5 || w > 150) return "El peso tiene que estar entre 0,5 y 150 kg.";
   return null;
@@ -253,6 +260,7 @@ export function GuidedFlow() {
     setSignature(null);
     setError(null);
     setBusy(false);
+    setSigning(false);
     setFreeText("");
   };
 
@@ -323,22 +331,29 @@ export function GuidedFlow() {
   }, [readyRevision]);
 
   const proposal = dx.kind === "ok" ? dx.data : null;
-  const plan = proposal && selectedDx ? proposal.plans.find((p) => p.diagnosisId === selectedDx) ?? null : null;
-  const treatment = proposal ? proposal.treatments.find((t) => t.id === (selectedTx ?? plan?.treatmentId)) ?? null : null;
+  // Se muestra SIEMPRE la propuesta anidada cuyo proposalHash se verificó en el browser (la misma que se firma).
+  const verified = proposal?.proposal ?? null;
+  const plan = verified && selectedDx ? verified.plans.find((p) => p.diagnosisId === selectedDx) ?? null : null;
+  const treatment = verified ? verified.treatments.find((t) => t.id === (selectedTx ?? plan?.treatmentId)) ?? null : null;
 
   const pickDx = (id: string) => {
-    if (signature) return;
+    if (signature || signing) return;
     setSelectedDx(id);
-    setSelectedTx(proposal?.plans.find((p) => p.diagnosisId === id)?.treatmentId ?? null);
+    setSelectedTx(verified?.plans.find((p) => p.diagnosisId === id)?.treatmentId ?? null);
   };
 
   const send = async () => {
     if (!session?.online || !proposal || !selectedDx || !treatment || signing) return;
+    const gen = generation.current;
+    const selection = { selectedDiagnosisId: selectedDx, selectedTreatmentId: treatment.id, clinicianName: DOCTOR };
     setSigning(true);
     setError(null);
-    const res = await signOnline(session.online, proposal, { selectedDiagnosisId: selectedDx, selectedTreatmentId: treatment.id, clinicianName: DOCTOR });
+    const res = await signOnline(session.online, proposal, selection);
+    // Una respuesta de firma vieja (caso reiniciado) nunca se muestra en otro caso.
+    if (gen !== generation.current) return;
     setSigning(false);
-    if (res.ok) setSignature(res.data);
+    if (res.ok && res.data.proposalHash === proposal.proposalHash && res.data.selectedDiagnosisId === selection.selectedDiagnosisId && res.data.selectedTreatmentId === selection.selectedTreatmentId) setSignature(res.data);
+    else if (res.ok) setError("La firma no coincide con la selección vigente: volvé a firmar.");
     else setError("No se pudo enviar el tratamiento: " + res.reason + (res.message ? " · " + res.message : ""));
   };
 
@@ -362,7 +377,7 @@ export function GuidedFlow() {
         </span>
         {session && <HashPill label="traceHash" hash={session.state.headHash} />}
         {session && (
-          <button type="button" onClick={reset} className="rounded-lg border-2 border-slate-500 px-2 py-0.5 font-semibold text-slate-900 hover:bg-slate-100">
+          <button type="button" onClick={reset} disabled={signing} className="rounded-lg border-2 border-slate-500 px-2 py-0.5 font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-50">
             ↺ Nuevo caso
           </button>
         )}
@@ -471,7 +486,7 @@ export function GuidedFlow() {
                   ev.preventDefault();
                   const t = consultText.trim();
                   if (!t || busy) return;
-                  void runTurn([], { kind: "text", title: "Consulta: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
+                  void runTurn(extractFactsEs(t), { kind: "text", title: "Consulta: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
                 }}
               >
                 <label htmlFor="consulta" className="text-lg font-bold text-slate-900">
@@ -518,7 +533,7 @@ export function GuidedFlow() {
                     const t = freeText.trim();
                     if (!t || busy) return;
                     setFreeText("");
-                    void runTurn([], { kind: "text", title: "Relato: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
+                    void runTurn(extractFactsEs(t), { kind: "text", title: "Relato: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
                   }}
                 >
                   <input
@@ -590,7 +605,7 @@ export function GuidedFlow() {
                   <>
                     <p className="text-xs text-slate-600">5 · Pablo: tocá el diagnóstico que elegís y aparece su tratamiento.</p>
                     <div className="flex flex-col gap-2" role="radiogroup" aria-label="Diagnósticos posibles">
-                      {proposal.differentials.map((d) => {
+                      {proposal.proposal.differentials.map((d) => {
                         const lv = d.level ? LEVEL_META[d.level] : null;
                         const on = selectedDx === d.id;
                         return (
@@ -599,7 +614,7 @@ export function GuidedFlow() {
                             type="button"
                             role="radio"
                             aria-checked={on}
-                            disabled={!!signature}
+                            disabled={!!signature || signing}
                             onClick={() => pickDx(d.id)}
                             className={"flex flex-col gap-1 rounded-xl border-2 p-3 text-left text-sm transition-colors " + (on ? "border-indigo-800 bg-indigo-50 ring-2 ring-indigo-800" : "border-slate-300 bg-white hover:border-indigo-700")}
                           >
@@ -636,11 +651,11 @@ export function GuidedFlow() {
 
             {proposal && plan && treatment && (
               <section aria-label="Tratamiento" className="flex flex-col gap-3 rounded-xl border-2 border-blue-800 bg-white p-4 text-sm">
-                <h2 className="text-lg font-bold text-slate-900">6 · Tratamiento para {proposal.differentials.find((d) => d.id === selectedDx)?.label}</h2>
+                <h2 className="text-lg font-bold text-slate-900">6 · Tratamiento para {proposal.proposal.differentials.find((d) => d.id === selectedDx)?.label}</h2>
                 <label className="flex flex-col gap-1 font-semibold text-slate-900">
                   Plan (ajustable por Pablo)
-                  <select value={treatment.id} disabled={!!signature} onChange={(ev) => setSelectedTx(ev.target.value)} className="rounded-lg border-2 border-slate-300 p-2 font-normal">
-                    {proposal.treatments.map((t) => (
+                  <select value={treatment.id} disabled={!!signature || signing} onChange={(ev) => setSelectedTx(ev.target.value)} className="rounded-lg border-2 border-slate-300 p-2 font-normal">
+                    {proposal.proposal.treatments.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.id === plan.treatmentId ? "★ " : ""}
                         {t.label}
@@ -654,7 +669,7 @@ export function GuidedFlow() {
                     <p className="font-bold text-slate-900">💊 Medicación (dosis por peso: {String(session.state.base?.weightKg ?? "").replace(".", ",")} kg, cálculo determinístico)</p>
                     <ul className="list-disc pl-5 text-slate-800">
                       {treatment.drugs.map((drug) => {
-                        const r = proposal.dosing.find((x) => x.drug === drug)?.result;
+                        const r = proposal.proposal.dosing.find((x) => x.drug === drug)?.result;
                         if (!r) return null;
                         return r.ok ? (
                           <li key={drug}>
@@ -694,14 +709,15 @@ export function GuidedFlow() {
                     ))}
                   </ul>
                 </div>
-                <p className="text-xs text-slate-600">{proposal.disclaimer}</p>
+                <p className="text-xs text-slate-600">{proposal.proposal.disclaimer}</p>
                 {!signature ? (
                   <button type="button" onClick={() => void send()} disabled={signing} className="rounded-xl border-2 border-blue-900 bg-blue-900 px-4 py-3 text-base font-bold text-white hover:bg-blue-950 disabled:opacity-60">
                     {signing ? "Firmando y sellando…" : "✍ Enviar tratamiento (firma de " + DOCTOR + ")"}
                   </button>
                 ) : (
                   <div role="status" className="flex flex-col gap-1 rounded-xl border-4 border-blue-800 bg-blue-50 p-3 text-blue-950">
-                    <p className="text-base font-bold">✓ Tratamiento enviado y firmado por {signature.clinicianName}</p>
+                    <p className="text-base font-bold">✓ Tratamiento firmado y sellado por {signature.clinicianName} · listo para enviar a la familia</p>
+                    <p className="text-xs">Demo: el plan queda firmado y auditable; en esta versión no se envía a ningún canal externo.</p>
                     <p>
                       {fmtTime(signature.signedAt)} · cadena verificada en el server · {signature.clinicianAuth === "bearer" ? "credencial del pediatra" : "modo demo (sin credencial)"}
                     </p>

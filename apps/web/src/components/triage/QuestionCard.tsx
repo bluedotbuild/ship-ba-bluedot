@@ -239,7 +239,7 @@ export function QuestionCard({ q, ...h }: { q: QuestionSpec } & AnswerHandlers) 
           <span aria-hidden="true">⚑ </span>Por qué esta pregunta: {q.ifAdverse}
         </p>
         <p className="text-slate-700">{q.why}</p>
-        <p className="mt-1 font-mono text-[11px] text-slate-500">
+        <p className="mt-1 break-all font-mono text-[11px] text-slate-500">
           QuestionSpec · slot={q.slot} · widgetHint={q.widgetHint}
           {q.ruleIds.length > 0 ? " · reglas=" + q.ruleIds.join(",") : ""}
         </p>

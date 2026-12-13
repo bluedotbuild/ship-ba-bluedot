@@ -8,7 +8,8 @@ import type { ObservationDraft } from "./extract-es";
 import { GraphPanel, TransportBadge, type Renderer } from "./GraphPanel";
 import { PhaseBadge } from "./PhaseBadge";
 import { planNextQuestion, type QuestionSpec } from "./question-spec";
-import { commitTurn, consultOnline, prepareTurn, startSession, type Session, type TurnMeta } from "./session";
+import type { TurnInputRequest } from "@/lib/triage/schemas";
+import { applyServerTurn, commitTurn, consultOnline, localAlarmMissedByServer, markOnlineLost, prepareTurn, startSession, widgetTurnInput, type Session, type Transport, type TurnMeta } from "./session";
 import { HashPill, WebCryptoBadge, type CryptoBadgeState } from "./status-ui";
 import { ReplayTab } from "./ReplayTab";
 import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
@@ -26,7 +27,7 @@ export default function TriageDemo() {
   const [caseId, setCaseId] = useState<DemoCaseId>("lucas");
   const [nonce, setNonce] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
-  const [mode, setMode] = useState<Mode>("offline");
+  const [mode, setMode] = useState<Mode>("online");
   const [tab, setTab] = useState<Tab>("consulta");
   const [renderer, setRenderer] = useState<Renderer>("svg");
   const [busy, setBusy] = useState(false);
@@ -41,7 +42,8 @@ export default function TriageDemo() {
     setSession(startSession(demoCase(caseId), Date.now()));
     setError(null);
     setBusy(false);
-  }, [caseId, nonce]);
+    // Cambiar de modo reinicia el caso: una cadena Offline (device) no se mezcla con la del server, y en Offline no sale ningún request.
+  }, [caseId, nonce, mode]);
 
   const lastAudit = session?.result.audit;
   useEffect(() => {
@@ -60,22 +62,46 @@ export default function TriageDemo() {
 
   const question: QuestionSpec | null = useMemo(() => (session ? planNextQuestion(session.result.evaluation, session.skipped) : null), [session]);
 
-  const runTurn = async (drafts: ObservationDraft[], meta: TurnMeta, skipped?: Session["skipped"]) => {
+  const runTurn = async (drafts: ObservationDraft[], meta: TurnMeta, wire: TurnInputRequest | null, skipped?: Session["skipped"]) => {
     if (!session || busy) return;
     // Una urgencia disparada no se puede "des-disparar" con relatos o respuestas nuevas: solo Reiniciar.
     if (session.result.evaluation.status === "tripped") return;
     const gen = generation.current;
     const revision = session.state.seq;
+    const sameCase = (current: Session | null): current is Session => current !== null && current.state.seq === revision && current.state.caseId === session.state.caseId;
     setBusy(true);
     setError(null);
     try {
+      if (mode === "online" && session.onlineLost === null) {
+        // Online: el server sella el turno; el browser re-verifica todo antes de adoptarlo (applyServerTurn).
+        // El turno local se calcula igual (es instantáneo): sirve de fallback y de red de seguridad clínica.
+        const prepared = prepareTurn(session, drafts, meta.kind);
+        let reason: string;
+        if (wire) {
+          const res = await consultOnline(session, wire);
+          if (gen !== generation.current) return;
+          if (res.ok) {
+            const applied = await applyServerTurn(session, res.data, meta, res.ms, skipped);
+            if (gen !== generation.current) return;
+            const localTrip = applied.ok ? localAlarmMissedByServer(prepared.result.evaluation, applied.session.result.evaluation) : null;
+            if (applied.ok && localTrip) {
+              // Los extractores determinísticos no son idénticos: si el browser ve una alarma que el server no vio,
+              // gana la conducta más segura (urgencia local) y el caso sigue local. Nunca se apaga una alerta.
+              reason = "⚠ el extractor local detectó una alarma (" + localTrip.join(", ") + ") que el server no vio: se conserva la urgencia";
+            } else if (applied.ok) {
+              setSession((current) => (sameCase(current) ? applied.session : current));
+              return;
+            } else reason = applied.reason;
+          } else reason = res.reason;
+        } else reason = "respuesta sin formato de API";
+        // Fallback: mismo reduceTurn en el browser; desde acá el caso sigue local hasta Reiniciar.
+        const transport: Transport = { mode: "fallback", reason };
+        setSession((current) => (sameCase(current) ? markOnlineLost(commitTurn(current, prepared, drafts, meta, transport, skipped), reason) : current));
+        return;
+      }
       const prepared = prepareTurn(session, drafts, meta.kind);
-      const transport =
-        mode === "online"
-          ? await consultOnline(session, prepared.input, { decisionHash: prepared.result.evaluation.decisionHash, traceHash: prepared.result.audit.traceHash })
-          : ({ mode: "local" } as const);
-      if (gen !== generation.current) return;
-      setSession((current) => (current && current.state.seq === revision && current.state.caseId === session.state.caseId ? commitTurn(current, prepared, drafts, meta, transport, skipped) : current));
+      const transport: Transport = mode === "online" ? { mode: "fallback", reason: "caso local desde: " + session.onlineLost + " (Reiniciar para volver a Online)" } : { mode: "local" };
+      setSession((current) => (sameCase(current) ? commitTurn(current, prepared, drafts, meta, transport, skipped) : current));
     } catch (e) {
       if (gen === generation.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -165,20 +191,22 @@ export default function TriageDemo() {
           <div id="panel-consulta" role="tabpanel" aria-labelledby="tab-consulta" hidden={tab !== "consulta"}>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <ConsultPanel
-                key={session.state.caseId}
+                key={session.uiKey}
                 session={session}
                 question={question}
                 busy={busy}
-                onText={(text, drafts) => void runTurn(drafts, { kind: "text", title: "Relato: «" + (text.length > 60 ? text.slice(0, 59) + "…" : text) + "»" })}
-                onAnswer={(drafts, title) => void runTurn(drafts, { kind: "answer", title })}
-                onSkip={(q) => void runTurn([], { kind: "skip", title: q.label + ": No sé (queda para Pablo)" }, [...session.skipped, q.slot])}
+                onText={(text, drafts) => void runTurn(drafts, { kind: "text", title: "Relato: «" + (text.length > 60 ? text.slice(0, 59) + "…" : text) + "»" }, { kind: "text", text })}
+                onAnswer={(drafts, title, wire) => void runTurn(drafts, { kind: "answer", title }, wire ?? widgetTurnInput(drafts))}
+                onSkip={(q) =>
+                  void runTurn([], { kind: "skip", title: q.label + ": No sé (queda para Pablo)" }, q.slot === "age_months" ? null : { kind: "unsure", slot: q.slot }, [...session.skipped, q.slot])
+                }
                 onGoAudit={() => setTab("auditoria")}
               />
               <GraphPanel session={session} nextSlot={question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} />
             </div>
           </div>
           <div id="panel-auditoria" role="tabpanel" aria-labelledby="tab-auditoria" hidden={tab !== "auditoria"}>
-            <AuditTab key={session.state.caseId} session={session} onGoConsult={() => setTab("consulta")} />
+            <AuditTab key={session.uiKey} session={session} onGoConsult={() => setTab("consulta")} />
           </div>
         </>
       )}

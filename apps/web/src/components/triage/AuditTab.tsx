@@ -16,7 +16,8 @@ import {
   type DoseResult,
   type DrugId,
 } from "@upa/triage-core";
-import type { Session } from "./session";
+import type { DiagnoseResponse } from "@/lib/triage/orchestrator";
+import { diagnoseOnline, signOnline, type Session } from "./session";
 import { webCryptoAvailable, webSha256Hex, webVerifyChain, type WebChainResult } from "./webcrypto";
 
 const slotLabel = (id: FactSlotId) => PEDIATRIC_PROTOCOL.slots.find((s) => s.id === id)?.label ?? id;
@@ -89,6 +90,150 @@ function VerifyResult({ core, web, coreMs }: { core: AuditVerification; web: Web
   );
 }
 
+type Signature =
+  | {
+      kind: "signed";
+      signedAt: string;
+      proposalHash: string;
+      revision: number;
+      headHash: string;
+      /** Solo Online: la firma del server cubre la selección concreta (cambiarla invalida la firma). */
+      server?: { signatureHash: string; selectedDiagnosisId: string; selectedTreatmentId: string; clinicianAuth: "bearer" | "demo-unauthenticated" };
+    }
+  | { kind: "rejected"; message: string };
+
+type RemoteProposal = { kind: "idle" } | { kind: "loading" } | { kind: "ok"; data: DiagnoseResponse; ms: number } | { kind: "error"; reason: string };
+
+/** Propuesta real del server: diferenciales + planes + dosis de calculatePediatricDose, firmada con /api/sign. */
+function OnlineProposalPanel({
+  data,
+  ms,
+  caseRevision,
+  chosen,
+  onChoose,
+  chosenTx,
+  onChooseTx,
+  signing,
+  onSign,
+  onReload,
+  signature,
+  signatureValid,
+}: {
+  data: DiagnoseResponse;
+  ms: number;
+  caseRevision: number;
+  chosen: string | null;
+  onChoose: (id: string) => void;
+  chosenTx: string | null;
+  onChooseTx: (id: string) => void;
+  signing: boolean;
+  onSign: () => void;
+  onReload: () => void;
+  signature: Signature | null;
+  signatureValid: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="rounded-lg border border-indigo-700 bg-indigo-50 p-2 text-xs font-semibold text-indigo-950">
+        <span aria-hidden="true">☁ </span>Propuesta de /api/diagnose · modo {data.mode === "llm" ? "LLM (AI Gateway) + dosis determinísticas" : "determinístico (sin API key)"} · {ms} ms
+        {data.modelError ? " · LLM no disponible: " + data.modelError : ""}
+      </p>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1 text-sm font-semibold text-slate-900">Diferenciales propuestos por el server (ranking no calibrado)</legend>
+        {data.proposal.differentials.map((d) => (
+          <label key={d.id} className={"flex cursor-pointer gap-2 rounded-lg border-2 p-2 text-sm " + (chosen === d.id ? "border-indigo-800 bg-indigo-50" : "border-slate-200")}>
+            <input type="radio" name="dx-online" value={d.id} checked={chosen === d.id} onChange={() => onChoose(d.id)} />
+            <span>
+              <b>
+                {d.rank}. {d.label}
+              </b>
+              {d.mustNotMiss && <span className="ml-1 rounded border border-amber-700 bg-amber-50 px-1 text-xs font-semibold text-amber-950">! no perder</span>}
+              <span className="block text-xs text-slate-700">{d.reasoning}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1 text-sm font-semibold text-slate-900">Plan (catálogo cerrado)</legend>
+        {data.proposal.treatments.map((t) => (
+          <label key={t.id} className={"flex cursor-pointer gap-2 rounded-lg border-2 p-2 text-sm " + (chosenTx === t.id ? "border-indigo-800 bg-indigo-50" : "border-slate-200")}>
+            <input type="radio" name="tx-online" value={t.id} checked={chosenTx === t.id} onChange={() => onChooseTx(t.id)} />
+            <span>
+              <b>{t.label}</b>
+              {t.homeCare.length > 0 && <span className="block text-xs text-slate-700">{t.homeCare.join(" · ")}</span>}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="overflow-auto rounded-lg border border-slate-200">
+        <table className="w-full text-left text-xs">
+          <caption className="px-2 py-1 text-left text-xs text-slate-600">Dosis calculadas por el server con dosing.ts ({data.proposal.dosingCatalogVersion}) · asume 0 dosis en las últimas 24 h: Pablo lo confirma</caption>
+          <thead className="bg-slate-100">
+            <tr>
+              <th className="px-2 py-1">Fármaco</th>
+              <th className="px-2 py-1">Dosis</th>
+              <th className="px-2 py-1">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.proposal.dosing.map(({ drug, result: d }) => (
+              <tr key={drug} className="border-t border-slate-200 align-top">
+                <td className="px-2 py-1 font-semibold">{DOSING_CATALOG[drug]?.name ?? drug}</td>
+                <td className="px-2 py-1">
+                  {d.ok ? (
+                    <>
+                      <b>{d.doseMg} mg</b> c/{d.everyHours} h · {d.mgPerKgPerDose} mg/kg · máx {d.dosesPerDay} tomas = {d.maxDailyMg} mg/día
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="px-2 py-1">{d.ok ? <span className="font-semibold text-blue-900">✓ Habilitado</span> : <span className="font-semibold text-orange-900">⛔ Bloqueado: {d.explanation}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-slate-600">{data.proposal.disclaimer}</p>
+      <span className="font-mono text-xs text-slate-700">
+        revision {data.revision} (caso en {caseRevision}) · proposalHash {data.proposalHash.slice(0, 12)} · head {data.headHash.slice(0, 12)}
+      </span>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={!chosen || !chosenTx || signing || signatureValid} onClick={onSign} className="rounded-lg border-2 border-blue-900 bg-blue-900 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">
+          {signing ? "✍ Firmando en /api/sign…" : "✍ Firmar y emitir indicación (/api/sign)"}
+        </button>
+        {data.revision !== caseRevision && (
+          <button type="button" onClick={onReload} className="rounded-lg border-2 border-slate-600 px-3 py-2 text-sm font-semibold">
+            ↺ Recargar propuesta (rev {caseRevision})
+          </button>
+        )}
+      </div>
+      {!chosen && <p className="text-xs text-slate-600">Elegí un diferencial para habilitar la firma.</p>}
+      {signature?.kind === "rejected" && (
+        <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">
+          <span aria-hidden="true">⛔ </span>
+          {signature.message}
+        </p>
+      )}
+      {signature?.kind === "signed" && !signatureValid && (
+        <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">
+          <span aria-hidden="true">⚠ </span>Firma invalidada: cambió el caso (rev {signature.revision} → {caseRevision}) o la selección de diagnóstico / plan después de firmar. Volvé a firmar.
+        </p>
+      )}
+      {signature?.kind === "signed" && signatureValid && (
+        <p role="status" className="rounded-lg border-2 border-blue-800 bg-blue-50 p-2 text-sm text-blue-950">
+          <b>✓ Firmado por {DOCTOR} en el server</b>
+          {signature.server?.clinicianAuth === "demo-unauthenticated" && <span className="ml-1 rounded border border-slate-500 bg-white px-1 text-xs font-semibold text-slate-800">○ firma demo sin credencial</span>} · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires", hourCycle: "h23" })} (hora de Buenos Aires)
+          <br />
+          <span className="font-mono text-xs">
+            signatureHash {signature.server?.signatureHash.slice(0, 16)} · proposalHash {signature.proposalHash.slice(0, 16)} · revision {signature.revision} · head {signature.headHash.slice(0, 12)}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsult: () => void }) {
   const { state } = session;
   const e = session.result.evaluation;
@@ -129,7 +274,69 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
   const [given, setGiven] = useState<Record<DrugId, { mg: string; doses: string }>>({ paracetamol: { mg: "0", doses: "0" }, ibuprofen: { mg: "0", doses: "0" } });
   const [proposal, setProposal] = useState<{ revision: number; headHash: string } | null>(null);
   const [proposalHash, setProposalHash] = useState<string | null>(null);
-  const [signature, setSignature] = useState<{ kind: "signed"; signedAt: string; proposalHash: string; revision: number; headHash: string } | { kind: "rejected"; message: string } | null>(null);
+  const [signature, setSignature] = useState<Signature | null>(null);
+
+  // --- Modo Online: propuesta real de /api/diagnose y firma real en /api/sign ---
+  const link = session.online;
+  const [remote, setRemote] = useState<RemoteProposal>({ kind: "idle" });
+  const [chosenTx, setChosenTx] = useState<string | null>(null);
+  const [signing, setSigning] = useState(false);
+  const diagnoseRun = useRef(0);
+  const fetchProposal = async () => {
+    if (!link) return;
+    const run = ++diagnoseRun.current;
+    setRemote({ kind: "loading" });
+    setChosen(null);
+    setChosenTx(null);
+    setSignature(null);
+    const res = await diagnoseOnline(link);
+    if (run !== diagnoseRun.current) return;
+    if (res.ok) {
+      setRemote({ kind: "ok", data: res.data, ms: res.ms });
+      setChosenTx(res.data.treatments[0]?.id ?? null);
+    } else setRemote({ kind: "error", reason: res.reason + (res.message ? ": " + res.message : "") });
+  };
+  useEffect(() => {
+    if (ready && link && remote.kind === "idle") void fetchProposal();
+    // fetchProposal solo depende de link (ya en deps): se pide UNA vez al quedar listo; después, «Recargar propuesta».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, link, remote.kind]);
+  // Si el caso perdió el vínculo Online (fallback), toda operación remota pendiente queda invalidada.
+  useEffect(() => {
+    if (link) return;
+    diagnoseRun.current++;
+    setRemote({ kind: "idle" });
+    setSigning(false);
+  }, [link]);
+  const onlineProposal = link && remote.kind === "ok" && remote.data.caseId === link.caseId ? remote.data : null;
+
+  const signRemote = async () => {
+    if (!link || !onlineProposal || !chosen || !chosenTx || signing) return;
+    const run = diagnoseRun.current;
+    setSigning(true);
+    const res = await signOnline(link, onlineProposal, { selectedDiagnosisId: chosen, selectedTreatmentId: chosenTx, clinicianName: DOCTOR });
+    // Una firma que vuelve después de perder el vínculo o de recargar la propuesta no pisa el estado actual.
+    if (run !== diagnoseRun.current) return;
+    setSigning(false);
+    if (res.ok) {
+      setSignature({
+        kind: "signed",
+        signedAt: res.data.signedAt,
+        proposalHash: res.data.proposalHash,
+        revision: res.data.revision,
+        headHash: res.data.headHash,
+        server: { signatureHash: res.data.signatureHash, selectedDiagnosisId: res.data.selectedDiagnosisId, selectedTreatmentId: res.data.selectedTreatmentId, clinicianAuth: res.data.clinicianAuth },
+      });
+    } else {
+      const head =
+        res.status === 409
+          ? "409 · El server rechazó la firma (" + (res.code ?? "conflicto") + ")"
+          : res.status === 401
+            ? "401 · Firma reservada al pediatra: el server tiene UPA_CLINICIAN_KEY y esta demo no envía credencial"
+            : "No se pudo firmar online (" + res.reason + ")";
+      setSignature({ kind: "rejected", message: head + (res.message && res.status !== 401 ? ": " + res.message : "") });
+    }
+  };
 
   useEffect(() => {
     if (ready && proposal === null) setProposal({ revision: state.seq, headHash: state.headHash });
@@ -177,7 +384,12 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
   }, [proposalPayload]);
 
   const invalidInputs = doses.some((d) => !d.ok && (d.reason === "invalid_prior_dose" || d.reason === "invalid_weight" || d.reason === "invalid_age"));
-  const signatureValid = signature?.kind === "signed" && signature.proposalHash === proposalHash && signature.revision === state.seq && signature.headHash === state.headHash;
+  const signatureValid =
+    signature?.kind === "signed" &&
+    signature.proposalHash === (onlineProposal ? onlineProposal.proposalHash : proposalHash) &&
+    signature.revision === state.seq &&
+    signature.headHash === state.headHash &&
+    (!onlineProposal || (signature.server !== undefined && signature.server.selectedDiagnosisId === chosen && signature.server.selectedTreatmentId === chosenTx));
 
   const sign = () => {
     if (!proposal || !proposalHash || invalidInputs) return;
@@ -307,8 +519,35 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
               </>
             )}
           </div>
+        ) : link && (remote.kind === "idle" || remote.kind === "loading") ? (
+          <p role="status" className="rounded-lg border border-indigo-700 bg-indigo-50 p-2 text-sm font-semibold text-indigo-950">
+            <span aria-hidden="true">☁ … </span>Pidiendo la propuesta a /api/diagnose (revisión {link.revision})…
+          </p>
+        ) : onlineProposal ? (
+          <OnlineProposalPanel
+            data={onlineProposal}
+            ms={remote.kind === "ok" ? remote.ms : 0}
+            caseRevision={state.seq}
+            chosen={chosen}
+            onChoose={setChosen}
+            chosenTx={chosenTx}
+            onChooseTx={setChosenTx}
+            signing={signing}
+            onSign={() => void signRemote()}
+            onReload={() => void fetchProposal()}
+            signature={signature}
+            signatureValid={signatureValid}
+          />
         ) : (
           <div className="flex flex-col gap-3">
+            {remote.kind === "error" && (
+              <p role="status" className="rounded-lg border-2 border-amber-700 bg-amber-50 p-2 text-sm font-semibold text-amber-950">
+                <span aria-hidden="true">↺ </span>Fallback local: /api/diagnose no respondió ({remote.reason}). Propuesta de ejemplo y firma locales.
+                <button type="button" onClick={() => void fetchProposal()} className="ml-2 rounded border border-amber-800 px-2 py-0.5 text-xs">
+                  Reintentar
+                </button>
+              </p>
+            )}
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1 text-sm font-semibold text-slate-900">Diferenciales (ejemplo sintético; en producción los propone /api/diagnose)</legend>
               {differentials.map((d) => (
@@ -407,7 +646,7 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
             )}
             {signature?.kind === "signed" && signatureValid && (
               <p role="status" className="rounded-lg border-2 border-blue-800 bg-blue-50 p-2 text-sm text-blue-950">
-                <b>✓ Firmado por {DOCTOR}</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires" })} (hora de Buenos Aires)
+                <b>✓ Firmado por {DOCTOR}</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires", hourCycle: "h23" })} (hora de Buenos Aires)
                 <br />
                 <span className="font-mono text-xs">
                   proposalHash {signature.proposalHash.slice(0, 16)} · revision {signature.revision} · head {signature.headHash.slice(0, 12)}

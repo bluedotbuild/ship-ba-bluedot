@@ -1,11 +1,16 @@
 import { API, CONTRACT_VERSION, FACT_SLOT_IDS } from "@upa/contracts";
+import { PEDIATRIC_PROTOCOL, protocolSha256 } from "@upa/triage-core";
 
 /** Estado del sistema: siempre ícono + texto (nunca depender solo de color). */
 const checks = [
   { label: "Contrato @upa/contracts", detail: `versión ${CONTRACT_VERSION}`, ok: true },
   { label: "Slots del protocolo", detail: `${FACT_SLOT_IDS.length} slots`, ok: true },
   { label: "Backend de casos", detail: "pendiente (PR #3)", ok: false },
-  { label: "Motor de triage", detail: "pendiente (PR #2)", ok: false },
+  {
+    label: "Motor de triage @upa/triage-core",
+    detail: `${PEDIATRIC_PROTOCOL.version} · ${PEDIATRIC_PROTOCOL.rules.length} reglas · sha256 ${protocolSha256(PEDIATRIC_PROTOCOL).slice(0, 12)}`,
+    ok: true,
+  },
 ] as const;
 
 function StatusBadge({ ok }: { ok: boolean }) {

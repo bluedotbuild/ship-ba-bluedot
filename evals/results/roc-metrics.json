@@ -1,0 +1,216 @@
+{
+ "a_anonimizados": {
+  "graph": {
+   "n_cases": 39,
+   "urgencia": {
+    "n": 39,
+    "n_urgent": 5,
+    "n_no_urgent": 34,
+    "TPR": 0.0,
+    "FPR": 0.088,
+    "score_type": "binario (sin score continuo): un solo punto ROC",
+    "balanced_auc_of_point": 0.456,
+    "balanced_auc_ci95": [
+     0.405,
+     0.5,
+     995
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 13,
+    "nota": "Graph no da score de confianza: n/d"
+   }
+  },
+  "jev": {
+   "n_cases": 39,
+   "urgencia": {
+    "n": 39,
+    "n_urgent": 5,
+    "n_no_urgent": 34,
+    "TPR": 0.0,
+    "FPR": 0.088,
+    "score_type": "binario (sin score continuo): un solo punto ROC",
+    "balanced_auc_of_point": 0.456,
+    "balanced_auc_ci95": [
+     0.405,
+     0.5,
+     998
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 13,
+    "n_con_top1": 13,
+    "n_con_score": 13,
+    "top1_correctos": 9,
+    "brier": 0.213,
+    "casos_p>=0.9": 0,
+    "aciertos_en_p>=0.9": 0,
+    "auroc": 0.833,
+    "auroc_ci95": [
+     0.387,
+     1.0,
+     987
+    ]
+   }
+  },
+  "harness": {
+   "n_cases": 0,
+   "urgencia": {
+    "n": 0,
+    "n_urgent": 0,
+    "n_no_urgent": 0,
+    "nota": "no medible: falta una clase (n_urgent=0, n_no_urgent=0)"
+   },
+   "top1_vs_confianza": {
+    "n": 0,
+    "n_con_top1": 0,
+    "n_con_score": 0
+   }
+  },
+  "direct": {
+   "n_cases": 17,
+   "urgencia": {
+    "n": 17,
+    "n_urgent": 5,
+    "n_no_urgent": 12,
+    "TPR": 0.8,
+    "FPR": 0.0,
+    "score_type": "urgent_probability pedida al LLM",
+    "auroc": 1.0,
+    "auroc_ci95": [
+     1.0,
+     1.0,
+     1000
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 13,
+    "n_con_top1": 13,
+    "n_con_score": 13,
+    "top1_correctos": 10,
+    "brier": 0.205,
+    "casos_p>=0.9": 1,
+    "aciertos_en_p>=0.9": 0,
+    "auroc": 0.35,
+    "auroc_ci95": [
+     0.0,
+     1.0,
+     966
+    ]
+   }
+  }
+ },
+ "b_sinteticos": {
+  "graph": {
+   "n_cases": 18,
+   "urgencia": {
+    "n": 18,
+    "n_urgent": 8,
+    "n_no_urgent": 10,
+    "TPR": 0.875,
+    "FPR": 0.0,
+    "score_type": "binario (sin score continuo): un solo punto ROC",
+    "balanced_auc_of_point": 0.938,
+    "balanced_auc_ci95": [
+     0.8,
+     1.0,
+     1000
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 10,
+    "nota": "Graph no da score de confianza: n/d"
+   }
+  },
+  "jev": {
+   "n_cases": 18,
+   "urgencia": {
+    "n": 18,
+    "n_urgent": 8,
+    "n_no_urgent": 10,
+    "TPR": 0.875,
+    "FPR": 0.0,
+    "score_type": "binario (sin score continuo): un solo punto ROC",
+    "balanced_auc_of_point": 0.938,
+    "balanced_auc_ci95": [
+     0.8,
+     1.0,
+     1000
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 10,
+    "n_con_top1": 10,
+    "n_con_score": 10,
+    "top1_correctos": 10,
+    "brier": 0.023,
+    "casos_p>=0.9": 4,
+    "aciertos_en_p>=0.9": 4,
+    "auroc": null,
+    "auroc_ci95": null,
+    "auroc_nota": "no definido: todos los top-1 fueron correctos"
+   }
+  },
+  "harness": {
+   "n_cases": 11,
+   "urgencia": {
+    "n": 11,
+    "n_urgent": 8,
+    "n_no_urgent": 3,
+    "TPR": 1.0,
+    "FPR": 0.333,
+    "score_type": "ordinal de disposición (emergency 1, urgent_today .75, see_doctor_soon .25, home_care 0)",
+    "auroc": 0.979,
+    "auroc_ci95": [
+     0.889,
+     1.0,
+     973
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 3,
+    "n_con_top1": 3,
+    "n_con_score": 3,
+    "top1_correctos": 3,
+    "brier": 0.09,
+    "casos_p>=0.9": 0,
+    "aciertos_en_p>=0.9": 0,
+    "auroc": null,
+    "auroc_ci95": null,
+    "auroc_nota": "no definido: todos los top-1 fueron correctos"
+   }
+  },
+  "direct": {
+   "n_cases": 18,
+   "urgencia": {
+    "n": 18,
+    "n_urgent": 8,
+    "n_no_urgent": 10,
+    "TPR": 1.0,
+    "FPR": 0.3,
+    "score_type": "urgent_probability pedida al LLM",
+    "auroc": 0.988,
+    "auroc_ci95": [
+     0.925,
+     1.0,
+     999
+    ]
+   },
+   "top1_vs_confianza": {
+    "n": 10,
+    "n_con_top1": 10,
+    "n_con_score": 10,
+    "top1_correctos": 9,
+    "brier": 0.128,
+    "casos_p>=0.9": 0,
+    "aciertos_en_p>=0.9": 0,
+    "auroc": 0.778,
+    "auroc_ci95": [
+     0.5,
+     1.0,
+     637
+    ]
+   }
+  }
+ }
+}

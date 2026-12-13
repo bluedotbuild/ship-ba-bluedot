@@ -362,7 +362,7 @@ const SYMPTOM_PATTERNS: readonly { readonly id: string; readonly re: RegExp }[] 
   { id: "q-oido", re: /(tironea|tira|toca|agarra|frota)\w*\s+(de\s+)?(la\s+|las\s+)?oreja|dolor\s+de\s+o[ií]do|duele\s+(el\s+)?o[ií]do|otalgia/i },
   { id: "q-silbido", re: /silb\w*|chill\w*\s+(en\s+)?(el\s+)?pecho|sibilan\w*|suena\s+el\s+pecho/i },
   { id: "q-mocos", re: /moco|nariz\s+tapada|congesti[oó]n|resfr[ií]/i },
-  { id: "q-tos", re: /\btos(e|iendo|i[oó])?\b/i },
+  { id: "q-tos", re: /(?<!\p{L})tos(e|er|iendo|i[oó])?(?!\p{L})/iu },
   { id: "q-oido-supura", re: /(sale|supura|chorrea)\w*\s+(\w+\s+){0,2}(del?\s+)?o[ií]do|pus\s+(en|del?)\s+(el\s+)?o[ií]do/i },
   { id: "q-garganta", re: /garganta|cuesta\s+tragar/i },
   { id: "q-ojos", re: /ojos?\s+rojos?|laga[ñn]a|conjuntivitis/i },
@@ -373,20 +373,24 @@ const SYMPTOM_PATTERNS: readonly { readonly id: string; readonly re: RegExp }[] 
   { id: "q-pis", re: /pis\s+(con\s+)?olor|olor\s+(muy\s+)?(fuerte\s+)?(del?\s+)?(pis|pa[ñn]al)|(arde|duele|llora|queja)\w*\s+(\w+\s+){0,2}(al\s+)?(orinar|hacer\s+pis)/i },
 ];
 /** Cláusulas sobre otras personas (contactos): no se usan como síntomas del paciente. */
-const OTHER_PERSON = /\b(herman\w*|mam[aá]|pap[aá]|abuel\w*|prim\w*|compa\w*|jard[ií]n|guarder[ií]a|todos\s+en\s+casa|alguien)\b/i;
+const OTHER_PERSON = /(?<!\p{L})(herman[oa]s?|mam[aá]|pap[aá]|abuel[oa]s?|prim[oa]s|(el|la|su|un|una|mi)\s+prim[oa]|compa[ñn]er[oa]s?|compas?|todos\s+en\s+casa|alguien)(?!\p{L})/iu;
+/** Lugares (jardín/guardería) solo cuentan como contacto si describen a otros: «en el jardín hay muchos resfriados». */
+const PLACE_CONTACT = /(?<!\p{L})(jard[ií]n|guarder[ií]a)(?!\p{L})[^]*(?<!\p{L})(hay|est[aá]n|andan?|varios|muchos|todos|chicos|nenes)(?!\p{L})|(?<!\p{L})(hay|est[aá]n|andan?|varios|muchos|todos)(?!\p{L})[^]*(?<!\p{L})(jard[ií]n|guarder[ií]a)(?!\p{L})/iu;
 const CONTACT_ILL = /(resfr|tos|engripad|bronquiolitis|mocos)/i;
-const PATIENT = /\b(mi\s+hij\w*|el\s+beb[eé]|la\s+beba|el\s+nene|la\s+nena|[eé]l\s+tiene|ella\s+tiene)\b/i;
-const NEGATION = /\b(no|sin|nunca|tampoco|ni)\b/i;
+const PATIENT = /(?<!\p{L})(mi\s+hij[oa]|el\s+beb[eé]|la\s+beba|el\s+nene|la\s+nena|[eé]l\s+tiene|ella\s+tiene)(?!\p{L})/iu;
+/** Negación del síntoma mismo («no tiene tos», «sin mocos»), no de otra cosa («no puede dormir por la tos»). */
+const NEGATED_BEFORE = /(?<!\p{L})(no|sin|nunca|tampoco|ni)\s+((tiene|tuvo|hay|presenta|hace|se|le|lo|la)\s+){0,2}(nada\s+de\s+)?(la\s+|el\s+|los\s+|las\s+)?$/iu;
+const NEGATION = /(?<!\p{L})(no|sin|nunca|tampoco|ni)(?!\p{L})/iu;
 
 export function extractBankAnswersFromText(text: string): JevBankAnswer[] {
   // Oraciones → cláusulas; dentro de una oración, el sujeto «otra persona» se hereda («el hermano está resfriado y tiene tos»).
   const clauses: { text: string; other: boolean }[] = [];
-  for (const sentence of text.split(/[.;!?\n]+/)) {
+  for (const sentence of text.split(/(?<!\d)\.|\.(?!\d)|[;!?\n]+/)) {
     let other = false;
-    for (const raw of sentence.split(/,|\s+y\s+|\s+pero\s+/i)) {
+    for (const raw of sentence.split(/(?<!\d),|,(?!\d)|\s+y\s+|\s+pero\s+/i)) {
       const c = raw.trim();
       if (!c) continue;
-      if (OTHER_PERSON.test(c)) other = true;
+      if (OTHER_PERSON.test(c) || PLACE_CONTACT.test(c)) other = true;
       else if (PATIENT.test(c)) other = false;
       clauses.push({ text: c, other });
     }
@@ -404,7 +408,7 @@ export function extractBankAnswersFromText(text: string): JevBankAnswer[] {
     for (const p of SYMPTOM_PATTERNS) {
       const m = p.re.exec(c);
       if (!m) continue;
-      put(p.id, NEGATION.test(c.slice(0, m.index)) ? "no" : "yes");
+      put(p.id, NEGATED_BEFORE.test(c.slice(0, m.index)) ? "no" : "yes");
     }
     if (/fiebre|temperatura|\b3[89]([.,]\d)?\b|\b40\b/i.test(c)) {
       if (/(hace|desde\s+hace)\s+(3|4|5|6|7|tres|cuatro|cinco|seis|siete)\s+d[ií]as/i.test(c)) put("q-dias-fiebre", "yes");

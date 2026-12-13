@@ -66,7 +66,7 @@ const Q_STATE: Record<JevDecision["questions"][number]["state"], { icon: string;
 /** Grafo de Jev: banco de preguntas (✓ / ★ / ✂ / ○) + diagnósticos vivos con barras con texto y porcentaje. */
 export function JevGraph({ jev, prev }: { jev: JevDecision; prev?: JevDecision | null }) {
   const c = jev.counts;
-  const top3 = jev.posterior.slice(0, 3);
+  const top3 = jev.posterior.filter((d) => d.probability > 0).slice(0, 3);
   const before = (id: string) => prev?.posterior.find((p) => p.id === id)?.probability ?? null;
   return (
     <section aria-label="Grafo de Jev" className="flex min-w-0 flex-col gap-3 rounded-xl border-2 border-slate-400 bg-white p-3 text-sm">

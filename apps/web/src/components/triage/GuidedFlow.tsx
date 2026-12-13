@@ -321,8 +321,9 @@ export function GuidedFlow() {
     if (stop?.kind === "tripped") return "⚠ Jev escala: el protocolo detectó una urgencia y corta el interrogatorio. La familia ve qué hacer ya y Pablo ve la alerta.";
     if (stop) {
       const top = jev?.posterior[0];
+      if (stop.kind === "manual") return "Paso 5 · Faltan datos obligatorios o de seguridad: el caso pasa a revisión manual de Pablo, sin diagnóstico automático.";
       if (dx.kind === "ok") return selectedDx ? "Paso 6 · Pablo eligió el diagnóstico: revisa el tratamiento y lo envía." : "Paso 6 · Vista médico: Pablo ve los 3 diagnósticos más probables y elige uno.";
-      return "Paso 5 · Jev corta: " + (jev?.stopReason === "confident" && top ? top.label + " ya pasó el " + Math.round(top.probability * 100) + " %" : jev?.stopReason === "question_cap" ? "llegó al tope de preguntas" : jev?.stopReason === "low_information" ? "ninguna pregunta restante aporta más de 0,1 bits" : "ya no quedan preguntas útiles") + ". Le pasa todo al LLM.";
+      return "Paso 5 · Jev corta: " + (jev?.stopReason === "confident" && top ? top.label + " ya pasó el " + Math.round(top.probability * 100) + " %" : jev?.stopReason === "question_cap" ? "llegó al tope de preguntas" : jev?.stopReason === "low_information" ? "ninguna pregunta restante aporta más de 0,1 bits" : "ya no quedan preguntas útiles") + (session.online ? ". Le pasa todo al LLM." : ". Sigue en modo local, sin LLM.");
     }
     if (jev?.action === "ask" && jev.forced === "safety") return "Paso 3 · Jev evalúa " + nQ + " preguntas posibles, pero primero va una pregunta de seguridad: ese dato todavía puede convertir el caso en urgencia.";
     if (jev?.action === "ask" && jev.forced === "required") return "Paso 3 · Jev pide un dato obligatorio del protocolo: sin él no se puede cerrar el caso.";
@@ -438,6 +439,8 @@ export function GuidedFlow() {
   const verified = proposal?.proposal ?? null;
   const plan = verified && selectedDx ? verified.plans.find((p) => p.diagnosisId === selectedDx) ?? null : null;
   const treatment = verified ? verified.treatments.find((t) => t.id === (selectedTx ?? plan?.treatmentId)) ?? null : null;
+  /** El mismo control para la vista médico y la familia (si Pablo cambia el tratamiento, cambia el control). */
+  const followUp = plan && treatment ? (treatment.id === plan.treatmentId ? plan.followUp : treatment.id === "tx-control-presencial" ? "Evaluación presencial con el pediatra en menos de 24 h." : "El que te indique Pablo. " + plan.followUp) : "";
 
   const pickDx = (id: string) => {
     if (signature || signing) return;
@@ -716,7 +719,7 @@ export function GuidedFlow() {
                 <ul className="list-disc pl-5">
                   {[...plan.specificCare, ...treatment.homeCare.filter((h) => !plan.specificCare.includes(h))].map((h) => <li key={h}>{h}</li>)}
                 </ul>
-                <p><b>Control:</b> {treatment.id === plan.treatmentId ? plan.followUp : treatment.id === "tx-control-presencial" ? "Evaluación presencial con el pediatra en menos de 24 h." : "El que te indique Pablo. " + plan.followUp}</p>
+                <p><b>Control:</b> {followUp}</p>
                 <p className="font-bold text-orange-950"><span aria-hidden="true">⚠ </span>Volvé a la guardia ya si: {treatment.returnPrecautions.join(" · ").toLowerCase()}.</p>
                 <p className="text-xs text-slate-600">Este plan no reemplaza la consulta presencial con un profesional.</p>
               </section>
@@ -903,7 +906,7 @@ export function GuidedFlow() {
                   </p>
                 )}
                 <p className="text-slate-800">
-                  <b>📅 Seguimiento:</b> {plan.followUp}
+                  <b>📅 Seguimiento:</b> {followUp}
                 </p>
                 <div>
                   <p className="font-bold text-orange-950">⚠ Volver a la guardia ya si:</p>

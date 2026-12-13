@@ -15,7 +15,7 @@ import { HashPill, WebCryptoBadge, type CryptoBadgeState } from "./status-ui";
 import { ReplayTab } from "./ReplayTab";
 import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
 
-type Tab = "guiada" | "consulta" | "auditoria" | "replay";
+export type Tab = "guiada" | "consulta" | "auditoria" | "replay";
 type Mode = "offline" | "online";
 
 const TABS: readonly { id: Tab; label: string }[] = [
@@ -25,12 +25,13 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: "replay", label: "CI Clínico · Replay 200 casos" },
 ];
 
-export default function TriageDemo() {
+/** initialTab: /graph abre la primera versión (consulta + grafo del protocolo); /jev y /triage abren la demo guiada. */
+export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab } = {}) {
   const [caseId, setCaseId] = useState<DemoCaseId>("lucas");
   const [nonce, setNonce] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [mode, setMode] = useState<Mode>("online");
-  const [tab, setTab] = useState<Tab>("guiada");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [renderer, setRenderer] = useState<Renderer>("svg");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

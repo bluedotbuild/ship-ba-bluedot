@@ -27,7 +27,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 
 /** initialTab: /graph abre la primera versión (consulta + grafo del protocolo); /jev y /triage abren la demo guiada. */
 export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab } = {}) {
-  const [caseId, setCaseId] = useState<DemoCaseId>("lucas");
+  const [caseId, setCaseId] = useState<DemoCaseId>("tos2a");
   const [nonce, setNonce] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [mode, setMode] = useState<Mode>("online");
@@ -117,16 +117,16 @@ export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab
 
   return (
     <main className="mx-auto flex max-w-[1600px] flex-col gap-3 px-3 py-3 sm:px-5">
-      <header className="flex flex-col gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2">
+      <header className="card flex flex-col gap-2 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-slate-900 sm:text-xl">Upa · Motor Neuro-Simbólico de Triage Pediátrico</h1>
+            <h1 className="font-display text-xl text-ink sm:text-2xl"><a href="/" className="hover:text-brand-deep">Upa</a> · Triage pediátrico</h1>
             <p className="text-xs text-slate-600">Traé tu LLM. Upa pone el protocolo, la urgencia y la firma. · Casos sintéticos · Protocolo borrador pendiente de firma clínica</p>
           </div>
           <div className={(tab === "guiada" || tab === "replay" ? "hidden" : "flex") + " flex-wrap items-center gap-2"}>
-            <label className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+            <label className="flex min-w-0 max-w-full items-center gap-1 text-sm font-semibold text-slate-800">
               Caso
-              <select value={caseId} onChange={(ev) => setCaseId(ev.target.value as DemoCaseId)} className="rounded-lg border-2 border-slate-400 bg-white px-2 py-1 text-sm">
+              <select value={caseId} onChange={(ev) => setCaseId(ev.target.value as DemoCaseId)} className="w-full min-w-0 max-w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1 text-sm">
                 {DEMO_CASES.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.title}
@@ -194,7 +194,7 @@ export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab
             </div>
           )}
           <div id="panel-consulta" role="tabpanel" aria-labelledby="tab-consulta" hidden={tab !== "consulta"}>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <ConsultPanel
                 key={session.uiKey}
                 session={session}

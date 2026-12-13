@@ -2,7 +2,7 @@ import type { PatientBase } from "@upa/contracts";
 import { LUCAS_CONSULT_TEXT } from "@upa/contracts/fixtures";
 import { ageInMonthsAt } from "@upa/triage-core";
 
-export type DemoCaseId = "lucas" | "neonatal" | "sofi" | "clean";
+export type DemoCaseId = "tos2a" | "lucas" | "neonatal" | "sofi" | "clean";
 
 /** Casos SINTÉTICOS para la demo de Ship BA (no son pacientes reales). */
 export interface DemoCase {
@@ -20,6 +20,18 @@ export interface DemoCase {
 }
 
 export const DEMO_CASES: readonly DemoCase[] = [
+  {
+    // Mismo caso que la viñeta «tos_respiracion_2a» de /harness (edad, peso y relato idénticos), para comparar las 3 variantes.
+    id: "tos2a",
+    title: "Tos con respiración rápida, 2 años (mismo caso que Harness)",
+    childName: "Nene de 2 años",
+    ageMonths: 26,
+    weightKg: 12,
+    conditions: [],
+    allergies: [],
+    consultText: "Hace tres días que tose, sobre todo de noche. Hoy me parece que respira más rápido que lo normal. Lo cuida la abuela durante el día.",
+    script: "Mismo relato que en Harness: el protocolo pide frecuencia respiratoria, tiraje y temperatura antes de seguir.",
+  },
   {
     id: "lucas",
     title: "Lucas · 8m fiebre y tos",

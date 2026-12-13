@@ -1,0 +1,17 @@
+{
+  // src se chequea SIN tipos de Node ni del DOM: si algo de src usa fs, crypto,
+  // Buffer o process, el typecheck falla. Así el motor corre igual en Vercel y offline en el browser.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "types": []
+  },
+  "include": ["src"]
+}

@@ -263,7 +263,7 @@ export async function DemoIndex() {
         aria-labelledby="como-probarlo-title"
         className="card flex flex-col gap-3 p-5"
       >
-        <p className="eyebrow">Para jurados</p>
+        <p className="eyebrow">Paso a paso</p>
         <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">
           Cómo probarlo
         </h2>

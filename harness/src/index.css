@@ -330,18 +330,3 @@
   }
 }
 
-/* Láminas de presentación (home) */
-@keyframes pitch-grow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.pitch-bar {
-  transform-origin: left;
-  animation: pitch-grow 0.9s ease-out both;
-}
-.pitch-human {
-  background: repeating-linear-gradient(45deg, var(--color-warn) 0 7px, #d99a3e 7px 14px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pitch-bar { animation: none; }
-}

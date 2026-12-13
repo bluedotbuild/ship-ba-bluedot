@@ -80,6 +80,77 @@ const HOW_TO: readonly {
 ];
 
 /** Bench4 (evals/results/bench4-dx/metrics.json, all_ok_per_variant): sin redondeos a favor. */
+const RUN_COMMANDS =
+  "pnpm install\nnpx tsx evals/runner/graphjev.ts     # Graph y Jev\nnpx tsx evals/runner/harness-run.ts  # Harness (LLM)\nnpx tsx evals/runner/direct-run.ts   # LLM directo\nnpx tsx evals/runner/metrics.ts      # métricas";
+
+/** Barras del benchmark de diagnóstico (bench4). pct = proporción real del valor dentro de cada grupo; la etiqueta muestra el valor tal cual. */
+const BAR_GROUPS: readonly {
+  title: string;
+  icon: string;
+  rows: readonly { name: string; icon: string; pct: number; label: string }[];
+}[] = [
+  {
+    title: "Diagnóstico correcto (top-1)",
+    icon: "🎯",
+    rows: [
+      { name: "Graph", icon: "🌳", pct: 15, label: "3/20" },
+      { name: "Jev", icon: "🧠", pct: 90, label: "18/20" },
+      { name: "LLM solo", icon: "💬", pct: 92.5, label: "37/40 (2 corridas)" },
+    ],
+  },
+  {
+    title: "Falsas urgencias (menos es mejor)",
+    icon: "🚨",
+    rows: [
+      { name: "Graph", icon: "🌳", pct: 0, label: "0/20" },
+      { name: "Jev", icon: "🧠", pct: 0, label: "0/20" },
+      { name: "LLM solo", icon: "💬", pct: 20, label: "4/20 en cada corrida" },
+    ],
+  },
+  {
+    title: "Tiempo por caso",
+    icon: "⏱",
+    rows: [
+      { name: "Graph", icon: "🌳", pct: 0, label: "ms (motor)" },
+      { name: "Jev", icon: "🧠", pct: 0, label: "ms (motor)" },
+      { name: "LLM solo", icon: "💬", pct: 9.3, label: "~31 s" },
+    ],
+  },
+  {
+    title: "Costo por caso",
+    icon: "💰",
+    rows: [
+      { name: "Graph", icon: "🌳", pct: 0, label: "$0" },
+      { name: "Jev", icon: "🧠", pct: 0, label: "$0" },
+      { name: "LLM solo", icon: "💬", pct: 100, label: "~US$0,07" },
+    ],
+  },
+];
+
+/** Visión: ideas a futuro, no funcionalidades actuales. */
+const VISION: readonly { icon: string; title: string; body: string }[] = [
+  {
+    icon: "📱",
+    title: "Modelos locales",
+    body: "El núcleo (protocolo, veto de urgencias, Jev) no necesita un LLM. Con un modelo local chico para entender el relato del padre, Upa podría correr en el teléfono o en el hospital, sin conexión y sin que los datos de salud salgan del dispositivo. Sería útil en lugares con mala conectividad.",
+  },
+  {
+    icon: "🧭",
+    title: "Más allá de pediatría",
+    body: "Cualquier protocolo clínico podría convertirse en un grafo de preguntas: guardia de adultos, obstetricia, salud mental, seguimiento de crónicos. Con el mismo veto de urgencias y la misma firma.",
+  },
+  {
+    icon: "🔌",
+    title: "La oportunidad",
+    body: "El próximo paso podría ser una API/SDK para healthtechs que ya tienen su LLM («traé tu LLM»), cobrada por consulta auditada. Posibles clientes: telemedicina, prepagas y obras sociales, call centers de guardia.",
+  },
+  {
+    icon: "🛡",
+    title: "Regulación y confianza",
+    body: "Cada decisión queda con una traza de auditoría SHA-256 y la firma HMAC del profesional. Podría ser la capa que un regulador pida antes de poner un LLM frente a pacientes.",
+  },
+];
+
 /** Destacados del benchmark de diagnóstico (bench4): sin redondeos a favor. */
 const BENCH_STRENGTHS: readonly { title: string; body: string }[] = [
   {
@@ -117,14 +188,6 @@ const DX_ROWS: readonly (readonly [
     "3,7",
     "~31 s",
     "~US$0,07",
-  ],
-  [
-    "Harness (panel LLM)",
-    "9/11 (9 timeouts >6 min)",
-    "8/11",
-    "9,0",
-    "~334 s",
-    "~110.600 tokens",
   ],
 ];
 /** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
@@ -246,8 +309,107 @@ export async function DemoIndex() {
         <p className="eyebrow">Benchmark</p>
         <h2 id="benchmark-title" className="font-display text-2xl text-ink">
           Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes,
-          relato inicial ambiguo (mismo padre simulado para las 4)
+          relato inicial ambiguo (mismos casos simulados para las 4)
         </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border-2 border-brand bg-brand-tint p-5">
+            <p className="eyebrow">Jev · 20 casos ambiguos</p>
+            <p className="font-display text-5xl leading-none text-brand-deep sm:text-6xl">
+              <span aria-hidden="true">✓ </span>0
+            </p>
+            <p className="mt-1 text-lg font-semibold text-ink">
+              falsas urgencias
+            </p>
+          </div>
+          <div className="rounded-2xl border-2 border-line bg-white p-5">
+            <p className="eyebrow">LLM solo · en cada corrida de 20</p>
+            <p className="font-display text-5xl leading-none text-ink sm:text-6xl">
+              <span aria-hidden="true">⚠ </span>4 de cada 20
+            </p>
+            <p className="mt-1 text-lg font-semibold text-ink">
+              falsas urgencias
+            </p>
+          </div>
+        </div>
+        <p className="text-center text-base font-semibold text-ink sm:text-lg">
+          Mismo diagnóstico: Jev 18/20 · LLM solo 37/40 en 2 corridas
+        </p>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {BAR_GROUPS.map((g) => (
+            <div
+              key={g.title}
+              className="rounded-xl border border-line bg-white p-4"
+            >
+              <h3 className="mb-2 font-semibold text-ink">
+                <span aria-hidden="true">{g.icon} </span>
+                {g.title}
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {g.rows.map((r) => (
+                  <li
+                    key={r.name}
+                    className="grid grid-cols-[minmax(0,7.5rem)_1fr] items-center gap-2 text-sm"
+                  >
+                    <span className="min-w-0 truncate text-ink-soft">
+                      <span aria-hidden="true">{r.icon} </span>
+                      {r.name}
+                    </span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="h-3 shrink-0 rounded-full bg-brand"
+                        style={{ width: Math.max(r.pct, 1.5) * 0.55 + "%" }}
+                      />
+                      <span className="min-w-0 font-mono text-xs text-ink">
+                        {r.label}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="text-sm text-ink-soft">
+          <span aria-hidden="true">⏱ </span>Harness: (panel de LLMs): corrida en
+          repetición sin límite de tiempo; resultados en evals/ cuando termine.
+          Las barras de latencia y costo de Graph y Jev son el motor: no
+          incluyen red.
+        </p>
+        <div className="rounded-xl border-2 border-brand bg-brand-tint p-4">
+          <p className="font-display text-xl text-ink">
+            Probalo vos · evals públicos y reproducibles
+          </p>
+          <p className="mt-2 flex flex-wrap gap-2">
+            <a
+              className="btn btn-primary"
+              href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/README.md"
+            >
+              <span aria-hidden="true">📊</span> Ver los evals{" "}
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              className="btn btn-ghost"
+              href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/results/bench4-dx/gold.json"
+            >
+              <span aria-hidden="true">📁</span> Los casos (gold.json)
+            </a>
+            <a
+              className="btn btn-ghost"
+              href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/results/bench4-dx/results.jsonl"
+            >
+              <span aria-hidden="true">📄</span> Resultados (results.jsonl)
+            </a>
+          </p>
+          <details className="mt-3 rounded-lg border border-line bg-white p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">
+              <span aria-hidden="true">▸ </span>Comandos para correr el runner
+            </summary>
+            <pre className="mt-2 max-w-full overflow-x-auto font-mono text-xs text-ink-soft">
+              {RUN_COMMANDS}
+            </pre>
+          </details>
+        </div>
         <ul
           aria-label="Lo que muestran los números"
           className="grid gap-2 sm:grid-cols-2"
@@ -330,7 +492,8 @@ export async function DemoIndex() {
                 (favorece a Jev).
               </li>
               <li>
-                n chico y una sola corrida; intervalos de confianza en evals/.
+                20 casos sintéticos propios, catálogo de 6 diagnósticos, n
+                chico. Intervalos de confianza en evals/.
               </li>
             </ul>
           </div>
@@ -483,6 +646,36 @@ export async function DemoIndex() {
             /llms.txt
           </a>
         </p>
+      </section>
+      <section
+        id="vision"
+        aria-labelledby="vision-title"
+        className="card flex flex-col gap-3 p-5"
+      >
+        <p className="eyebrow">Visión</p>
+        <h2 id="vision-title" className="font-display text-2xl text-ink">
+          Hacia dónde podríamos llevar Upa
+        </h2>
+        <div className="flex flex-col gap-2">
+          {VISION.map((v) => (
+            <details
+              key={v.title}
+              className="group rounded-xl border border-line bg-white p-4"
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-ink">
+                <span aria-hidden="true" className="group-open:hidden">
+                  ▸
+                </span>
+                <span aria-hidden="true" className="hidden group-open:inline">
+                  ▾
+                </span>
+                <span aria-hidden="true">{v.icon} </span>
+                {v.title}
+              </summary>
+              <p className="mt-2 text-sm text-ink-soft">{v.body}</p>
+            </details>
+          ))}
+        </div>
       </section>
       <footer className="flex flex-col gap-1 border-t border-line pt-4 text-sm text-ink-mute sm:flex-row sm:flex-wrap sm:gap-4">
         <span>

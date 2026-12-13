@@ -14,17 +14,31 @@
  * Supuestos a validar (marcados con ⚠️ REVISAR):
  *   - SELF_REPORT_MIN_AGE_MONTHS = 60: debajo de 5 años, el niño/a no responde solo/a;
  *     responde el cuidador. Es un supuesto de UX/desarrollo, no un umbral clínico.
+ *   - LAYOUT_LIMITS (V2): 2–3 opciones en lista, 4–8 en grilla (o lista), más de 8 en
+ *     lista con scroll; FacesScale solo con hasta 11 opciones. Son límites de layout.
  */
-import type { AnswerComponentType, ComponentType } from '../catalog/components'
+import type { AnswerComponentType, ComponentType, PictogramLayout } from '../catalog/components'
 import { FEATURES } from '../config/features'
 import type { LiteracyProfile, QuestionNode, Respondent } from '../contract/node'
 
 /** ⚠️ REVISAR: edad mínima (meses) para que el niño/a responda por sí mismo/a. */
 export const SELF_REPORT_MIN_AGE_MONTHS = 60
 
+/** Límites de layout (no clínicos). */
+export const LAYOUT_LIMITS = { listMax: 3, gridMax: 8, facesMax: 11 } as const
+
+/** Layouts permitidos para PictogramChoice según la cantidad de opciones del nodo. */
+export function allowedLayouts(optionCount: number): PictogramLayout[] {
+  if (optionCount <= LAYOUT_LIMITS.listMax) return ['list']
+  if (optionCount <= LAYOUT_LIMITS.gridMax) return ['grid', 'list']
+  return ['scroll']
+}
+
 export type ComponentFamily = {
   effective_respondent: Exclude<Respondent, 'child'> | 'child'
   answer_component: AnswerComponentType
+  /** Solo para PictogramChoice: layouts válidos (el primero es el de la plantilla). */
+  layouts: PictogramLayout[]
   /** Tienen que aparecer en la spec (el validador lo exige). */
   required: ComponentType[]
   /** Pueden aparecer. Cualquier otro tipo del catálogo se rechaza para este nodo. */
@@ -67,16 +81,19 @@ export function selectComponentFamily(node: QuestionNode, profile: LiteracyProfi
         reasons.push('single_choice con códigos yes/no: YesNoUnsure')
       } else {
         answer_component = 'PictogramChoice'
-        reasons.push(`single_choice con ${codes.length} opciones: PictogramChoice`)
+        reasons.push(`single_choice con ${codes.length} opciones: PictogramChoice (${allowedLayouts(codes.length).join(' o ')})`)
       }
       break
     }
     case 'scale': {
       // Escala de caras SOLO si responde el propio niño/a (ya con la edad aplicada).
       // Si responde un adulto, se muestra como opciones con pictograma.
-      if (effective_respondent === 'child') {
+      if (effective_respondent === 'child' && node.options.length <= LAYOUT_LIMITS.facesMax) {
         answer_component = 'FacesScale'
         reasons.push('scale respondida por el niño/a (>= edad mínima): FacesScale')
+      } else if (effective_respondent === 'child') {
+        answer_component = 'PictogramChoice'
+        reasons.push(`scale con ${node.options.length} opciones (> ${LAYOUT_LIMITS.facesMax}): lista en vez de caras`)
       } else {
         answer_component = 'PictogramChoice'
         reasons.push('scale respondida por un adulto: PictogramChoice')
@@ -84,10 +101,16 @@ export function selectComponentFamily(node: QuestionNode, profile: LiteracyProfi
       break
     }
     case 'number':
-      // La unidad define la presentación: una temperatura se carga en un termómetro.
-      if (node.answer_config?.unit === 'celsius') {
+      // La unidad define la presentación: temperatura -> termómetro, cm -> regla; una edad -> AgeInput.
+      if (node.answer_config?.age_mode) {
+        answer_component = 'AgeInput'
+        reasons.push(`number con age_mode=${node.answer_config.age_mode}: AgeInput`)
+      } else if (node.answer_config?.unit === 'celsius') {
         answer_component = 'TemperatureInput'
         reasons.push('number con unit=celsius: TemperatureInput')
+      } else if (node.answer_config?.unit === 'cm') {
+        answer_component = 'RulerScrubber'
+        reasons.push('number con unit=cm: RulerScrubber (regla)')
       } else {
         answer_component = 'NumberStepper'
         reasons.push(`number${node.answer_config?.unit ? ` en ${node.answer_config.unit}` : ''}: NumberStepper`)
@@ -108,6 +131,10 @@ export function selectComponentFamily(node: QuestionNode, profile: LiteracyProfi
     case 'body_location':
       answer_component = 'BodyMap'
       reasons.push('body_location: BodyMap (silueta + lista)')
+      break
+    case 'free_text':
+      answer_component = 'FreeText'
+      reasons.push('free_text: FreeText (texto crudo, sin interpretar)')
       break
     case 'count_timer':
       // El conteo lo hace siempre un adulto. La UI solo captura el número: no aplica umbrales.
@@ -137,7 +164,8 @@ export function selectComponentFamily(node: QuestionNode, profile: LiteracyProfi
 
   const allowed = [...alwaysAllowed(), answer_component, ...(node.critical ? (['DangerAlert'] as const) : [])]
 
-  return { effective_respondent, answer_component, required: unique(required), allowed: unique(allowed), reasons }
+  const layouts = answer_component === 'PictogramChoice' ? allowedLayouts(node.options.length) : []
+  return { effective_respondent, answer_component, layouts, required: unique(required), allowed: unique(allowed), reasons }
 }
 
 const unique = <T>(xs: T[]): T[] => [...new Set(xs)]

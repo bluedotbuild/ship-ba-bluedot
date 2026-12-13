@@ -18,4 +18,4 @@ Objetivo: verificar que cada pictograma del banco se entiende sin texto antes de
 - `npm run comprehension -- template` genera `responses.template.csv` con una fila por pictograma.
 - `example.csv` tiene **datos inventados de ejemplo** para probar el script. No son resultados.
 
-> Los pictogramas actuales son PLACEHOLDERS. Este test se corre con los definitivos.
+> Los pictogramas actuales son los definitivos (Health Icons, CC0). Este test los valida antes de un piloto.

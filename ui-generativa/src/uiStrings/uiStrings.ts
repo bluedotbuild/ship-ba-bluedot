@@ -3,7 +3,7 @@
  * Junto con `i18n` del nodo, son la única fuente válida de texto visible (regla 5 del validador).
  * Cualquier cambio acá pasa por la misma revisión que los textos del árbol.
  */
-import type { Locale } from '../contract/node'
+import type { Locale, MeasureUnit } from '../contract/node'
 
 export type UIStringKey =
   | 'unsure'
@@ -39,11 +39,21 @@ export type UIStringKey =
   | 'unit_times'
   | 'unit_kg'
   | 'unit_months'
+  | 'unit_cm'
   | 'multi_hint'
   | 'multi_done'
   | 'body_hint'
   | 'next'
   | 'back'
+  | 'age_years'
+  | 'age_months'
+  | 'age_days'
+  | 'age_mode_ym'
+  | 'age_mode_days'
+  | 'text_placeholder'
+  | 'voice_start'
+  | 'voice_stop'
+  | 'rephrased_label'
 
 export const UI_STRINGS: Record<Locale, Record<UIStringKey, string>> = {
   'es-AR': {
@@ -80,11 +90,21 @@ export const UI_STRINGS: Record<Locale, Record<UIStringKey, string>> = {
     unit_times: 'veces',
     unit_kg: 'kg',
     unit_months: 'meses',
+    unit_cm: 'cm',
     multi_hint: 'Podés marcar más de una.',
     multi_done: 'Listo',
     body_hint: 'Tocá en el dibujo o en la lista.',
     next: 'Siguiente',
     back: 'Anterior',
+    age_years: 'Años',
+    age_months: 'Meses',
+    age_days: 'Días',
+    age_mode_ym: 'Años y meses',
+    age_mode_days: 'Menos de 1 mes',
+    text_placeholder: 'Escribí acá…',
+    voice_start: 'Hablar',
+    voice_stop: 'Dejar de escuchar',
+    rephrased_label: 'Reformulado automáticamente',
   },
   en: {
     unsure: "I don't know",
@@ -120,16 +140,79 @@ export const UI_STRINGS: Record<Locale, Record<UIStringKey, string>> = {
     unit_times: 'times',
     unit_kg: 'kg',
     unit_months: 'months',
+    unit_cm: 'cm',
     multi_hint: 'You can mark more than one.',
     multi_done: 'Done',
     body_hint: 'Tap on the drawing or the list.',
     next: 'Next',
     back: 'Back',
+    age_years: 'Years',
+    age_months: 'Months',
+    age_days: 'Days',
+    age_mode_ym: 'Years and months',
+    age_mode_days: 'Under 1 month',
+    text_placeholder: 'Type here…',
+    voice_start: 'Speak',
+    voice_stop: 'Stop listening',
+    rephrased_label: 'Automatically rephrased',
+  },
+  // ⚠️ REVISAR: traducción al árabe sin revisión de hablante nativo (solo para la demo RTL).
+  ar: {
+    unsure: 'لا أعرف',
+    help: 'لا أفهم',
+    repeat: 'كرر',
+    listen: 'استمع',
+    confirm_prompt: 'اخترت:',
+    confirm_yes: 'نعم، هذا صحيح',
+    confirm_change: 'تغيير',
+    count_start: 'ابدأ العد',
+    count_tap: 'المس هنا في كل مرة',
+    count_seconds: 'ثانية',
+    count_done_prompt: 'عددت:',
+    number_less: 'أقل',
+    number_more: 'أكثر',
+    number_done: 'تم',
+    finished: 'انتهت الأسئلة. شكرا لك.',
+    restart: 'ابدأ من جديد',
+    you: 'أنت',
+    progress: 'السؤال {current} من {total}',
+    loading: 'جار تجهيز السؤال…',
+    error: 'تعذر تحميل السؤال.',
+    retry: 'حاول مرة أخرى',
+    connector_first: 'مرحبا. سأطرح عليك بعض الأسئلة القصيرة، واحدا تلو الآخر.',
+    connector_next: 'شكرا. لنكمل.',
+    doubt_placeholder: 'اكتب هنا إذا كان هناك شيء غير واضح…',
+    send: 'إرسال',
+    assistant: 'المساعد',
+    preparing_options: 'جار تجهيز الإجابات…',
+    doubt_out_of_scope: 'يمكنني فقط مساعدتك على فهم هذا السؤال. يمكنك اختيار إجابة أو "لا أعرف".',
+    age_years: 'سنوات',
+    age_months: 'أشهر',
+    age_days: 'أيام',
+    age_mode_ym: 'سنوات وأشهر',
+    age_mode_days: 'أقل من شهر',
+    text_placeholder: 'اكتب هنا…',
+    voice_start: 'تحدث',
+    voice_stop: 'توقف عن الاستماع',
+    rephrased_label: 'أعيدت صياغته تلقائيا',
+    unit_celsius: '°م',
+    unit_days: 'أيام',
+    unit_times: 'مرات',
+    unit_kg: 'كغ',
+    unit_months: 'أشهر',
+    unit_cm: 'سم',
+    multi_hint: 'يمكنك اختيار أكثر من إجابة.',
+    multi_done: 'تم',
+    body_hint: 'المس الرسم أو القائمة.',
+    next: 'التالي',
+    back: 'السابق',
   },
 }
 
 export const uiString = (locale: Locale, key: UIStringKey): string => UI_STRINGS[locale][key]
 
 /** Etiqueta aprobada de cada unidad de medida. */
-export const unitLabel = (locale: Locale, unit: 'celsius' | 'days' | 'times' | 'kg' | 'months'): string =>
+export const unitLabel = (locale: Locale, unit: MeasureUnit): string =>
   UI_STRINGS[locale][`unit_${unit}` as UIStringKey]
+/** Etiqueta de "no sé" para un nodo: la propia del nodo si la trae, si no la de UI. */
+export const unsureLabelFor = (i18nUnsure: string | undefined, locale: Locale): string => i18nUnsure ?? UI_STRINGS[locale].unsure

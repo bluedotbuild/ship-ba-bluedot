@@ -1,4 +1,4 @@
-# Código de terceros vendorizado
+# Código y recursos de terceros
 
 ## Bencho: `bencho/sounds.ts`
 
@@ -16,6 +16,10 @@
 ## Health Icons: `public/pictograms/healthicons/*.svg`
 
 - Fuente: https://healthicons.org (npm `healthicons@3.1.0`). Íconos bajo **CC0-1.0** (dominio público, sin atribución obligatoria). Ver `public/pictograms/healthicons/LICENSE`.
+## Bencho: `bencho/RulerScrubber.tsx` + `.css`
+
+- Fuente: https://github.com/cabralorenzo/bencho (`blocks/time-scrubber`), https://bencho.dev/blocks/time-scrubber. MIT, Copyright (c) 2026 Lorenzo Cabra.
+- Adaptado: mide una cantidad en vez de una hora (componente controlado, `min`/`max`/`step` sin vuelta de 24 h, ticks por unidad con número cada 10, unidad visible), ancho fluido, regla más alta para el dedo, marca en el color de acción y teclado completo.
 
 ## Stageshow: `stageshow/Collapse.tsx` + `Collapse.css`
 

@@ -1,0 +1,30 @@
+{
+  "_disclaimer": "Preguntas base del wizard (V2). No es guía clínica. Texto exacto acordado; no editar sin revisión.",
+  "locale": "es-AR",
+  "welcome": "Te voy a hacer unas preguntas sobre el niño. No te pido su nombre. ¿Seguimos?",
+  "nodes": [
+    { "id": "w01_age", "type": "number", "text": "¿Qué edad tiene? Si es menor de 1 mes, decime los días.", "answer_config": { "age_mode": "years_months_or_days" } },
+    { "id": "w02_height", "type": "number", "unsure": "No sé", "text": "¿Cuánto mide? Si lo tenés anotado en el carnet o de la última consulta, sirve.", "answer_config": { "unit": "cm", "min": 20, "max": 220, "step": 1 } },
+    { "id": "w03_weight", "type": "number", "unsure": "No sé", "text": "¿Cuánto pesa?", "answer_config": { "unit": "kg", "min": 0, "max": 999, "step": 1 } },
+    { "id": "w03b_weight_when", "type": "single_choice", "text": "¿Cuándo se lo pesaron?", "show_if": "w03_weight != unsure",
+      "options": [["recent", "Este mes"], ["older", "Hace más de un mes"], ["unknown", "No me acuerdo"]] },
+    { "id": "w04_vaccines", "type": "single_choice", "unsure": "No sé", "text": "¿Tiene todas las vacunas que le corresponden por su edad?",
+      "options": [["complete", "Sí, todas"], ["partial", "Le faltan algunas"], ["none", "No tiene"]] },
+    { "id": "w05_chronic_meds", "type": "single_choice", "unsure": "No sé", "text": "¿Toma algún remedio todos los días o seguido?",
+      "options": [["yes", "Sí"], ["no", "No"]] },
+    { "id": "w05b_meds_which", "type": "free_text", "unsure": "No sé / saltear", "text": "¿Cuál o cuáles? Contámelo con tus palabras.", "show_if": "w05_chronic_meds == yes" },
+    { "id": "w06_hospitalizations", "type": "single_choice", "unsure": "No sé", "text": "¿Estuvo internado alguna vez?",
+      "options": [["no", "Nunca"], ["birth_only", "Solo cuando nació"], ["yes", "Sí, después de nacer"]] },
+    { "id": "w06b_hosp_why", "type": "free_text", "unsure": "No sé / saltear", "text": "¿Por qué fue? Contámelo con tus palabras.", "show_if": "w06_hospitalizations in [birth_only, yes]" },
+    { "id": "w07_surgeries", "type": "single_choice", "unsure": "No sé", "text": "¿Lo operaron alguna vez?",
+      "options": [["no", "No"], ["yes", "Sí"]] },
+    { "id": "w07b_surgery_which", "type": "free_text", "unsure": "No sé / saltear", "text": "¿De qué lo operaron?", "show_if": "w07_surgeries == yes" },
+    { "id": "w08_last_checkup", "type": "single_choice", "unsure": "No me acuerdo", "text": "¿Cuándo fue el último control con su médico?",
+      "options": [["lt_3m", "Hace menos de 3 meses"], ["3_12m", "Entre 3 meses y 1 año"], ["gt_12m", "Hace más de 1 año"], ["never", "Nunca tuvo control"]] },
+    { "id": "w09_checkup_ok", "type": "single_choice", "unsure": "No sé", "text": "En ese control, ¿estaba todo bien?", "show_if": "w08_last_checkup != never",
+      "options": [["all_ok", "Sí, todo bien"], ["told_something", "Me dijeron que tenía algo"]] },
+    { "id": "w09b_checkup_what", "type": "free_text", "unsure": "No sé / saltear", "text": "¿Qué te dijeron?", "show_if": "w09_checkup_ok == told_something" },
+    { "id": "w10_healthy", "type": "single_choice", "unsure": "No sé", "text": "En general, ¿es un niño sano?",
+      "options": [["healthy", "Sí, es sano"], ["has_condition", "Tiene alguna condición o problema"]] }
+  ]
+}

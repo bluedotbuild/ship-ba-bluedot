@@ -5,7 +5,7 @@
  */
 import type { Locale } from '../contract/node'
 
-const LANG: Record<Locale, string> = { 'es-AR': 'es-AR', en: 'en-US' }
+const LANG: Record<Locale, string> = { 'es-AR': 'es-AR', en: 'en-US', ar: 'ar' }
 
 export const ttsAvailable = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 

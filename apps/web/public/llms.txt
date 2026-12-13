@@ -73,7 +73,7 @@ Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com
 
 ## Benchmark
 
-Harness (panel de LLMs): corrida en repetición sin límite de tiempo; resultados en evals/ cuando termine.
+Harness (panel de LLMs), diagnóstico: 75% top-1 (15/20); más conservador (80% derivó a consulta en el día, 16/20). Detalle en evals/results/bench4-dx.
 
 Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes, relato inicial ambiguo (mismos casos simulados para las 4):
 

@@ -80,8 +80,7 @@ const HOW_TO: readonly {
 ];
 
 /** Bench4 (evals/results/bench4-dx/metrics.json, all_ok_per_variant): sin redondeos a favor. */
-const RUN_COMMANDS =
-  "pnpm install\nnpx tsx evals/runner/graphjev.ts     # Graph y Jev\nnpx tsx evals/runner/harness-run.ts  # Harness (LLM)\nnpx tsx evals/runner/direct-run.ts   # LLM directo\nnpx tsx evals/runner/metrics.ts      # métricas";
+const RUN_COMMANDS = "pnpm install\ncd apps/web\nnpx tsx ../../evals/runner/graphjev-dx.ts    # Graph y Jev (casos dx-*)\nnpx tsx ../../evals/runner/direct-dx.ts       # LLM directo, corrida 1\nnpx tsx ../../evals/runner/direct-dx-run2.ts  # LLM directo, corrida 2\nnpx tsx ../../evals/runner/harness-dx.ts      # Harness (panel LLM)\npython3 ../../evals/runner/metrics4.py        # m\u00e9tricas de bench4";
 
 /** Barras del benchmark de diagnóstico (bench4). pct = proporción real del valor dentro de cada grupo; la etiqueta muestra el valor tal cual. */
 const BAR_GROUPS: readonly {
@@ -113,7 +112,7 @@ const BAR_GROUPS: readonly {
     rows: [
       { name: "Graph", icon: "🌳", pct: 0, label: "ms (motor)" },
       { name: "Jev", icon: "🧠", pct: 0, label: "ms (motor)" },
-      { name: "LLM solo", icon: "💬", pct: 9.3, label: "~31 s" },
+      { name: "LLM solo", icon: "💬", pct: 100, label: "~31 s" },
     ],
   },
   {
@@ -147,7 +146,7 @@ const VISION: readonly { icon: string; title: string; body: string }[] = [
   {
     icon: "🛡",
     title: "Regulación y confianza",
-    body: "Cada decisión queda con una traza de auditoría SHA-256 y la firma HMAC del profesional. Podría ser la capa que un regulador pida antes de poner un LLM frente a pacientes.",
+    body: "Cada decisión quedaría registrada en una traza de auditoría encadenada con SHA-256, y el plan final llevaría la firma HMAC del profesional que lo aprueba. Podría ser la capa que un regulador pida antes de poner un LLM frente a pacientes.",
   },
 ];
 
@@ -351,7 +350,7 @@ export async function DemoIndex() {
                       <span
                         aria-hidden="true"
                         className="h-3 shrink-0 rounded-full bg-brand"
-                        style={{ width: Math.max(r.pct, 1.5) * 0.55 + "%" }}
+                        style={{ width: r.pct * 0.55 + "%" }}
                       />
                       <span className="min-w-0 font-mono text-xs text-ink">
                         {r.label}
@@ -409,7 +408,7 @@ export async function DemoIndex() {
           </p>
           <ul className="mt-2 grid gap-2 sm:grid-cols-3">
             {[
-              "Detectó 8 de 8 urgencias (casos sintéticos)",
+              "Detectó 8 de 8 urgencias (benchmark aparte: 11 casos sintéticos, 8 urgentes)",
               "Veto de urgencias por reglas, independiente del LLM",
               "Traé tu LLM: el panel orquesta cualquier modelo",
             ].map((t) => (
@@ -425,7 +424,7 @@ export async function DemoIndex() {
             ))}
           </ul>
           <p className="mt-2 text-xs text-ink-soft">
-            Su rerun de diagnóstico está en curso.
+            Diagnóstico: 75% top-1; más conservador (80% derivó a consulta en el día). <a className="underline hover:text-brand-deep" href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx">Detalle en evals/</a>
           </p>
         </div>
         <ul

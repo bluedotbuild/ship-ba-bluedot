@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PEDIATRIC_PROTOCOL, URGENT_GUIDANCE, extractBankAnswersFromText, jevDecide, jevQuestion, type CounterfactualEvaluation, type JevAnswer, type JevBankAnswer, type JevDecision } from "@upa/triage-core";
-import { BankQuestionCard, JevDecideCard, JevEvolution, JevGraph } from "./JevPanel";
+import { JevGenerativeQuestion } from "./JevGenerativeQuestion";
+import { JevDecideCard, JevEvolution, JevGraph } from "./JevPanel";
 import type { TurnInputRequest } from "@/lib/triage/schemas";
 import type { DiagnoseResponse, SignResponse } from "@/lib/triage/orchestrator";
 import { DEMO_CASES, type DemoCase } from "./demo-cases";
@@ -633,8 +634,10 @@ export function GuidedFlow() {
             {consulted && !stop && bankQ && (
               <>
                 <p className="text-sm font-bold text-slate-900">3 · Pregunta de Jev (diagnóstica)</p>
-                <BankQuestionCard
+                <JevGenerativeQuestion
                   q={bankQ}
+                  ageMonths={session.state.base?.ageMonths ?? 0}
+                  step={jev?.bankQuestionsAnswered ? jev.bankQuestionsAnswered + 1 : 1}
                   busy={busy}
                   onAnswer={(a: JevAnswer) => {
                     lastMove.current = bankQ.short + "? " + (a === "yes" ? "sí" : a === "no" ? "no" : "no sé");

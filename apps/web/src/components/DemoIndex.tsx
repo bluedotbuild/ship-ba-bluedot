@@ -132,7 +132,14 @@ const DX_ROWS: readonly (readonly [
 ])[] = [
   ["Graph", "3/20", "0/20", "3,0", "ms (motor)", "$0"],
   ["Jev", "18/20", "0/20", "6,7", "ms (motor)", "$0"],
-  ["LLM directo (sin harness)", "19/20", "4/20", "3,7", "~31 s", "~US$0,072"],
+  [
+    "LLM directo (sin harness)",
+    "37/40 (2 corridas: 19/20 y 18/20)",
+    "8/40 (4/20 en cada corrida)",
+    "3,7",
+    "~31 s",
+    "~US$0,07",
+  ],
   [
     "Harness (panel LLM)",
     "9/11 (9 timeouts >6 min)",

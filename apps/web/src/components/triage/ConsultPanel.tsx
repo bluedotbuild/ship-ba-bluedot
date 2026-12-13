@@ -5,6 +5,7 @@ import { PEDIATRIC_PROTOCOL, URGENT_GUIDANCE } from "@upa/triage-core";
 import { extractFactsEs, type ObservationDraft } from "./extract-es";
 import { QuestionCard, type AnswerHandlers } from "./QuestionCard";
 import type { QuestionSpec } from "./question-spec";
+import { MAX_TEXT_CHARS } from "@/lib/triage/schemas";
 import type { Session } from "./session";
 
 const slotLabel = (id: string) => PEDIATRIC_PROTOCOL.slots.find((s) => s.id === id)?.label ?? id;
@@ -126,6 +127,7 @@ export function ConsultPanel({
           value={text}
           onChange={(ev) => setText(ev.target.value)}
           rows={2}
+          maxLength={MAX_TEXT_CHARS}
           disabled={locked}
           placeholder={locked ? "Urgencia disparada: el caso queda cerrado. Usá Reiniciar para empezar otro." : "Ej.: tiene 38,5, respira rápido y no quiere tomar la teta"}
           className="rounded-lg border-2 border-slate-300 p-2 text-sm focus:border-indigo-700 focus:outline-none"

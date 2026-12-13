@@ -17,10 +17,14 @@ import {
   signOnline,
   startSession,
   ONLINE_TIMEOUT_MS,
+  ONLINE_TIMEOUTS_MS,
+  localAlarmMissedByServer,
+  verifyProposal,
   type Session,
   type TurnMeta,
 } from "../session";
 import { webVerifyChain } from "../webcrypto";
+import { extractFactsEs } from "../extract-es";
 
 /**
  * Wire contract REAL: las funciones cliente de session.ts contra los handlers reales de /api/consult, /api/diagnose
@@ -99,8 +103,9 @@ describe("Online · /api/consult wire contract", () => {
     expect(body.patientBase).not.toHaveProperty("ageMonths");
   });
 
-  it("timeout Online de 6 s (LLM prendido) en lugar de 1,5 s", () => {
-    expect(ONLINE_TIMEOUT_MS).toBe(6000);
+  it("timeouts por endpoint ≥ presupuesto del LLM en el server (extractor 6 s, diagnóstico 15 s) + margen", () => {
+    expect(ONLINE_TIMEOUT_MS).toBe(8000);
+    expect(ONLINE_TIMEOUTS_MS.diagnose).toBeGreaterThan(15000);
   });
 
   it("Lucas completo: 0 HTTP 4xx/5xx, paridad decisionHash local = server, cadena traceHash verificada con WebCrypto", async () => {
@@ -178,6 +183,42 @@ describe("Online · /api/consult wire contract", () => {
       expect(res.status).toBe(409);
       expect(res.code).toBe("audit_not_anchored");
     }
+  });
+});
+
+describe("Online · red de seguridad y verificación en el browser", () => {
+  it("si el extractor local ve una alarma que el server no vio, se detecta para conservar la urgencia local", async () => {
+    const text = "Tiene 38,2, 36 rpm, sin tiraje. Se pone azul.";
+    const s = startSession(demoCase("lucas"), Date.now());
+    const prepared = prepareTurn(s, extractFactsEs(text), "text");
+    const server = await onlineTurn(s, { kind: "text", text }, { kind: "text", title: "Relato" });
+    const missed = localAlarmMissedByServer(prepared.result.evaluation, server.result.evaluation);
+    // Hoy el extractor del server no reconoce «se pone azul»; el local sí (RESP_CYANOSIS). Si se unifican, actualizar.
+    expect(prepared.result.evaluation.status).toBe("tripped");
+    expect(server.result.evaluation.status).not.toBe("tripped");
+    expect(missed).toEqual(["RESP_CYANOSIS"]);
+    expect(localAlarmMissedByServer({ status: "tripped", triggeredRuleIds: ["RESP_CYANOSIS"] }, { status: "ready" })).toEqual(["RESP_CYANOSIS"]);
+    expect(localAlarmMissedByServer({ status: "tripped", triggeredRuleIds: ["X"] }, { status: "tripped" })).toBeNull();
+  });
+
+  it("sin WebCrypto no se adopta el turno Online (fallback), aunque el sha256 puro verifique", async () => {
+    const s = startSession(demoCase("lucas"), Date.now());
+    const res = await consultOnline(s, { kind: "text", text: LUCAS_CONSULT_TEXT });
+    if (!res.ok) throw new Error(res.reason);
+    vi.stubGlobal("crypto", { getRandomValues: (a: Uint8Array) => a });
+    const applied = await applyServerTurn(s, res.data, { kind: "text", title: "Relato" }, 0);
+    expect(applied.ok).toBe(false);
+  });
+
+  it("una propuesta alterada (o de otra revisión) se rechaza: proposalHash se recalcula en el browser", async () => {
+    const s = await lucasReady();
+    const dx = await diagnoseOnline(s.online!);
+    if (!dx.ok) throw new Error(dx.reason);
+    expect(verifyProposal(s.online!, dx.data).ok).toBe(true);
+    const forged = JSON.parse(JSON.stringify(dx.data)) as { proposal: { differentials: { label: string }[] } };
+    forged.proposal.differentials[0]!.label = "Diagnóstico inventado";
+    expect(verifyProposal(s.online!, forged).ok).toBe(false);
+    expect(verifyProposal({ ...s.online!, revision: s.online!.revision + 1 }, dx.data).ok).toBe(false);
   });
 });
 

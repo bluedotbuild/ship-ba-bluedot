@@ -24,13 +24,13 @@ export function TransportBadge({ t, crypto }: { t: Transport; crypto: CryptoBadg
     const p = t.parity;
     const detail =
       "decisionHash server " + p.serverDecisionHash + " = motor local en el browser " + p.localDecisionHash +
-      " · cadena traceHash de " + p.chainTurns + " turnos re-verificada (verifyCaseAuditChain" + (p.web === "ok" ? " + WebCrypto" : "") + ")" +
+      " · cadena traceHash de " + p.chainTurns + " turnos re-verificada (verifyCaseAuditChain + WebCrypto)" +
       (p.modelFacts > 0 ? " · " + p.modelFacts + " hechos extraídos por el LLM del server, re-evaluados localmente" : "") +
       " · extractor " + t.extractorMode + " · sello " + t.sealMode + " · " + t.latencyMs + " ms";
     return (
       <span role="status" title={detail} className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-950">
         <span aria-hidden="true">☁ </span>Online · Paridad SHA-256 <span aria-label="verificada">✓</span> · decisionHash <span className="font-mono">{p.serverDecisionHash.slice(0, 12)}</span>
-        {p.web === "ok" ? " · WebCrypto ✓" : " · WebCrypto no disponible (sha256 puro ✓)"}
+        {" · WebCrypto ✓"}
         {p.modelFacts > 0 ? " · " + p.modelFacts + " hechos LLM re-evaluados" : ""}
       </span>
     );

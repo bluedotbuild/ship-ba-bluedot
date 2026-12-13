@@ -117,8 +117,9 @@ function TapTimer({ q, onAnswer, onSkip, busy }: { q: QuestionSpec } & AnswerHan
     }
     if ((t - startedAt) / 1000 < WINDOW_S) setTaps((xs) => [...xs, Math.round(t - startedAt)]);
   };
+  // Mismo criterio que el server (extractor.ts): con menos de 3 taps la medición es dudosa (0,5 → confirmación).
   const submit = (value: number, quote: string, wire?: TurnInputRequest) =>
-    onAnswer([{ slot: q.slot, value, confidence: 0.95, quote, source: "measured_widget" }], "Frecuencia respiratoria: " + value + " rpm", wire);
+    onAnswer([{ slot: q.slot, value, confidence: wire && taps.length < 3 ? 0.5 : 0.95, quote, source: "measured_widget" }], "Frecuencia respiratoria: " + value + " rpm", wire);
   const manualN = Number(manual);
 
   return (

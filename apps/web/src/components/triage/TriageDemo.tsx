@@ -9,7 +9,7 @@ import { GraphPanel, TransportBadge, type Renderer } from "./GraphPanel";
 import { PhaseBadge } from "./PhaseBadge";
 import { planNextQuestion, type QuestionSpec } from "./question-spec";
 import type { TurnInputRequest } from "@/lib/triage/schemas";
-import { applyServerTurn, commitTurn, consultOnline, markOnlineLost, prepareTurn, startSession, widgetTurnInput, type Session, type Transport, type TurnMeta } from "./session";
+import { applyServerTurn, commitTurn, consultOnline, localAlarmMissedByServer, markOnlineLost, prepareTurn, startSession, widgetTurnInput, type Session, type Transport, type TurnMeta } from "./session";
 import { HashPill, WebCryptoBadge, type CryptoBadgeState } from "./status-ui";
 import { ReplayTab } from "./ReplayTab";
 import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
@@ -74,6 +74,8 @@ export default function TriageDemo() {
     try {
       if (mode === "online" && session.onlineLost === null) {
         // Online: el server sella el turno; el browser re-verifica todo antes de adoptarlo (applyServerTurn).
+        // El turno local se calcula igual (es instantáneo): sirve de fallback y de red de seguridad clínica.
+        const prepared = prepareTurn(session, drafts, meta.kind);
         let reason: string;
         if (wire) {
           const res = await consultOnline(session, wire);
@@ -81,15 +83,18 @@ export default function TriageDemo() {
           if (res.ok) {
             const applied = await applyServerTurn(session, res.data, meta, res.ms, skipped);
             if (gen !== generation.current) return;
-            if (applied.ok) {
+            const localTrip = applied.ok ? localAlarmMissedByServer(prepared.result.evaluation, applied.session.result.evaluation) : null;
+            if (applied.ok && localTrip) {
+              // Los extractores determinísticos no son idénticos: si el browser ve una alarma que el server no vio,
+              // gana la conducta más segura (urgencia local) y el caso sigue local. Nunca se apaga una alerta.
+              reason = "⚠ el extractor local detectó una alarma (" + localTrip.join(", ") + ") que el server no vio: se conserva la urgencia";
+            } else if (applied.ok) {
               setSession((current) => (sameCase(current) ? applied.session : current));
               return;
-            }
-            reason = applied.reason;
+            } else reason = applied.reason;
           } else reason = res.reason;
         } else reason = "respuesta sin formato de API";
         // Fallback: mismo reduceTurn en el browser; desde acá el caso sigue local hasta Reiniciar.
-        const prepared = prepareTurn(session, drafts, meta.kind);
         const transport: Transport = { mode: "fallback", reason };
         setSession((current) => (sameCase(current) ? markOnlineLost(commitTurn(current, prepared, drafts, meta, transport, skipped), reason) : current));
         return;

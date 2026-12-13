@@ -1,11 +1,13 @@
 import type { Branch, FactSlotId, PatientBase, SlotObservation } from "@upa/contracts";
 import {
+  canonicalJson,
   createCaseState,
   evaluateWithCounterfactuals,
   mergeRuleAndModelFacts,
   PEDIATRIC_PROTOCOL,
   protocolSha256,
   reduceTurn,
+  sha256Hex,
   verifyCaseAuditChain,
   type AuditTurn,
   type CaseState,
@@ -38,8 +40,8 @@ export interface OnlineParity {
   readonly serverTraceHash: string;
   /** verifyCaseAuditChain local: hashes + re-ejecución del motor turno a turno. */
   readonly chainTurns: number;
-  /** Segunda opinión: crypto.subtle.digest sobre toda la cadena desde el génesis. */
-  readonly web: "ok" | "unavailable";
+  /** Segunda opinión obligatoria: crypto.subtle.digest sobre toda la cadena desde el génesis (sin WebCrypto no se adopta). */
+  readonly web: "ok";
   /** Hechos que solo extrajo el LLM del server (re-evaluados igual por el motor local). */
   readonly modelFacts: number;
 }
@@ -166,8 +168,13 @@ export function markOnlineLost(session: Session, reason: string): Session {
 
 // ───────────────────────── wire contract con /api/consult, /api/diagnose y /api/sign ─────────────────────────
 
-/** Con AI_GATEWAY_API_KEY el LLM puede tardar 1,5–4 s: 6 s evita un fallback prematuro; red caída o 5xx = fallback inmediato. */
-export const ONLINE_TIMEOUT_MS = 6000;
+/**
+ * Timeouts por endpoint (red caída o 5xx = fallback inmediato, sin esperar). Con AI_GATEWAY_API_KEY el LLM tarda
+ * 1,5–4 s y el server le da hasta 6 s al extractor (y 15 s al diagnóstico) antes de su propio fallback
+ * determinístico: el cliente espera ese presupuesto + margen de transporte para no perder la respuesta del server.
+ */
+export const ONLINE_TIMEOUTS_MS = { consult: 8000, diagnose: 18000, sign: 6000 } as const;
+export const ONLINE_TIMEOUT_MS = ONLINE_TIMEOUTS_MS.consult;
 
 export type OnlineCallResult<T> =
   | { readonly ok: true; readonly data: T; readonly ms: number }
@@ -175,7 +182,7 @@ export type OnlineCallResult<T> =
 
 const ErrorBodySchema = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 
-async function postJson<T>(path: string, body: unknown, timeoutMs = ONLINE_TIMEOUT_MS): Promise<OnlineCallResult<T>> {
+async function postJson<T>(path: string, body: unknown, timeoutMs: number): Promise<OnlineCallResult<T>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -219,7 +226,7 @@ export function buildConsultBody(session: Pick<Session, "state" | "online">, tur
 
 /** POST /api/consult (modo Online). */
 export function consultOnline(session: Pick<Session, "state" | "online">, turnInput: TurnInputRequest): Promise<OnlineCallResult<ConsultTurnResponse>> {
-  return postJson<ConsultTurnResponse>("/api/consult", buildConsultBody(session, turnInput));
+  return postJson<ConsultTurnResponse>("/api/consult", buildConsultBody(session, turnInput), ONLINE_TIMEOUTS_MS.consult);
 }
 
 const Hex64 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -299,12 +306,15 @@ export async function applyServerTurn(session: Session, response: unknown, meta:
   if (evaluation.decisionHash !== raw.evaluation.decisionHash || evaluation.decisionHash !== last.decisionHash) {
     return { ok: false, reason: "⚠ paridad rota: decisionHash local " + evaluation.decisionHash.slice(0, 12) + " ≠ server " + raw.evaluation.decisionHash.slice(0, 12) };
   }
-  let web: OnlineParity["web"] = "unavailable";
-  if (webCryptoAvailable()) {
+  // WebCrypto es condición de adopción: sin él (contexto no seguro) o si digest falla, el turno cae a fallback local.
+  if (!webCryptoAvailable()) return { ok: false, reason: "WebCrypto no disponible (requiere HTTPS): no se puede certificar la paridad" };
+  try {
     const w = await webVerifyChain(trail, raw.headHash);
     if (!w.ok) return { ok: false, reason: "⚠ WebCrypto no verifica la cadena del server (turno #" + (w.index + 1) + ", " + w.field + ")" };
-    web = "ok";
+  } catch {
+    return { ok: false, reason: "⚠ WebCrypto falló al verificar la cadena del server" };
   }
+  const web = "ok" as const;
 
   const merge = mergeRuleAndModelFacts(last.input.ruleFacts, last.input.modelFacts);
   const result: TurnResult = { state, evaluation, audit: last, merge };
@@ -352,9 +362,44 @@ export function buildDiagnoseBody(link: OnlineLink): DiagnoseRequestBody {
   return { caseId: link.caseId, revision: link.revision, auditTrail: link.auditTrail as DiagnoseRequestBody["auditTrail"], headSeal: link.headSeal };
 }
 
+const DiagnoseResponseShape = z.object({
+  caseId: CaseIdSchema,
+  revision: z.number().int().min(1),
+  headHash: Hex64,
+  proposalHash: Hex64,
+  proposalSeal: Hex64,
+  mode: z.string(),
+  modelError: z.string().nullable(),
+  proposal: z.looseObject({
+    caseId: z.string(),
+    revision: z.number(),
+    headHash: Hex64,
+    mode: z.string(),
+    disclaimer: z.string(),
+    dosingCatalogVersion: z.string(),
+    differentials: z.array(z.looseObject({ id: z.string(), label: z.string(), rank: z.number(), reasoning: z.string(), mustNotMiss: z.boolean() })).min(1),
+    treatments: z.array(z.looseObject({ id: z.string(), label: z.string(), homeCare: z.array(z.string()) })).min(1),
+    dosing: z.array(z.looseObject({ drug: z.string(), result: z.looseObject({ ok: z.boolean() }) })),
+  }),
+});
+
+/** Valida la propuesta contra el caso vivo y recalcula su proposalHash en el browser (JSON canónico + SHA-256). */
+export function verifyProposal(link: OnlineLink, data: unknown): { ok: true; data: DiagnoseResponse } | { ok: false; reason: string } {
+  const shape = DiagnoseResponseShape.safeParse(data);
+  if (!shape.success) return { ok: false, reason: "propuesta fuera de contrato" };
+  const d = data as DiagnoseResponse;
+  if (d.caseId !== link.caseId || d.revision !== link.revision || d.headHash !== link.headHash) return { ok: false, reason: "⚠ la propuesta es de otro caso o revisión" };
+  if (d.proposal.caseId !== d.caseId || d.proposal.revision !== d.revision || d.proposal.headHash !== d.headHash) return { ok: false, reason: "⚠ la propuesta no está atada a este head" };
+  if (sha256Hex(canonicalJson(d.proposal)) !== d.proposalHash) return { ok: false, reason: "⚠ proposalHash no coincide con la propuesta recibida" };
+  return { ok: true, data: d };
+}
+
 /** POST /api/diagnose: diferenciales + planes + dosis determinísticas del server, atados a (revision, headHash). */
-export function diagnoseOnline(link: OnlineLink): Promise<OnlineCallResult<DiagnoseResponse>> {
-  return postJson<DiagnoseResponse>("/api/diagnose", buildDiagnoseBody(link));
+export async function diagnoseOnline(link: OnlineLink): Promise<OnlineCallResult<DiagnoseResponse>> {
+  const res = await postJson<DiagnoseResponse>("/api/diagnose", buildDiagnoseBody(link), ONLINE_TIMEOUTS_MS.diagnose);
+  if (!res.ok) return res;
+  const v = verifyProposal(link, res.data);
+  return v.ok ? { ...res, data: v.data } : { ok: false, status: 200, code: null, reason: v.reason, message: null };
 }
 
 export interface SignSelection {
@@ -380,9 +425,43 @@ export function buildSignBody(link: OnlineLink, proposal: Pick<DiagnoseResponse,
   };
 }
 
-/** POST /api/sign. */
-export function signOnline(link: OnlineLink, proposal: Pick<DiagnoseResponse, "revision" | "proposalHash" | "proposal" | "proposalSeal">, selection: SignSelection): Promise<OnlineCallResult<SignResponse>> {
-  return postJson<SignResponse>("/api/sign", buildSignBody(link, proposal, selection));
+const SignResponseShape = z.object({
+  signedAt: z.string(),
+  signatureHash: Hex64,
+  verifiedChain: z.literal(true),
+  caseId: CaseIdSchema,
+  revision: z.number().int().min(1),
+  headHash: Hex64,
+  proposalHash: Hex64,
+  selectedDiagnosisId: z.string(),
+  selectedTreatmentId: z.string(),
+  clinicianName: z.string(),
+  clinicianAuth: z.enum(["bearer", "demo-unauthenticated"]),
+});
+
+/** POST /api/sign. La respuesta tiene que devolver exactamente lo que se firmó (caso, propuesta y selección). */
+export async function signOnline(link: OnlineLink, proposal: Pick<DiagnoseResponse, "revision" | "proposalHash" | "proposal" | "proposalSeal">, selection: SignSelection): Promise<OnlineCallResult<SignResponse>> {
+  const res = await postJson<SignResponse>("/api/sign", buildSignBody(link, proposal, selection), ONLINE_TIMEOUTS_MS.sign);
+  if (!res.ok) return res;
+  const shape = SignResponseShape.safeParse(res.data);
+  const d = res.data;
+  const matches =
+    shape.success &&
+    d.caseId === link.caseId &&
+    d.proposalHash === proposal.proposalHash &&
+    d.revision === proposal.revision &&
+    d.selectedDiagnosisId === selection.selectedDiagnosisId &&
+    d.selectedTreatmentId === selection.selectedTreatmentId;
+  return matches ? res : { ok: false, status: 200, code: null, reason: "respuesta de firma fuera de contrato", message: null };
+}
+
+/**
+ * Red de seguridad clínica del modo Online: los extractores determinísticos del browser y del server no son idénticos.
+ * Si el turno local dispara una urgencia que el turno del server no dispara, devuelve las reglas locales (gana la
+ * conducta más segura: el turno cae a fallback local y la alerta nunca se apaga). null si no hay discrepancia.
+ */
+export function localAlarmMissedByServer(local: Pick<TurnResult["evaluation"], "status" | "triggeredRuleIds">, server: Pick<TurnResult["evaluation"], "status">): readonly string[] | null {
+  return local.status === "tripped" && server.status !== "tripped" ? local.triggeredRuleIds : null;
 }
 
 /** Respuesta de un micro-widget → turnInput autoritativo (un slot por turno). null si no es representable. */

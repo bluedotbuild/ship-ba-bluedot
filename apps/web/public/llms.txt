@@ -2,6 +2,8 @@
 
 > Traé tu LLM. Upa pone el protocolo, la urgencia y la firma. El harness clínico para healthtechs: tres formas de elegir las preguntas de un triage pediátrico sobre el mismo protocolo, con veto de urgencias determinístico y firma del pediatra. Demo con casos sintéticos: no es consejo médico ni reemplaza la consulta con un profesional.
 
+El problema: los LLMs aciertan el 95% de los diagnósticos cuando reciben el caso bien contado; cuando los usa una persona común, menos del 35% ([Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)](https://www.nature.com/articles/s41591-025-04074-y)). Upa es el harness para healthtechs: el LLM sabe medicina; Upa hace que la conversación con el paciente funcione y quede auditada.
+
 ## Variantes (tres formas de elegir las preguntas)
 
 - [Graph](https://shipba.bluedot.build/graph): árbol de decisión fijo del protocolo pediátrico. Mismas preguntas en el mismo orden; reglas determinísticas de urgencia (@upa/triage-core) que cortan el caso. Se ve el árbol como grafo (SVG o React Flow) y la poda en vivo.
@@ -83,3 +85,14 @@ Urgencias — 11 casos sintéticos en común (8 urgentes):
 - Casos sintéticos y n chico: resultados indicativos, sin significancia estadística.
 - En Harness y en el LLM directo el padre simulado es un LLM; Graph y Jev responden con un oráculo determinístico a partir de los mismos hechos.
 - Evals completos (runner, resultados de los casos sintéticos y casos reales desidentificados sin texto): https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals
+
+Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes, relato inicial ambiguo (mismo padre simulado para las 4):
+
+| Versión | Top-1 dx | Falsas urgencias | Preguntas prom. | Tiempo | Costo/caso |
+|---|---|---|---|---|---|
+| Graph | 3/20 | 0/20 | 3,0 | ms (motor) | $0 |
+| Jev | 18/20 | 0/20 | 6,7 | ms (motor) | $0 |
+| LLM directo (sin harness) | 19/20 | 4/20 | 3,7 | ~31 s | ~US$0,072 |
+| Harness (panel LLM) | 9/11 (9 timeouts >6 min) | 8/11 | 9,0 | ~334 s | ~110.600 tokens |
+
+- Jev vs LLM directo: 1 caso de diferencia, no significativo. Catálogo cerrado de 6 diagnósticos (favorece a Jev). n chico, una sola corrida; IC en evals/results/bench4-dx/.

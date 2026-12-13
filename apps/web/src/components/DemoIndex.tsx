@@ -113,8 +113,37 @@ const BENCH_STRENGTHS: readonly { title: string; body: string }[] = [
     body: "8/8 urgencias detectadas, con veto de seguridad que no depende del modelo.",
   },
 ];
+/** Bench4 (evals/results/bench4-dx/metrics.json, all_ok_per_variant): sin redondeos a favor. */
+const DX_HEAD = [
+  "Versión",
+  "Top-1 dx",
+  "Falsas urgencias",
+  "Preguntas prom.",
+  "Tiempo",
+  "Costo/caso",
+] as const;
+const DX_ROWS: readonly (readonly [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+])[] = [
+  ["Graph", "3/20", "0/20", "3,0", "ms (motor)", "$0"],
+  ["Jev", "18/20", "0/20", "6,7", "ms (motor)", "$0"],
+  ["LLM directo (sin harness)", "19/20", "4/20", "3,7", "~31 s", "~US$0,072"],
+  [
+    "Harness (panel LLM)",
+    "9/11 (9 timeouts >6 min)",
+    "8/11",
+    "9,0",
+    "~334 s",
+    "~110.600 tokens",
+  ],
+];
 /** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
-const DX_TABLE_READY = false;
+const DX_TABLE_READY = true;
 
 type Card = {
   id: string;
@@ -181,10 +210,29 @@ export async function DemoIndex() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-3">
-        <p className="eyebrow">Ship BA 2026 · Upa · Blue Dot Build</p>
+        <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
-          Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.
+          Los LLMs aciertan el 95% de los diagnósticos cuando reciben el caso
+          bien contado. Cuando los usa una persona común, menos del 35%.
         </h1>
+        <p className="text-sm text-ink-mute">
+          <span aria-hidden="true">📄 </span>Fuente:{" "}
+          <a
+            href="https://www.nature.com/articles/s41591-025-04074-y"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
+          >
+            Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)
+          </a>
+        </p>
+        <p className="max-w-3xl text-xl font-semibold text-ink">
+          Upa es el harness para healthtechs: el LLM sabe medicina; Upa hace que
+          la conversación con el paciente funcione y quede auditada.
+        </p>
+        <p className="max-w-3xl font-display text-2xl text-brand-deep">
+          Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.
+        </p>
         <p className="max-w-3xl text-lg text-ink-soft">
           El harness clínico para healthtechs: tres formas de elegir las
           preguntas sobre el mismo protocolo, veto de urgencias y firma del
@@ -286,9 +334,77 @@ export async function DemoIndex() {
           </li>
         </ul>
         {DX_TABLE_READY && (
-          <h3 className="font-display text-xl text-ink">
-            Diagnóstico con varias preguntas (casos no urgentes)
-          </h3>
+          <div className="flex flex-col gap-3 border-t border-line pt-4">
+            <h3 className="font-display text-xl text-ink">
+              Diagnóstico con varias preguntas — 20 casos sintéticos no
+              urgentes, relato inicial ambiguo (mismo padre simulado para las 4)
+            </h3>
+            <p className="flex min-w-0 gap-2 rounded-xl border border-line bg-brand-tint p-3 text-sm text-ink">
+              <span aria-hidden="true" className="font-bold text-brand-deep">
+                ✓
+              </span>
+              <span className="min-w-0">
+                <b>Jev:</b> 18/20 correctos y 0 falsas urgencias, en ms y a
+                costo cero.
+              </span>
+            </p>
+            <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <caption className="sr-only">
+                  Resultados del benchmark de diagnóstico en 20 casos sintéticos
+                  no urgentes
+                </caption>
+                <thead className="bg-paper text-ink">
+                  <tr>
+                    {DX_HEAD.map((h) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className="border-b border-line px-3 py-2 font-semibold"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {DX_ROWS.map((r) => (
+                    <tr
+                      key={r[0]}
+                      className="border-b border-line-soft last:border-0"
+                    >
+                      <th
+                        scope="row"
+                        className="px-3 py-2 font-semibold text-ink"
+                      >
+                        {r[0]}
+                      </th>
+                      {r.slice(1).map((v, i) => (
+                        <td
+                          key={i}
+                          className="px-3 py-2 font-mono text-ink-soft"
+                        >
+                          {v}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
+              <li>
+                Jev vs LLM directo: 1 caso de diferencia, no significativo.
+              </li>
+              <li>
+                Casos sintéticos propios con catálogo cerrado de 6 diagnósticos
+                (favorece a Jev).
+              </li>
+              <li>
+                n chico y una sola corrida; intervalos de confianza en evals/.
+              </li>
+            </ul>
+          </div>
         )}
         <p>
           <a

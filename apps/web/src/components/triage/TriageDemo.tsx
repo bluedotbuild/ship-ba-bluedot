@@ -1,0 +1,190 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AuditTab } from "./AuditTab";
+import { ConsultPanel } from "./ConsultPanel";
+import { DEMO_CASES, demoCase, type DemoCaseId } from "./demo-cases";
+import type { ObservationDraft } from "./extract-es";
+import { GraphPanel, TransportBadge, type Renderer } from "./GraphPanel";
+import { PhaseBadge } from "./PhaseBadge";
+import { planNextQuestion, type QuestionSpec } from "./question-spec";
+import { commitTurn, consultOnline, prepareTurn, startSession, type Session, type TurnMeta } from "./session";
+import { HashPill, WebCryptoBadge, type CryptoBadgeState } from "./status-ui";
+import { ReplayTab } from "./ReplayTab";
+import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
+
+type Tab = "consulta" | "auditoria" | "replay";
+type Mode = "offline" | "online";
+
+const TABS: readonly { id: Tab; label: string }[] = [
+  { id: "consulta", label: "1 · Consulta + Grafo vivo" },
+  { id: "auditoria", label: "2 · Auditoría y Firma de Pablo" },
+  { id: "replay", label: "3 · Replay 200 casos + Hot-Swap" },
+];
+
+export default function TriageDemo() {
+  const [caseId, setCaseId] = useState<DemoCaseId>("lucas");
+  const [nonce, setNonce] = useState(0);
+  const [session, setSession] = useState<Session | null>(null);
+  const [mode, setMode] = useState<Mode>("offline");
+  const [tab, setTab] = useState<Tab>("consulta");
+  const [renderer, setRenderer] = useState<Renderer>("svg");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [crypto, setCrypto] = useState<CryptoBadgeState>({ kind: "pending" });
+  /** Generación de sesión: una respuesta Online vieja nunca pisa un caso nuevo o reiniciado. */
+  const generation = useRef(0);
+
+  // El caso se crea en el cliente (usa el reloj real): sin riesgo de mismatch de hidratación.
+  useEffect(() => {
+    generation.current++;
+    setSession(startSession(demoCase(caseId), Date.now()));
+    setError(null);
+    setBusy(false);
+  }, [caseId, nonce]);
+
+  const lastAudit = session?.result.audit;
+  useEffect(() => {
+    if (!lastAudit) return;
+    if (!webCryptoAvailable()) {
+      setCrypto({ kind: "unavailable" });
+      return;
+    }
+    let alive = true;
+    setCrypto({ kind: "pending" });
+    void webVerifyTurn(lastAudit).then((ok) => alive && setCrypto(ok ? { kind: "ok", turns: lastAudit.seq } : { kind: "mismatch" }));
+    return () => {
+      alive = false;
+    };
+  }, [lastAudit]);
+
+  const question: QuestionSpec | null = useMemo(() => (session ? planNextQuestion(session.result.evaluation, session.skipped) : null), [session]);
+
+  const runTurn = async (drafts: ObservationDraft[], meta: TurnMeta, skipped?: Session["skipped"]) => {
+    if (!session || busy) return;
+    // Una urgencia disparada no se puede "des-disparar" con relatos o respuestas nuevas: solo Reiniciar.
+    if (session.result.evaluation.status === "tripped") return;
+    const gen = generation.current;
+    const revision = session.state.seq;
+    setBusy(true);
+    setError(null);
+    try {
+      const prepared = prepareTurn(session, drafts, meta.kind);
+      const transport =
+        mode === "online"
+          ? await consultOnline(session, prepared.input, { decisionHash: prepared.result.evaluation.decisionHash, traceHash: prepared.result.audit.traceHash })
+          : ({ mode: "local" } as const);
+      if (gen !== generation.current) return;
+      setSession((current) => (current && current.state.seq === revision && current.state.caseId === session.state.caseId ? commitTurn(current, prepared, drafts, meta, transport, skipped) : current));
+    } catch (e) {
+      if (gen === generation.current) setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (gen === generation.current) setBusy(false);
+    }
+  };
+
+  const demo = demoCase(caseId);
+  const last = session?.log[session.log.length - 1];
+
+  return (
+    <main className="mx-auto flex max-w-[1600px] flex-col gap-3 px-3 py-3 sm:px-5">
+      <header className="flex flex-col gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-slate-900 sm:text-xl">Upa · Motor Neuro-Simbólico de Triage Pediátrico</h1>
+            <p className="text-xs text-slate-600">La IA pregunta. El protocolo decide. El pediatra firma. · Casos sintéticos · Protocolo borrador pendiente de firma clínica</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1 text-sm font-semibold text-slate-800">
+              Caso
+              <select value={caseId} onChange={(ev) => setCaseId(ev.target.value as DemoCaseId)} className="rounded-lg border-2 border-slate-400 bg-white px-2 py-1 text-sm">
+                {DEMO_CASES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div role="radiogroup" aria-label="Modo de ejecución" className="inline-flex rounded-lg border-2 border-slate-700 bg-white p-0.5 text-sm font-semibold">
+              {(
+                [
+                  ["offline", "⌂ Offline ($0)"],
+                  ["online", "☁ Online (API)"],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)} className={"rounded-md px-2.5 py-1 " + (mode === id ? "bg-slate-800 text-white" : "text-slate-800 hover:bg-slate-100")}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setNonce((n) => n + 1)} className="rounded-lg border-2 border-slate-500 px-3 py-1 text-sm font-semibold text-slate-900 hover:bg-slate-100">
+              ↺ Reiniciar
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-slate-700">
+          <span aria-hidden="true">▸ </span>
+          {demo.script}
+        </p>
+        <nav aria-label="Vistas" className="flex flex-wrap gap-1" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={"tab-" + t.id}
+              aria-controls={"panel-" + t.id}
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={"rounded-t-lg border-b-4 px-3 py-1.5 text-sm font-bold " + (tab === t.id ? "border-indigo-800 text-indigo-950" : "border-transparent text-slate-600 hover:text-slate-900")}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {error && (
+        <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">
+          ⚠ {error}
+        </p>
+      )}
+
+      {!session ? (
+        <p className="rounded-xl border border-slate-300 bg-white p-6 text-center text-slate-600">Inicializando motor local…</p>
+      ) : (
+        <>
+          {tab !== "replay" && (
+            <div className="flex flex-wrap items-center gap-2" aria-label="Estado del caso">
+              <PhaseBadge evaluation={session.result.evaluation} />
+              {last && <TransportBadge t={last.transport} crypto={crypto} />}
+              {!(last?.transport.mode === "local" && crypto.kind === "ok") && <WebCryptoBadge state={crypto} />}
+              {tab === "auditoria" && <HashPill label="traceHash" hash={session.state.headHash} />}
+            </div>
+          )}
+          <div id="panel-consulta" role="tabpanel" aria-labelledby="tab-consulta" hidden={tab !== "consulta"}>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <ConsultPanel
+                key={session.state.caseId}
+                session={session}
+                question={question}
+                busy={busy}
+                onText={(text, drafts) => void runTurn(drafts, { kind: "text", title: "Relato: «" + (text.length > 60 ? text.slice(0, 59) + "…" : text) + "»" })}
+                onAnswer={(drafts, title) => void runTurn(drafts, { kind: "answer", title })}
+                onSkip={(q) => void runTurn([], { kind: "skip", title: q.label + ": No sé (queda para Pablo)" }, [...session.skipped, q.slot])}
+                onGoAudit={() => setTab("auditoria")}
+              />
+              <GraphPanel session={session} nextSlot={question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} />
+            </div>
+          </div>
+          <div id="panel-auditoria" role="tabpanel" aria-labelledby="tab-auditoria" hidden={tab !== "auditoria"}>
+            <AuditTab key={session.state.caseId} session={session} onGoConsult={() => setTab("consulta")} />
+          </div>
+        </>
+      )}
+      <div id="panel-replay" role="tabpanel" aria-labelledby="tab-replay" hidden={tab !== "replay"}>
+        <ReplayTab />
+      </div>
+    </main>
+  );
+}

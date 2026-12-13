@@ -3,16 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/copy-ui-assets.mjs && next dev",
     "build": "node scripts/copy-ui-assets.mjs && next build",
+    "dev": "node scripts/copy-ui-assets.mjs && next dev",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
     "@upa/contracts": "workspace:*",
     "@upa/triage-core": "workspace:*",
     "@upa/ui-generativa": "workspace:*",
+    "@xyflow/react": "^13.1.0",
     "ai": "7.1.5",
     "next": "^16.0.0",
     "react": "^19.0.0",

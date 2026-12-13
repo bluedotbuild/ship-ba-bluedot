@@ -54,7 +54,7 @@ const HOW_TO: readonly { readonly step: string; readonly expected: string; reado
   }
 ];
 
-type Card = { id: string; step: string; title: string; icon: string; what: string; how: readonly string[]; href: string | null; cta: string; final?: boolean };
+type Card = { id: string; step: string; title: string; systemOne?: boolean; icon: string; what: string; how: readonly string[]; href: string | null; cta: string; final?: boolean };
 
 export async function DemoIndex() {
   const harness = await harnessLive();
@@ -77,6 +77,7 @@ export async function DemoIndex() {
       id: "jev",
       step: "Forma 2 · ganancia de información",
       title: "Jev",
+      systemOne: true,
       icon: "🧠",
       what: "Elige cada pregunta en vivo según cuánto reduce la incertidumbre y decide cuándo pasarle el caso al LLM.",
       how: [
@@ -111,7 +112,7 @@ export async function DemoIndex() {
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.</h1>
         <p className="max-w-3xl text-lg text-ink-soft">El harness clínico para healthtechs: tres formas de elegir las preguntas sobre el mismo protocolo, veto de urgencias y firma del pediatra.</p>
         <p className="max-w-3xl text-ink-soft">
-          Probamos tres formas de elegir las preguntas y las benchmarqueamos: <b>Graph</b> (preguntas fijas del árbol), <b>Jev</b> (elige dinámicamente por ganancia de información) y <b>Harness</b> (el LLM elige las preguntas), la entrega final.
+          Probamos tres formas de elegir las preguntas y las benchmarqueamos: <b>Graph</b> (preguntas fijas del árbol), <b>Jev (</b><a href="https://docs.typesafe.ai/concepts/system-one" target="_blank" rel="noopener noreferrer" className="underline decoration-brand underline-offset-2 hover:text-brand-deep">System One models</a><b>)</b>, que elige dinámicamente por ganancia de información, y <b>Harness</b> (el LLM elige las preguntas), la entrega final.
         </p>
       </header>
       <ul className="grid gap-4 lg:grid-cols-3" aria-label="Tres formas de elegir las preguntas">
@@ -124,6 +125,7 @@ export async function DemoIndex() {
             <h2 className="font-display text-2xl text-ink">
               <span aria-hidden="true">{c.icon} </span>
               {c.title}
+              {c.systemOne && <> (<a href="https://docs.typesafe.ai/concepts/system-one" target="_blank" rel="noopener noreferrer" className="underline decoration-brand underline-offset-2 hover:text-brand-deep">System One models</a>)</>}
             </h2>
             <p className="font-semibold text-ink">{c.what}</p>
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-soft">

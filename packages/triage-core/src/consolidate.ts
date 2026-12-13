@@ -1,7 +1,7 @@
 import { slotValueIssue, type FactSlotId, type PatientBase, type SlotObservation } from "@upa/contracts";
 import { evalCondition, slotsInCondition, type FactLookup } from "./conditions";
 import { isDeepFrozenProtocol } from "./protocol";
-import type { ProtocolRule, ProtocolSlot, SlotConflict, SlotResolution, TriageProtocol } from "./types";
+import type { Condition, ProtocolRule, ProtocolSlot, SlotConflict, SlotResolution, TriageProtocol } from "./types";
 
 type Value = number | boolean;
 
@@ -110,6 +110,27 @@ function dangerOf(rules: readonly ProtocolRule[], slot: FactSlotId, value: Value
     if (r === null) danger = 1;
   }
   return danger;
+}
+
+/**
+ * true si pasar de "from" a "to" deja de satisfacer algún átomo (y no gana ninguno) (comparación / banda de edad) del slot en alguna regla.
+ * Las condiciones no tienen negación (son monótonas en sus átomos): si "to" no pierde ningún átomo, no puede bajar el
+ * riesgo de ninguna regla, disparada o potencial, sea cual sea el resto de la evidencia.
+ */
+function lowersRisk(rules: readonly ProtocolRule[], slot: FactSlotId, from: Value, to: Value): boolean {
+  let lost = false;
+  let gained = false;
+  const visit = (c: Condition): void => {
+    if (c.type === "all" || c.type === "any") return c.of.forEach(visit);
+    const touches = c.type === "comparison" ? c.slot === slot : slot === "age_months";
+    if (!touches) return;
+    const holds = (v: Value) => evalCondition(c, (s) => (s === slot ? v : undefined)) === true;
+    if (holds(from) && !holds(to)) lost = true;
+    if (!holds(from) && holds(to)) gained = true;
+  };
+  for (const rule of rules) visit(rule.when);
+  // Si además gana un átomo (p. ej. FR 45 → 0: deja taquipnea pero entra en apnea) se acepta: el latch sostiene lo perdido.
+  return lost && !gained;
 }
 
 function isValid(slot: ProtocolSlot, value: unknown): boolean {
@@ -236,6 +257,25 @@ export function consolidateObservations(
       if (strong) strongAt.set(slot.id, row.obs.value as Value);
       const open = next.conflicts.get(slot.id);
       if (open && open.kind === "same_turn_conflict" && !strong) continue; // el modelo no cierra un conflicto
+      // El modelo no puede BAJAR el peligro de un valor autoritativo vigente (ni de una regla potencial: sacaría
+      // preguntas decisivas del grafo). Se sostiene el valor autoritativo y se pide confirmación.
+      const prev = next.eff.get(slot.id);
+      if (
+        isModelObservation(row.obs) && prev && !isModelObservation(prev.obs) && prev.obs.value !== row.obs.value &&
+        lowersRisk(rules, slot.id, prev.obs.value as Value, row.obs.value as Value)
+      ) {
+        next.conflicts.set(slot.id, {
+          slot: slot.id,
+          kind: "model_downgrade_blocked",
+          observationIds: [prev.obs.id, row.obs.id].sort(),
+          values: [prev.obs.value as Value, row.obs.value as Value].sort(compareValues),
+          heldValue: prev.obs.value as Value,
+          explanation:
+            "El modelo informó " + tick(slot.id + " = " + String(row.obs.value)) + ", que baja el riesgo frente al dato autoritativo " +
+            tick(String(prev.obs.value)) + ": se sostiene el dato autoritativo hasta confirmación de reglas, medición o pediatra.",
+        });
+        continue;
+      }
       next.conflicts.delete(slot.id);
       if (reliable) {
         next.eff.set(slot.id, row);

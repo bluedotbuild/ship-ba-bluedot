@@ -263,3 +263,20 @@ describe("review-v4 de GPT-6.3-Astra (high)", () => {
   });
 });
 
+
+describe("review-v5 de GPT-6.3-Astra (high)", () => {
+  it("P0 el modelo no puede eliminar una confirmación decisiva bajando un dato autoritativo", () => {
+    const T3 = "2026-12-13T03:20:00-03:00";
+    const t1 = [...authCalm({ temp: 37 }), rule("dry_mouth", true), rule("no_tears", true, { confidence: 0.4 })];
+    expect(evaluateTriage({ facts: t1 }).status).toBe("confirming");
+    const t2 = [...t1, model("dry_mouth", false)];
+    const e2 = evaluateTriage({ facts: t2 });
+    expect(e2.status).not.toBe("ready");
+    expect(e2.canProceedToDiagnosis).toBe(false);
+    expect(e2.conflicts.map((c) => [c.slot, c.kind])).toContainEqual(["dry_mouth", "model_downgrade_blocked"]);
+    expect(evaluateTriage({ facts: [...t2, rule("no_tears", true, { observedAt: T3 })] }).status).toBe("tripped");
+    // La corrección autoritativa sí baja el dato.
+    expect(evaluateTriage({ facts: [...t1, rule("dry_mouth", false, { observedAt: T2 })] }).conflicts).toEqual([]);
+  });
+});
+

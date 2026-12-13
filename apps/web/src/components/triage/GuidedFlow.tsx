@@ -386,13 +386,14 @@ export function GuidedFlow() {
     else setError("No se pudo enviar el tratamiento: " + res.reason + (res.message ? " · " + res.message : ""));
   };
 
-  const current = !session ? 0 : !consulted ? 1 : !stop ? 2 : stop.kind !== "ready" ? 2 : dx.kind !== "ok" ? 3 : !selectedDx ? 4 : 5;
-  const done = signature ? 6 : current;
+  const current = !session ? 0 : !consulted ? 1 : !stop ? 2 : stop.kind === "tripped" ? -1 : stop.kind !== "ready" ? 2 : dx.kind !== "ok" ? 3 : !selectedDx ? 4 : 5;
+  // Urgencia disparada: las preguntas terminaron (✓) y el flujo ambulatorio no sigue (no queda ninguna etapa «actual»).
+  const done = signature ? 6 : stop?.kind === "tripped" ? 3 : current;
   const lastLog = logs[logs.length - 1];
   const transportNote = session?.onlineLost
     ? "↺ Fallback local: " + session.onlineLost
     : session?.online
-      ? "☁ Online · API real · sello " + session.online.sealMode + " · paridad SHA-256 ✓"
+      ? "☁ Online · API real · " + (session.online.sealMode === "configured" ? "sello verificado" : "sello efímero de la instancia") + " · paridad SHA-256 ✓"
       : "☁ Online (API) · esperando el primer turno";
 
   return (
@@ -429,7 +430,7 @@ export function GuidedFlow() {
           <h2 id="base-title" className="text-lg font-bold text-slate-900">
             1 · ¿A quién atendemos? Caso base
           </h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Casos rápidos">
+          <div className="relative z-0 flex min-w-0 flex-wrap gap-2" role="group" aria-label="Casos rápidos">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
@@ -458,44 +459,44 @@ export function GuidedFlow() {
             </button>
           </div>
           <form
-            className="grid gap-3 sm:grid-cols-2"
+            className="relative z-10 grid min-w-0 gap-3 sm:grid-cols-2"
             onSubmit={(ev) => {
               ev.preventDefault();
               startCase();
             }}
           >
-            <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-slate-900">
               Nombre
-              <input value={draft.childName} onChange={(ev) => setDraft({ ...draft, childName: ev.target.value })} maxLength={80} className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+              <input value={draft.childName} onChange={(ev) => setDraft({ ...draft, childName: ev.target.value })} maxLength={80} className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal" />
             </label>
-            <div className="flex gap-2">
-              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold text-slate-900">
+            <div className="flex min-w-0 gap-2">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold text-slate-900">
                 Edad
-                <input inputMode="decimal" value={draft.age} onChange={(ev) => setDraft({ ...draft, age: ev.target.value })} className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+                <input inputMode="decimal" value={draft.age} onChange={(ev) => setDraft({ ...draft, age: ev.target.value })} className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal" />
               </label>
-              <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+              <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-slate-900">
                 Unidad
-                <select value={draft.ageUnit} onChange={(ev) => setDraft({ ...draft, ageUnit: ev.target.value as BaseDraft["ageUnit"] })} className="rounded-lg border-2 border-slate-300 p-2 font-normal">
+                <select value={draft.ageUnit} onChange={(ev) => setDraft({ ...draft, ageUnit: ev.target.value as BaseDraft["ageUnit"] })} className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal">
                   <option value="meses">meses</option>
                   <option value="años">años</option>
                 </select>
               </label>
-              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold text-slate-900">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold text-slate-900">
                 Peso (kg)
-                <input inputMode="decimal" value={draft.weightKg} onChange={(ev) => setDraft({ ...draft, weightKg: ev.target.value })} className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+                <input inputMode="decimal" value={draft.weightKg} onChange={(ev) => setDraft({ ...draft, weightKg: ev.target.value })} className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal" />
               </label>
             </div>
-            <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-slate-900">
               Antecedentes (separados por coma)
-              <input value={draft.conditions} onChange={(ev) => setDraft({ ...draft, conditions: ev.target.value })} placeholder="Sin antecedentes" className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+              <input value={draft.conditions} onChange={(ev) => setDraft({ ...draft, conditions: ev.target.value })} placeholder="Sin antecedentes" className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal" />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold text-slate-900">
               Alergias (separadas por coma)
-              <input value={draft.allergies} onChange={(ev) => setDraft({ ...draft, allergies: ev.target.value })} placeholder="Escribí «ninguna» o la lista" className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+              <input value={draft.allergies} onChange={(ev) => setDraft({ ...draft, allergies: ev.target.value })} placeholder="Escribí «ninguna» o la lista" className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal" />
             </label>
-            <div className="flex items-center justify-between gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
               <p className="text-xs text-slate-600">Casos sintéticos para la demo. La edad y el peso definen qué reglas aplican y las dosis por peso.</p>
-              <button type="submit" className="rounded-lg border-2 border-indigo-800 bg-indigo-800 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-900">
+              <button type="submit" className="relative z-10 min-h-11 rounded-lg border-2 border-indigo-800 bg-indigo-800 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-900">
                 Empezar consulta →
               </button>
             </div>
@@ -695,7 +696,7 @@ export function GuidedFlow() {
                 <h2 className="text-lg font-bold text-slate-900">6 · Tratamiento para {proposal.proposal.differentials.find((d) => d.id === selectedDx)?.label}</h2>
                 <label className="flex flex-col gap-1 font-semibold text-slate-900">
                   Plan (ajustable por Pablo)
-                  <select value={treatment.id} disabled={!!signature || signing} onChange={(ev) => setSelectedTx(ev.target.value)} className="rounded-lg border-2 border-slate-300 p-2 font-normal">
+                  <select value={treatment.id} disabled={!!signature || signing} onChange={(ev) => setSelectedTx(ev.target.value)} className="w-full min-w-0 rounded-lg border-2 border-slate-300 p-2 font-normal">
                     {proposal.proposal.treatments.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.id === plan.treatmentId ? "★ " : ""}

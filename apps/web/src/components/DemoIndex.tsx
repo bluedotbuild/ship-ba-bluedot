@@ -96,12 +96,6 @@ const BAR_GROUPS: readonly {
       { name: "Graph", icon: "🌳", pct: 15, label: "3/20" },
       { name: "Jev", icon: "🧠", pct: 90, label: "18/20" },
       { name: "LLM solo", icon: "💬", pct: 92.5, label: "37/40 (2 corridas)" },
-      {
-        name: "Harness",
-        icon: "🧩",
-        pct: 81.8,
-        label: "9/11 · 9 de 20 no terminaron",
-      },
     ],
   },
   {
@@ -111,7 +105,6 @@ const BAR_GROUPS: readonly {
       { name: "Graph", icon: "🌳", pct: 0, label: "0/20" },
       { name: "Jev", icon: "🧠", pct: 0, label: "0/20" },
       { name: "LLM solo", icon: "💬", pct: 20, label: "4/20 en cada corrida" },
-      { name: "Harness", icon: "🧩", pct: 72.7, label: "8/11" },
     ],
   },
   {
@@ -121,7 +114,6 @@ const BAR_GROUPS: readonly {
       { name: "Graph", icon: "🌳", pct: 0, label: "ms (motor)" },
       { name: "Jev", icon: "🧠", pct: 0, label: "ms (motor)" },
       { name: "LLM solo", icon: "💬", pct: 9.3, label: "~31 s" },
-      { name: "Harness", icon: "🧩", pct: 100, label: "~334 s" },
     ],
   },
   {
@@ -131,12 +123,6 @@ const BAR_GROUPS: readonly {
       { name: "Graph", icon: "🌳", pct: 0, label: "$0" },
       { name: "Jev", icon: "🧠", pct: 0, label: "$0" },
       { name: "LLM solo", icon: "💬", pct: 100, label: "~US$0,07" },
-      {
-        name: "Harness",
-        icon: "🧩",
-        pct: 0,
-        label: "~110.600 tokens (no comparable en US$)",
-      },
     ],
   },
 ];
@@ -202,14 +188,6 @@ const DX_ROWS: readonly (readonly [
     "3,7",
     "~31 s",
     "~US$0,07",
-  ],
-  [
-    "Harness (panel LLM)",
-    "9/11 (9 timeouts >6 min)",
-    "8/11",
-    "9,0",
-    "~334 s",
-    "~110.600 tokens",
   ],
 ];
 /** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
@@ -393,10 +371,10 @@ export async function DemoIndex() {
           ))}
         </div>
         <p className="text-sm text-ink-soft">
-          <span aria-hidden="true">⏱ </span>Harness:{" "}
-          <b>9 de 20 no terminaron</b> (timeout de más de 6 min); sus barras son
-          sobre los 11 que terminó. Las barras de latencia y costo de Graph y
-          Jev son el motor: no incluyen red.
+          <span aria-hidden="true">⏱ </span>Harness: (panel de LLMs): corrida en
+          repetición sin límite de tiempo; resultados en evals/ cuando termine.
+          Las barras de latencia y costo de Graph y Jev son el motor: no
+          incluyen red.
         </p>
         <div className="rounded-xl border-2 border-brand bg-brand-tint p-4">
           <p className="font-display text-xl text-ink">
@@ -514,7 +492,8 @@ export async function DemoIndex() {
                 (favorece a Jev).
               </li>
               <li>
-                20 casos sintéticos propios, catálogo de 6 diagnósticos, n chico. Intervalos de confianza en evals/.
+                20 casos sintéticos propios, catálogo de 6 diagnósticos, n
+                chico. Intervalos de confianza en evals/.
               </li>
             </ul>
           </div>

@@ -1,7 +1,7 @@
 import { slotValueIssue, type FactSlotId, type PatientBase, type SlotObservation } from "@upa/contracts";
 import { evalCondition, slotsInCondition, type FactLookup } from "./conditions";
 import { isDeepFrozenProtocol } from "./protocol";
-import type { Condition, ProtocolRule, ProtocolSlot, SlotConflict, SlotResolution, TriageProtocol } from "./types";
+import type { ProtocolRule, ProtocolSlot, SlotConflict, SlotResolution, TriageProtocol } from "./types";
 
 type Value = number | boolean;
 
@@ -112,27 +112,6 @@ function dangerOf(rules: readonly ProtocolRule[], slot: FactSlotId, value: Value
   return danger;
 }
 
-/**
- * true si pasar de "from" a "to" deja de satisfacer algún átomo (y no gana ninguno) (comparación / banda de edad) del slot en alguna regla.
- * Las condiciones no tienen negación (son monótonas en sus átomos): si "to" no pierde ningún átomo, no puede bajar el
- * riesgo de ninguna regla, disparada o potencial, sea cual sea el resto de la evidencia.
- */
-function lowersRisk(rules: readonly ProtocolRule[], slot: FactSlotId, from: Value, to: Value): boolean {
-  let lost = false;
-  let gained = false;
-  const visit = (c: Condition): void => {
-    if (c.type === "all" || c.type === "any") return c.of.forEach(visit);
-    const touches = c.type === "comparison" ? c.slot === slot : slot === "age_months";
-    if (!touches) return;
-    const holds = (v: Value) => evalCondition(c, (s) => (s === slot ? v : undefined)) === true;
-    if (holds(from) && !holds(to)) lost = true;
-    if (!holds(from) && holds(to)) gained = true;
-  };
-  for (const rule of rules) visit(rule.when);
-  // Si además gana un átomo (p. ej. FR 45 → 0: deja taquipnea pero entra en apnea) se acepta: el latch sostiene lo perdido.
-  return lost && !gained;
-}
-
 function isValid(slot: ProtocolSlot, value: unknown): boolean {
   const kindOk = slot.kind === "number" ? typeof value === "number" : typeof value === "boolean";
   return kindOk && slotValueIssue(slot.id, value) === null;
@@ -200,11 +179,14 @@ export function consolidateObservations(
    */
   let anchored = new Map<FactSlotId, Row>();
   const anchoredStates: Map<FactSlotId, Value>[] = [new Map()];
+  const blockedStates: Map<FactSlotId, Value>[] = [new Map()];
 
   for (const time of timeline) {
     const prevValues = valuesOf(snap.eff);
     const next = clone(snap);
     const strongAt = new Map<FactSlotId, Value>();
+    /** Valores confiables del modelo bloqueados en este instante: pueden DISPARAR una alerta (latch), nunca apagarla. */
+    const blockedAt = new Map<FactSlotId, Value>();
     // Contexto para medir peligro en conflictos: estado previo + valores sin conflicto de ESTE instante.
     const ctx = new Map(prevValues);
     for (const slot of protocol.slots) {
@@ -257,27 +239,30 @@ export function consolidateObservations(
       if (strong) strongAt.set(slot.id, row.obs.value as Value);
       const open = next.conflicts.get(slot.id);
       if (open && open.kind === "same_turn_conflict" && !strong) continue; // el modelo no cierra un conflicto
-      // El modelo no puede BAJAR el peligro de un valor autoritativo vigente (ni de una regla potencial: sacaría
-      // preguntas decisivas del grafo). Se sostiene el valor autoritativo y se pide confirmación.
-      // Se compara contra TODO valor vivo del slot: el anclado (último autoritativo; un duplicado del modelo no le quita
-      // la procedencia), el vigente y el pendiente de confirmación. Ni el modelo puede bajar su propio dato sin confirmación.
-      const prev = isModelObservation(row.obs)
-        ? [anchored.get(slot.id), next.eff.get(slot.id), next.pending.get(slot.id)].find(
-            (c) => c !== undefined && c.obs.value !== row.obs.value && lowersRisk(rules, slot.id, c.obs.value as Value, row.obs.value as Value),
-          )
-        : undefined;
-      if (prev) {
-        next.conflicts.set(slot.id, {
-          slot: slot.id,
-          kind: "model_downgrade_blocked",
-          observationIds: [prev.obs.id, row.obs.id].sort(),
-          values: [prev.obs.value as Value, row.obs.value as Value].sort(compareValues),
-          heldValue: prev.obs.value as Value,
-          explanation:
-            "El modelo informó " + tick(slot.id + " = " + String(row.obs.value)) + ", que baja el riesgo frente al dato previo " +
-            tick(String(prev.obs.value)) + ": se sostiene el dato previo hasta confirmación de reglas, medición o pediatra.",
-        });
-        continue;
+      // INVARIANTE: el modelo solo LLENA slots vacíos. Si el slot ya fue observado (valor vigente, pendiente o ancla,
+      // venga de reglas, del pediatra o del propio modelo), un dato del modelo nunca lo cambia ni lo desplaza: si repite
+      // el mismo valor no hace nada (no degrada la procedencia); si aporta otro valor, se sostiene el previo y se pide
+      // confirmación autoritativa (model_downgrade_blocked). Solo evidencia autoritativa y confiable cambia un slot poblado.
+      if (isModelObservation(row.obs)) {
+        const prev = next.eff.get(slot.id) ?? next.pending.get(slot.id) ?? anchored.get(slot.id);
+        if (prev) {
+          if (prev.obs.value !== row.obs.value) {
+            if (reliable) blockedAt.set(slot.id, row.obs.value as Value);
+            if (!next.conflicts.has(slot.id)) {
+              next.conflicts.set(slot.id, {
+                slot: slot.id,
+                kind: "model_downgrade_blocked",
+                observationIds: [prev.obs.id, row.obs.id].sort(),
+                values: [prev.obs.value as Value, row.obs.value as Value].sort(compareValues),
+                heldValue: prev.obs.value as Value,
+                explanation:
+                  "El modelo informó " + tick(slot.id + " = " + String(row.obs.value)) + " sobre un dato ya observado (" +
+                  tick(String(prev.obs.value)) + "): el modelo solo completa datos faltantes; se sostiene el previo hasta confirmación de reglas, medición o pediatra.",
+              });
+            }
+          }
+          continue;
+        }
       }
       next.conflicts.delete(slot.id);
       if (reliable) {
@@ -303,6 +288,7 @@ export function consolidateObservations(
     snap = next;
     states.push(valuesOf(snap.eff));
     anchoredStates.push(valuesOf(anchored));
+    blockedStates.push(blockedAt);
     strongEvents.push(strongAt);
   }
 
@@ -313,7 +299,7 @@ export function consolidateObservations(
   // contradijo): la regla se enclava si ALGUNA combinación la dispara. Los cambios autoritativos posteriores fijan el slot.
   for (let i = 0; i < states.length; i++) {
     const cand = new Map<FactSlotId, Value[]>();
-    for (const src of [states[i]!, anchoredStates[i]!]) {
+    for (const src of [states[i]!, anchoredStates[i]!, blockedStates[i]!]) {
       for (const [slot, value] of src) {
         const list = cand.get(slot) ?? [];
         if (!list.includes(value)) list.push(value);

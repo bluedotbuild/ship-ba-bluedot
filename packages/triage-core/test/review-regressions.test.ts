@@ -334,3 +334,43 @@ describe("review-v8 de GPT-6.3-Astra (high)", () => {
   });
 });
 
+
+describe("review-v9 de GPT-6.3-Astra (high) — el modelo solo llena slots vacíos", () => {
+  const T3 = "2026-12-13T03:20:00-03:00";
+  it("A el modelo no elimina una confirmación de bradipnea (FR 8 con confianza baja → modelo FR 36)", () => {
+    const facts = [...authCalm({ temp: 37 }).filter((f) => f.slot !== "respiratory_rate"), rule("respiratory_rate", 8, { confidence: 0.4 }), model("respiratory_rate", 36)];
+    const e = evaluateTriage({ facts });
+    expect(e.status).not.toBe("ready");
+    expect(e.canProceedToDiagnosis).toBe(false);
+    expect(evaluateTriage({ facts: [...facts, rule("respiratory_rate", 8, { observedAt: T3 })] }).status).toBe("tripped");
+  });
+
+  it("B el modelo no cambia la banda etaria (2 m → 15 m) para esquivar FEVER_NEONATAL", () => {
+    const facts = [
+      ...authCalm({ temp: 37 }).filter((f) => f.slot !== "age_months" && f.slot !== "temperature_c"),
+      model("age_months", 2, { observedAt: T1 }), rule("temperature_c", 39, { confidence: 0.4 }),
+      model("age_months", 15), model("temperature_c", 39),
+    ];
+    const e = evaluateTriage({ facts });
+    expect(e.status).not.toBe("ready");
+    expect(e.canProceedToDiagnosis).toBe(false);
+  });
+
+  it("C una regla de baja confianza + repetición del modelo no desplazan el valor vigente", () => {
+    const facts = [
+      ...authCalm({ temp: 37 }), model("dry_mouth", true, { observedAt: T1 }), rule("no_tears", true, { confidence: 0.4 }),
+      rule("dry_mouth", false, { confidence: 0.4 }), model("dry_mouth", false, { observedAt: T3 }),
+    ];
+    const e = evaluateTriage({ facts });
+    expect(e.status).not.toBe("ready");
+    expect(e.canProceedToDiagnosis).toBe(false);
+  });
+
+  it("el modelo sí llena un slot vacío, y la evidencia autoritativa confiable desbloquea", () => {
+    const base = [...authCalm({ temp: 37 }), model("dry_mouth", false, { observedAt: T1 })];
+    expect(evaluateTriage({ facts: base }).conflicts).toEqual([]);
+    const blocked = [...base, model("dry_mouth", true)];
+    expect(evaluateTriage({ facts: blocked }).conflicts.map((c) => c.kind)).toEqual(["model_downgrade_blocked"]);
+    expect(evaluateTriage({ facts: [...blocked, rule("dry_mouth", false, { observedAt: T3 })] }).conflicts).toEqual([]);
+  });
+});

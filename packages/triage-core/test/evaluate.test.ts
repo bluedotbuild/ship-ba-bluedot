@@ -24,11 +24,10 @@ describe("dato más reciente gana (fix del bug de Codex)", () => {
     expect(e.verdict.status).toBe("tripped");
     expect(e.verdict.branch).toBe("B_URGENT");
     expect(e.verdict.triggeredRuleId).toBe("RESP_RETRACTIONS");
-    const res = e.resolutions.find((r) => r.slot === "intercostal_retractions")!;
-    expect(res.winner?.id).toBe("new");
-    expect(res.supersededIds).toEqual(["old"]);
-    expect(e.observations.find((o) => o.id === "old")?.accepted).toBe(false);
-    expect(e.observations.find((o) => o.id === "new")?.accepted).toBe(true);
+    // Invariante del modelo (review-v9): el modelo solo llena slots vacíos. El "true" nuevo no reemplaza el valor,
+    // pero DISPARA la alerta por latch y deja el desacuerdo a confirmar (model_downgrade_blocked).
+    expect(e.conflicts.map((c) => [c.slot, c.kind])).toEqual([["intercostal_retractions", "model_downgrade_blocked"]]);
+    expect(e.canProceedToDiagnosis).toBe(false);
   });
 
   it("el orden del input no importa: gana el observedAt más reciente", () => {
@@ -87,7 +86,8 @@ describe("dato más reciente gana (fix del bug de Codex)", () => {
     });
     expect(e.verdict.status).toBe("confirming");
     expect(e.verdict.engineState).toBe("AWAITING_CONFIRMATION");
-    expect(e.verdict.potentialRuleId).toBe("RESP_RETRACTIONS");
+    expect(e.conflicts.map((c) => [c.slot, c.kind, c.values])).toEqual([["intercostal_retractions", "model_downgrade_blocked", [false, true]]]);
+    expect(e.canProceedToDiagnosis).toBe(false);
     expect(e.verdict.branch).toBeNull();
   });
 });

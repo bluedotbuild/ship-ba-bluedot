@@ -124,7 +124,7 @@ export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab
             <p className="text-xs text-slate-600">Traé tu LLM. Upa pone el protocolo, la urgencia y la firma. · Casos sintéticos · Protocolo borrador pendiente de firma clínica</p>
           </div>
           <div className={(tab === "guiada" || tab === "replay" ? "hidden" : "flex") + " flex-wrap items-center gap-2"}>
-            <label className="flex min-w-0 max-w-full items-center gap-1 text-sm font-semibold text-slate-800">
+            <label className="flex w-full min-w-0 max-w-full items-center gap-1 text-sm font-semibold text-slate-800 sm:w-auto">
               Caso
               <select value={caseId} onChange={(ev) => setCaseId(ev.target.value as DemoCaseId)} className="w-full min-w-0 max-w-full rounded-lg border-2 border-slate-400 bg-white px-2 py-1 text-sm">
                 {DEMO_CASES.map((c) => (

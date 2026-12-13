@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Upa — Ship BA 2026",
-  description: "Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.",
+  title: "Upa Harness — Ship BA 2026",
+  description: "Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.",
+  openGraph: { title: "Upa Harness — Ship BA 2026", description: "Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.", siteName: "Upa Harness", type: "website" },
+  twitter: { card: "summary", title: "Upa Harness — Ship BA 2026", description: "Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma." },
 };
 
 export const viewport: Viewport = {

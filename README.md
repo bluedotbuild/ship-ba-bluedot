@@ -1,4 +1,4 @@
-# ship-ba-bluedot
+# Upa Harness · ship-ba-bluedot
 
 Monorepo de Blue Dot Build para **Ship BA 2026**.
 

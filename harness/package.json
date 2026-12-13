@@ -1,0 +1,45 @@
+{
+  "name": "@upa/harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo experimental: orquestador de preguntas estilo MAI-DxO para cuidadores. No es consejo médico. Se publica en /harness.",
+  "exports": {
+    "./server": "./server/handlers.ts"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"tsx watch server/index.ts\" \"vite\"",
+    "dev:sub": "LLM_PROVIDER=claude-cli npm run dev",
+    "dev:web": "vite",
+    "dev:api": "tsx watch server/index.ts",
+    "build": "vite build",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "compare": "tsx scripts/compare.ts",
+    "compare:sub": "LLM_PROVIDER=claude-cli tsx scripts/compare.ts",
+    "gen:prompts": "node scripts/gen-prompts.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/gateway": "3.0.252",
+    "@hono/node-server": "2.1.11",
+    "ai": "6.0.347",
+    "hono": "4.13.26",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "concurrently": "9.2.5",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "4.1.12"
+  }
+}

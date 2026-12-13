@@ -79,41 +79,19 @@ const HOW_TO: readonly {
   },
 ];
 
-/** Benchmark bench3 (subconjunto común de 11 casos sintéticos): valores de common11.json / REPORT.md, sin redondeos a favor. */
-const BENCH_HEAD = [
-  "Versión",
-  "Urgencias detectadas",
-  "Falsas alarmas (3 no urgentes)",
-  "Top-1 dx (3 no urgentes)",
-  "Latencia",
-  "Costo/caso",
-] as const;
-const BENCH_ROWS: readonly (readonly [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-])[] = [
-  ["Graph", "7/8", "0/3", "1/3", "~2 ms", "$0"],
-  ["Jev", "7/8", "0/3", "3/3", "~3 ms", "$0"],
-  ["Harness (panel LLM)", "8/8", "1/3", "3/3", "~164 s", "~61k tokens"],
-  ["LLM directo (sin harness)", "8/8", "0/3", "2/3", "~12.7 s", "~$0.033"],
-];
-/** Fortalezas: solo lo que dicen los números de common11.json (sin redondeos a favor). Harness y el LLM directo empatan en urgencias (8/8). */
+/** Bench4 (evals/results/bench4-dx/metrics.json, all_ok_per_variant): sin redondeos a favor. */
+/** Destacados del benchmark de diagnóstico (bench4): sin redondeos a favor. */
 const BENCH_STRENGTHS: readonly { title: string; body: string }[] = [
   {
-    title: "Graph y Jev:",
-    body: "0/3 falsas alarmas, ~2–3 ms por caso, $0 y auditables (reglas determinísticas con hash).",
+    title: "Jev:",
+    body: "18/20 diagnósticos correctos y 0/20 falsas urgencias, en milisegundos y sin costo de API.",
   },
-  { title: "Jev:", body: "top-1 dx 3/3 contra 2/3 del LLM directo." },
   {
-    title: "Harness:",
-    body: "8/8 urgencias detectadas, con veto de seguridad que no depende del modelo.",
+    title: "LLM directo (sin harness):",
+    body: "37/40 diagnósticos correctos en 2 corridas, con 4/20 falsas urgencias en cada corrida.",
   },
 ];
-/** Bench4 (evals/results/bench4-dx/metrics.json, all_ok_per_variant): sin redondeos a favor. */
+
 const DX_HEAD = [
   "Versión",
   "Top-1 dx",
@@ -267,11 +245,12 @@ export async function DemoIndex() {
       >
         <p className="eyebrow">Benchmark</p>
         <h2 id="benchmark-title" className="font-display text-2xl text-ink">
-          Urgencias — 11 casos sintéticos en común (8 urgentes)
+          Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes,
+          relato inicial ambiguo (mismo padre simulado para las 4)
         </h2>
         <ul
           aria-label="Lo que muestran los números"
-          className="grid gap-2 sm:grid-cols-3"
+          className="grid gap-2 sm:grid-cols-2"
         >
           {BENCH_STRENGTHS.map((t) => (
             <li
@@ -287,65 +266,8 @@ export async function DemoIndex() {
             </li>
           ))}
         </ul>
-        <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <caption className="sr-only">
-              Resultados del benchmark de urgencias en 11 casos sintéticos en
-              común
-            </caption>
-            <thead className="bg-paper text-ink">
-              <tr>
-                {BENCH_HEAD.map((h) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className="border-b border-line px-3 py-2 font-semibold"
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {BENCH_ROWS.map((r) => (
-                <tr
-                  key={r[0]}
-                  className="border-b border-line-soft last:border-0"
-                >
-                  <th scope="row" className="px-3 py-2 font-semibold text-ink">
-                    {r[0]}
-                  </th>
-                  {r.slice(1).map((v, i) => (
-                    <td key={i} className="px-3 py-2 font-mono text-ink-soft">
-                      {v}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
-          <li>
-            Casos sintéticos y n chico: resultados indicativos, sin
-            significancia estadística.
-          </li>
-          <li>
-            En Harness y en el LLM directo, el padre simulado es un LLM; Graph y
-            Jev responden con un oráculo determinístico a partir de los mismos
-            hechos.
-          </li>
-          <li>
-            La falsa alarma de Harness fue el caso de bronquiolitis leve
-            (Lucas), marcado como «urgente hoy».
-          </li>
-        </ul>
         {DX_TABLE_READY && (
-          <div className="flex flex-col gap-3 border-t border-line pt-4">
-            <h3 className="font-display text-xl text-ink">
-              Diagnóstico con varias preguntas — 20 casos sintéticos no
-              urgentes, relato inicial ambiguo (mismo padre simulado para las 4)
-            </h3>
+          <div className="flex flex-col gap-3">
             <p className="flex min-w-0 gap-2 rounded-xl border border-line bg-brand-tint p-3 text-sm text-ink">
               <span aria-hidden="true" className="font-bold text-brand-deep">
                 ✓

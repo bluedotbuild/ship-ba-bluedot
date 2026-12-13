@@ -73,19 +73,6 @@ Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com
 
 ## Benchmark
 
-Urgencias — 11 casos sintéticos en común (8 urgentes):
-
-| Versión | Urgencias detectadas | Falsas alarmas (3 no urgentes) | Top-1 dx (3 no urgentes) | Latencia | Costo/caso |
-|---|---|---|---|---|---|
-| Graph | 7/8 | 0/3 | 1/3 | ~2 ms | $0 |
-| Jev | 7/8 | 0/3 | 3/3 | ~3 ms | $0 |
-| Harness (panel LLM) | 8/8 | 1/3 | 3/3 | ~164 s | ~61k tokens |
-| LLM directo (sin harness) | 8/8 | 0/3 | 2/3 | ~12.7 s | ~$0.033 |
-
-- Casos sintéticos y n chico: resultados indicativos, sin significancia estadística.
-- En Harness y en el LLM directo el padre simulado es un LLM; Graph y Jev responden con un oráculo determinístico a partir de los mismos hechos.
-- Evals completos (runner, resultados de los casos sintéticos y casos reales desidentificados sin texto): https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals
-
 Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes, relato inicial ambiguo (mismo padre simulado para las 4):
 
 | Versión | Top-1 dx | Falsas urgencias | Preguntas prom. | Tiempo | Costo/caso |

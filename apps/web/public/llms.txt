@@ -1,8 +1,8 @@
-# Upa · Ship BA 2026
+# Upa Harness · Ship BA 2026
 
-> Traé tu LLM. Upa pone el protocolo, la urgencia y la firma. El harness clínico para healthtechs: tres formas de elegir las preguntas de un triage pediátrico sobre el mismo protocolo, con veto de urgencias determinístico y firma del pediatra. Demo con casos sintéticos: no es consejo médico ni reemplaza la consulta con un profesional.
+> Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma. Upa Harness: el harness para healthtechs. Tres formas de elegir las preguntas de un triage pediátrico sobre el mismo protocolo, con veto de urgencias determinístico y firma del pediatra. Demo con casos sintéticos: no es consejo médico ni reemplaza la consulta con un profesional.
 
-El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso bien contado; cuando los usa una persona común, menos del 35% ([Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)](https://www.nature.com/articles/s41591-025-04074-y)). Upa es el harness para healthtechs: el LLM sabe medicina; Upa hace que la conversación con el paciente funcione y quede auditada.
+El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso bien contado; cuando los usa una persona común, menos del 35% ([Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)](https://www.nature.com/articles/s41591-025-04074-y)). Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa Harness hace que la conversación con el paciente funcione y quede auditada.
 
 ## Variantes (tres formas de elegir las preguntas)
 

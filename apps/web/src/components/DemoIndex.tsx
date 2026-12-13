@@ -300,11 +300,11 @@ export async function DemoIndex() {
           </a>
         </p>
         <p className="max-w-3xl text-xl font-semibold text-ink">
-          Upa es el harness para healthtechs: el LLM sabe medicina; Upa hace que
+          Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa Harness hace que
           la conversación con el paciente funcione y quede auditada.
         </p>
         <p className="max-w-3xl font-display text-2xl text-brand-deep">
-          Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.
+          Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.
         </p>
         <p className="max-w-3xl text-lg text-ink-soft">
           El harness clínico para healthtechs: tres formas de elegir las
@@ -704,7 +704,7 @@ export async function DemoIndex() {
       >
         <p className="eyebrow">Visión</p>
         <h2 id="vision-title" className="font-display text-2xl text-ink">
-          Hacia dónde podríamos llevar Upa
+          Hacia dónde podríamos llevar Upa Harness
         </h2>
         <div className="flex flex-col gap-2">
           {VISION.map((v) => (

@@ -7,7 +7,6 @@ import type { Health } from "../../engine/remoteEngine";
 import type { CaseMode, CaseSetup } from "../useCase";
 import { RoleToggleList } from "./RoleToggleList";
 import { CustomScenarioForm } from "./CustomScenarioForm";
-import { PitchSlides } from "./PitchSlides";
 import {
   CUSTOM_SCENARIO_ID,
   CustomScenarioInputSchema,
@@ -88,7 +87,6 @@ export function SetupScreen({ health, onStart }: Props) {
 
   return (
     <div className="rise-in mx-auto max-w-5xl">
-      <PitchSlides />
       <div className="mb-6 max-w-3xl">
         <h2 className="font-display text-3xl text-ink">{es.setup.heading}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{es.setup.intro}</p>

@@ -15,42 +15,46 @@ async function harnessLive(): Promise<boolean> {
   }
 }
 
-const HOW_TO: readonly { readonly step: string; readonly expected: string; readonly href?: string }[] = [
+const HOW_TO: readonly { readonly id: string; readonly icon: string; readonly title: string; readonly href: string; readonly steps: readonly string[]; readonly look: string; readonly expected: string }[] = [
   {
-    "step": "Abrí /graph. El caso «Tos con respiración rápida, 2 años (mismo caso que Harness)» ya está elegido. Tocá «Enviar relato».",
-    "expected": "El grafo marca lo que entendió del relato y pide la frecuencia respiratoria."
+    "id": "graph",
+    "icon": "🌳",
+    "title": "Graph · preguntas fijas",
+    "href": "/graph",
+    "steps": [
+      "Abrí /graph. Ya está cargado el caso «Tos con respiración rápida, 2 años (mismo caso que Harness)». Tocá «Enviar relato».",
+      "Respondé: frecuencia respiratoria 32 (escribila y tocá «Enviar»), tiraje «No», temperatura 38,2.",
+      "Urgencia: en «Caso» elegí «Bebé 2m fiebre neonatal» y tocá «Enviar relato»."
+    ],
+    "look": "Las preguntas son siempre las mismas y en el mismo orden: las fija el árbol del protocolo. El grafo poda ramas con cada respuesta y el veto de urgencia no consulta a ningún modelo.",
+    "expected": "En el caso compartido aparece «✓ Triage completo · Listo para diagnóstico y firma». En el neonatal se dispara la urgencia en el primer turno (fiebre en menor de 3 meses) y el caso se cierra."
   },
   {
-    "step": "En /graph respondé: frecuencia respiratoria 32 (escribila y «Enviar»), tiraje «No», temperatura 38,2.",
-    "expected": "Las ramas se podan en vivo y aparece «✓ Triage completo · Listo para diagnóstico y firma». Siempre las mismas preguntas, en el mismo orden."
+    "id": "jev",
+    "icon": "🧠",
+    "title": "Jev · ganancia de información",
+    "href": "/jev",
+    "steps": [
+      "Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).",
+      "Respondé las preguntas de seguridad (32, «No», 38,2) y las que elige Jev.",
+      "Tocá «Nuevo caso», repetí el mismo caso y cambiá una respuesta de Jev (por ejemplo, la primera).",
+      "Cuando Jev corta, en la vista médico elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento»."
+    ],
+    "look": "En «Jev en vivo»: la pregunta elegida (★) con los bits de información que aporta, las que descarta (✂) y el % de cada diagnóstico que sube (▲) o baja (▼) con cada respuesta.",
+    "expected": "La siguiente pregunta cambia según lo que respondés. Al cortar ves el top 3 con %, el tratamiento y la firma sellada; del lado de la familia aparece «Pablo te envió el plan». El caso neonatal también dispara la urgencia."
   },
   {
-    "step": "Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).",
-    "expected": "A la derecha, «Jev en vivo» muestra el % de cada diagnóstico y la pregunta que eligió (★) con cuántos bits aporta."
-  },
-  {
-    "step": "Respondé las preguntas de seguridad (32, «No», 38,2) y las de Jev. Después tocá «Nuevo caso» y repetí el mismo caso respondiendo distinto (por ejemplo, silbido en el pecho «Sí» en vez de «No»).",
-    "expected": "La siguiente pregunta cambia según la respuesta y los % se recalculan con ▲/▼."
-  },
-  {
-    "step": "Cuando Jev corta, pasá a la vista médico: elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».",
-    "expected": "Top 3 con %, tratamiento y firma sellada; a la izquierda la familia ve «Pablo te envió el plan»."
-  },
-  {
-    "step": "Abrí /harness, elegí la viñeta «Tos con respiración rápida, 2 años», motor Panel y modo Manual, y respondé.",
-    "expected": "Primero el chequeo de seguridad; después el LLM propone cada pregunta y a la derecha se ve qué pensó cada rol y cómo evoluciona el diferencial."
-  },
-  {
-    "step": "Urgencia: en /graph y en /jev elegí «Bebé 2m fiebre neonatal» y enviá el relato precargado.",
-    "expected": "Veto de urgencia en el primer turno (fiebre en menor de 3 meses): el caso se cierra y no sigue preguntando."
-  },
-  {
-    "step": "Abrí /api/health.",
-    "expected": "JSON con \"ok\": true y la versión del contrato."
-  },
-  {
-    "step": "Código y guía para agentes: github.com/bluedotbuild/ship-ba-bluedot (AGENTS.md) y /llms.txt.",
-    "expected": "Variantes, rutas, API y stack explicados en texto plano."
+    "id": "harness",
+    "icon": "🧩",
+    "title": "Harness · el LLM elige",
+    "href": "/harness",
+    "steps": [
+      "Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».",
+      "Elegí el motor y el modo Manual: Panel usa el LLM real y tarda unos 2–3 minutos por caso; Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».",
+      "Respondé el chequeo de seguridad y después las preguntas del panel."
+    ],
+    "look": "El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.",
+    "expected": "Preguntas propuestas por el LLM turno a turno y, al final, un resumen para el clínico."
   }
 ];
 
@@ -150,21 +154,30 @@ export async function DemoIndex() {
       <section id="como-probarlo" aria-labelledby="como-probarlo-title" className="card flex flex-col gap-3 p-5">
         <p className="eyebrow">Para jurados</p>
         <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">Cómo probarlo</h2>
-        <ol className="flex flex-col gap-3">
-          {HOW_TO.map((h, i) => (
-            <li key={h.step} className="flex min-w-0 gap-3">
-              <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{i + 1}</span>
-              <div className="min-w-0">
-                <p className="text-ink"><span className="sr-only">Paso {i + 1}: </span>{h.step}</p>
-                <p className="text-sm text-ink-soft"><span aria-hidden="true">✓ </span><b>Resultado esperado:</b> {h.expected}</p>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {HOW_TO.map((g) => (
+            <section key={g.id} aria-labelledby={"probar-" + g.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-white p-4">
+              <h3 id={"probar-" + g.id} className="font-display text-xl text-ink">
+                <span aria-hidden="true">{g.icon} </span>
+                {g.title}
+              </h3>
+              <ol className="flex flex-col gap-2">
+                {g.steps.map((st, i) => (
+                  <li key={st} className="flex min-w-0 gap-2">
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{i + 1}</span>
+                    <p className="min-w-0 text-sm text-ink"><span className="sr-only">Paso {i + 1}: </span>{st}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="text-sm text-ink-soft"><span aria-hidden="true">👀 </span><b>Qué mirar:</b> {g.look}</p>
+              <p className="text-sm text-ink-soft"><span aria-hidden="true">✓ </span><b>Resultado esperado:</b> {g.expected}</p>
+              <div className="mt-auto pt-1">
+                <a className="btn btn-ghost" href={g.href}>Abrir {g.href} <span aria-hidden="true">→</span></a>
               </div>
-            </li>
+            </section>
           ))}
-        </ol>
+        </div>
         <p className="flex flex-wrap gap-2 pt-1">
-          <a className="btn btn-ghost" href="/graph">Abrir /graph</a>
-          <a className="btn btn-ghost" href="/jev">Abrir /jev</a>
-          <a className="btn btn-ghost" href="/harness">Abrir /harness</a>
           <a className="btn btn-ghost" href="/api/health">/api/health</a>
           <a className="btn btn-ghost" href="https://github.com/bluedotbuild/ship-ba-bluedot">Repo en GitHub</a>
           <a className="btn btn-ghost" href="/llms.txt">/llms.txt</a>

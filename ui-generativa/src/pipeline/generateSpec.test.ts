@@ -96,7 +96,7 @@ describe('pipeline de generación', () => {
   })
 
   it('la clave de cache cambia si cambia el texto del nodo', () => {
-    const edited = { ...node, i18n: { ...node.i18n, 'es-AR': { ...node.i18n['es-AR'], text: 'Otro texto' } } }
+    const edited = { ...node, i18n: { ...node.i18n, 'es-AR': { options: {}, ...node.i18n['es-AR'], text: 'Otro texto' } } }
     expect(specKey(edited, 'es-AR', 'low')).not.toBe(specKey(node, 'es-AR', 'low'))
   })
 })

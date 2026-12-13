@@ -1,0 +1,100 @@
+/* Adaptado de Bencho "Time scrubber" (MIT, Lorenzo Cabra). Ver src/vendor/LICENSES.md. */
+.rsc {
+  width: 100%;
+  padding: 18px 16px 14px;
+  border-radius: var(--rsc-r);
+  background: var(--fill-slab, var(--card));
+  color: var(--fill-on, var(--ink));
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;}
+
+.rsc[data-disabled] { opacity: 0.5; }
+
+.rsc-read {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;}
+
+.rsc-num {
+  display: inline-flex;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;}
+
+/* el dígito rueda por una ventana que se desvanece en vez de cortar */
+.rsc-col {
+  display: inline-block;
+  height: 1.5em;
+  margin: -0.25em 0;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);}
+
+.rsc-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 220ms cubic-bezier(0.24, 1.34, 0.38, 1);}
+
+.rsc-strip > span { height: 1.5em; line-height: 1.5em; }
+
+.rsc-strip[data-flip="a"] { animation: rsc-blur-a 260ms ease-out; }
+.rsc-strip[data-flip="b"] { animation: rsc-blur-b 260ms ease-out; }
+
+.rsc-unit {
+  font-size: 22px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--fill-on, #17181a) 60%, var(--fill-slab, #ffffff));}
+
+.rsc-ruler {
+  position: relative;
+  height: 76px;
+  margin-top: 14px;
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+  /* la regla se desvanece en los extremos, como una rueda que gira */
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);}
+
+.rsc-ruler:active { cursor: grabbing; }
+.rsc-ruler:focus-visible { box-shadow: inset 0 0 0 3px var(--signal, #2231dd); border-radius: 12px; }
+
+.rsc-track { position: absolute; left: 50%; top: 0; bottom: 0; }
+
+.rsc-tick {
+  position: absolute;
+  left: -1px;
+  top: 10px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--fill-on, var(--ink));
+  transform-origin: 50% 0;}
+
+.rsc-tick[data-kind="mid"] { height: 20px; }
+.rsc-tick[data-kind="major"] { height: 30px; width: 3px; left: -1.5px; }
+
+.rsc-label {
+  position: absolute;
+  left: 0;
+  top: 46px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--fill-on, #17181a) 60%, var(--fill-slab, #ffffff));}
+
+/* la marca fija bajo la que corre la regla */
+.rsc-mark {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 4px;
+  height: 40px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--action, #0b5d6b);}
+
+@keyframes rsc-blur-a { from { filter: blur(2px); } to { filter: blur(0); } }
+@keyframes rsc-blur-b { from { filter: blur(2px); } to { filter: blur(0); } }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { FEATURES } from '../config/features'
 import type { UISpec } from '../catalog/spec'
-import { LOCALES, type LiteracyProfile } from '../contract/node'
+import { type LiteracyProfile, nodeLocales } from '../contract/node'
 import { buildTemplateSpec } from '../pipeline/template'
 import { makeNode } from '../test/fixtures'
 import { TREE } from '../tree/tree'
@@ -20,7 +20,7 @@ const answer = (s: UISpec) => s.components.find((c) => c.id === 'answer') as Ext
 
 describe('validador: la plantilla siempre es válida', () => {
   for (const node of TREE.nodes)
-    for (const locale of LOCALES)
+    for (const locale of nodeLocales(node))
       for (const profile of PROFILES)
         for (const age of [24, 72])
           it(`${node.node_id} ${locale} ${profile} ${age}m`, () => {

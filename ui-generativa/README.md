@@ -10,7 +10,7 @@ Capa de UI para un chat de triage pediátrico pensado para personas con baja alf
 
 > **Qué NO hace:** no decide urgencia, no interpreta síntomas y no genera contenido clínico. El significado clínico vive en el nodo; la IA solo cambia la presentación. Además, no genera HTML/CSS/JS ni imágenes: el LLM emite una **spec JSON** que valida un validador estricto.
 >
-> El árbol de `src/tree/tree.json` es **contenido de DEMO**, no una guía clínica. Los pictogramas son **placeholders**.
+> El árbol de `src/tree/tree.json` es **contenido de DEMO**, no una guía clínica. Los pictogramas son de **Health Icons** (CC0), pendientes del test de comprensión.
 
 ## Cómo correrlo
 
@@ -110,7 +110,7 @@ server/
   llm/                        AiSdkClient + factory de proveedores
   specStore.ts                Cache en disco por cliente + logs/pipeline.jsonl
 scripts/                      precompile, eval, comprehension
-public/pictograms/            SVG placeholder
+public/pictograms/healthicons/ SVG de Health Icons (CC0), ver scripts/sync-pictograms.ts
 public/specs/<cliente>/       Specs precompiladas
 ```
 
@@ -207,17 +207,15 @@ Las specs se validan **dos veces**: en el server, dentro del pipeline, y de nuev
 
 ## Pictogramas
 
-**De terceros, en uso:** los íconos de FLACC (ítems y las opciones de cara, llanto y consuelo) son de [Health Icons](https://healthicons.org): `healthicons@3.1.0`, licencia **CC0-1.0**, sin atribución obligatoria. Están copiados sin cambios en `public/pictograms/healthicons/` y registrados en el manifiesto con `status: third_party`.
+Todos los pictogramas son **definitivos** y salen de un solo banco, con un estilo coherente: [Health Icons](https://healthicons.org), paquete `healthicons@3.1.0`, variante *filled*, licencia **CC0-1.0** (dominio público: uso comercial y gubernamental sin atribución obligatoria; igual lo citamos en el pie de la app y en `src/vendor/LICENSES.md`). Los diseñaron personas, no modelos de imagen. Se usan sin cambios desde `public/pictograms/healthicons/`.
 
-- **Hueco a ilustrar:** las opciones de **piernas** y **actividad** quedan solo con texto. Ningún banco compatible tiene "piernas inquietas" ni "arqueado, rígido o con sacudidas".
-- **Evaluado y descartado:** Mulberry (CC BY-SA). Tiene posturas útiles, pero su estilo no combina con Health Icons y su "kick" muestra a alguien pateando a otra persona.
+- **Sí y No** van en el mismo negro: la UI no sugiere que una respuesta sea "buena" o "mala".
+- **Fallback:** una opción sin concepto propio muestra un punto neutro (`pg.option`), no el signo de pregunta, que significa "no sé".
+- **Huecos a ilustrar** (ningún ícono los representa bien): convulsión, reloj, y las opciones de **piernas** y **actividad** de FLACC, que quedan solo con texto.
+- **A revisar en el test de comprensión:** "mocos" (es solo una nariz) y, en general, todos (criterio ≥ 66,7%) antes de un piloto.
+- **Evaluados y descartados:** Mulberry (CC BY-SA): tiene posturas útiles, pero su estilo no combina con Health Icons y su "kick" muestra a alguien pateando a otra persona. OpenMoji (CC BY-SA): cubre casi todo, pero es otro estilo (emoji a color) y pide "compartir igual". **No usar ARASAAC** (CC BY-NC-SA, no comercial).
 
-
-Los de `public/pictograms/` son **PLACEHOLDERS** propios (emoji sobre fondo de color), generados con `scripts/make-placeholder-pictograms.ts`. Su manifiesto está en `src/pictograms/manifest.json`. Hay que reemplazarlos antes de cualquier piloto por pictogramas:
-
-- con licencia compatible con uso comercial y gubernamental. **No usar ARASAAC**, porque su licencia es CC BY-NC-SA (no comercial);
-- que no estén generados con modelos de imagen;
-- validados con el test de comprensión (≥ 66,7%).
+`scripts/sync-pictograms.ts` baja cada SVG de la versión fijada, rechaza cualquiera con scripts o referencias externas y escribe `src/pictograms/manifest.json` (concepto en es-AR, en y ar, origen, licencia y códigos por defecto). Para cambiar un pictograma se edita la lista del script y se vuelve a correr: `npx tsx scripts/sync-pictograms.ts`.
 
 ## Resultados de referencia
 

@@ -66,7 +66,9 @@ export const PictogramChoiceSchema = z
   .object({
     type: z.literal('PictogramChoice'),
     id: z.string(),
-    layout: z.enum(['list', 'grid']).describe('"list" = una columna (mejor para "low"); "grid" = dos columnas.'),
+    layout: z
+      .enum(['list', 'grid', 'scroll'])
+      .describe('"list" = una columna (mejor para "low"); "grid" = dos columnas; "scroll" = lista con scroll (más de 8 opciones). Usá uno de layouts_permitidos.'),
     options: z.array(ChoiceOption).describe('Una entrada por código del nodo, más "unsure" si allow_unsure=true. Podés elegir el orden.'),
     min_target_px: MinTarget,
   })
@@ -195,6 +197,44 @@ export const BodyMapSchema = z
   .strict()
   .describe('Silueta del cuerpo para tocar DÓNDE, más la lista de las mismas opciones. Para body_location.')
 
+export const RulerScrubberSchema = z
+  .object({
+    type: z.literal('RulerScrubber'),
+    id: z.string(),
+    min: z.number(),
+    max: z.number(),
+    step: z.number(),
+    unit_label: z.string().optional().describe('Unidad visible (cm): copiá EXACTO el texto aprobado de la unidad del nodo.'),
+    unsure_option: UnsureOption.optional(),
+    min_target_px: MinTarget,
+  })
+  .strict()
+  .describe('Regla que se arrastra para medir (altura en cm). Solo si el nodo tiene answer_config.unit="cm". min/max/step: copiá los del nodo.')
+
+export const AgeInputSchema = z
+  .object({
+    type: z.literal('AgeInput'),
+    id: z.string(),
+    mode: z
+      .enum(['years_months', 'days', 'years_months_or_days'])
+      .describe('Copiá answer_config.age_mode del nodo.'),
+    unsure_option: UnsureOption.optional(),
+    min_target_px: MinTarget,
+  })
+  .strict()
+  .describe('Edad en años y meses, o en días para menores de 1 mes. Solo si el nodo tiene answer_config.age_mode.')
+
+export const FreeTextSchema = z
+  .object({
+    type: z.literal('FreeText'),
+    id: z.string(),
+    voice: z.boolean().describe('true = ofrecer dictado por voz además del teclado (si el navegador lo permite).'),
+    unsure_option: UnsureOption.optional(),
+    min_target_px: MinTarget,
+  })
+  .strict()
+  .describe('Texto libre con teclado o voz. La respuesta se guarda cruda: la UI NO la interpreta.')
+
 export const CountTimerSchema = z
   .object({
     type: z.literal('CountTimer'),
@@ -256,6 +296,9 @@ export const COMPONENT_SCHEMAS = {
   YesNoUnsure: YesNoUnsureSchema,
   FacesScale: FacesScaleSchema,
   NumberStepper: NumberStepperSchema,
+  AgeInput: AgeInputSchema,
+  RulerScrubber: RulerScrubberSchema,
+  FreeText: FreeTextSchema,
   CountTimer: CountTimerSchema,
   TemperatureInput: TemperatureInputSchema,
   MultiChoice: MultiChoiceSchema,
@@ -281,6 +324,9 @@ export const ANSWER_COMPONENTS = [
   'MultiChoice',
   'BodyMap',
   'ObservationScale',
+  'AgeInput',
+  'RulerScrubber',
+  'FreeText',
 ] as const
 export type AnswerComponentType = (typeof ANSWER_COMPONENTS)[number]
 
@@ -291,6 +337,9 @@ export const ComponentSpecSchema = z.discriminatedUnion('type', [
   YesNoUnsureSchema,
   FacesScaleSchema,
   NumberStepperSchema,
+  AgeInputSchema,
+  RulerScrubberSchema,
+  FreeTextSchema,
   CountTimerSchema,
   TemperatureInputSchema,
   MultiChoiceSchema,
@@ -301,6 +350,7 @@ export const ComponentSpecSchema = z.discriminatedUnion('type', [
   ProgressDotsSchema,
   DangerAlertSchema,
 ])
+export type PictogramLayout = ComponentOf<'PictogramChoice'>['layout']
 export type ComponentSpec = z.infer<typeof ComponentSpecSchema>
 export type ComponentOf<T extends ComponentType> = Extract<ComponentSpec, { type: T }>
 export type ChoiceOptionSpec = z.infer<typeof ChoiceOption>

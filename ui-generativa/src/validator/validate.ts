@@ -6,7 +6,7 @@
  *   CONTEXT node_id / locale / literacy_profile no coinciden con lo pedido.
  *   FAMILY  Componentes fuera de la familia que eligió selectComponentFamily, faltantes,
  *           más de un componente de respuesta, o ids repetidos.
- *   PARAMS  min/max/step o duración distintos de los del nodo.
+ *   PARAMS  min/max/step, duración, decimales, modo de edad o layout distintos de los del nodo/familia.
  *   R1  El conjunto de códigos no es EXACTAMENTE el del nodo (sin sobrantes, faltantes ni duplicados).
  *   R2  allow_unsure=true y falta "no sé".
  *   R3  pictogram_id fuera del banco aprobado.
@@ -24,7 +24,7 @@ import { defaultRegionFor, isApprovedRegion } from '../pictograms/bodyRegions'
 import { isApprovedPictogram } from '../pictograms/bank'
 import { unitLabel } from '../uiStrings/uiStrings'
 import { selectComponentFamily } from '../rules/selectComponentFamily'
-import { UI_STRINGS } from '../uiStrings/uiStrings'
+import { UI_STRINGS, unsureLabelFor } from '../uiStrings/uiStrings'
 
 export const MIN_TARGET_PX = 48
 export const MAX_REPHRASE_CHARS = 240
@@ -57,6 +57,10 @@ export function validateSpec(candidate: unknown, ctx: ValidationContext): Valida
   }
 
   const spec = parsed.data
+  if (!ctx.node.i18n[ctx.locale]) {
+    errors.push({ rule: 'CONTEXT', path: 'locale', message: `El nodo no tiene textos para "${ctx.locale}"` })
+    return { ok: false, errors }
+  }
   const { node, locale, profile } = ctx
   const family = selectComponentFamily(node, profile)
 
@@ -109,10 +113,16 @@ export function validateSpec(candidate: unknown, ctx: ValidationContext): Valida
 
 /** Chequeos de UN componente (R1-R5, R7, PARAMS). Los usa la spec completa y la validación en vivo. */
 function componentChecks(c: ComponentSpec, p: string, ctx: ValidationContext, errors: ValidationError[]) {
-  const { node, locale } = ctx
+  const { node, locale, profile } = ctx
   const i18n = node.i18n[locale]
+  if (!i18n) {
+    errors.push({ rule: 'CONTEXT', path: p, message: `El nodo no tiene textos para "${locale}"` })
+    return
+  }
   const ui = UI_STRINGS[locale]
   const nodeCodes = node.options.map((o) => o.code)
+  // "No sé": la etiqueta propia del nodo si la trae; si no, la de UI.
+  const optCtx = { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: unsureLabelFor(i18n.unsure_label, locale) }
   const questionText = i18n.text
   {
     switch (c.type) {
@@ -145,7 +155,31 @@ function componentChecks(c: ComponentSpec, p: string, ctx: ValidationContext, er
       case 'PictogramChoice':
       case 'FacesScale':
         checkTarget(c.min_target_px, p, errors)
-        checkOptions(c.options, `${p}.options`, { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: ui.unsure }, errors)
+        checkOptions(c.options, `${p}.options`, optCtx, errors)
+        if (c.type === 'PictogramChoice') {
+          const layouts = selectComponentFamily(node, profile).layouts
+          if (!layouts.includes(c.layout))
+            errors.push({ rule: 'PARAMS', path: `${p}.layout`, message: `Con ${nodeCodes.length} opciones el layout tiene que ser: ${layouts.join(' o ')}` })
+        }
+        break
+      case 'RulerScrubber': {
+        checkTarget(c.min_target_px, p, errors)
+        const cfg = { ...NUMBER_DEFAULTS, ...node.answer_config }
+        if (c.min !== cfg.min || c.max !== cfg.max || c.step !== cfg.step)
+          errors.push({ rule: 'PARAMS', path: p, message: `min/max/step tienen que ser ${cfg.min}/${cfg.max}/${cfg.step}` })
+        checkMeasure(c, p, ctx, errors)
+        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, optCtx, errors)
+        break
+      }
+      case 'AgeInput':
+        checkTarget(c.min_target_px, p, errors)
+        if (c.mode !== node.answer_config?.age_mode)
+          errors.push({ rule: 'PARAMS', path: `${p}.mode`, message: `Tiene que ser ${node.answer_config?.age_mode}` })
+        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, optCtx, errors)
+        break
+      case 'FreeText':
+        checkTarget(c.min_target_px, p, errors)
+        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, optCtx, errors)
         break
       case 'NumberStepper': {
         checkTarget(c.min_target_px, p, errors)
@@ -153,7 +187,7 @@ function componentChecks(c: ComponentSpec, p: string, ctx: ValidationContext, er
         if (c.min !== cfg.min || c.max !== cfg.max || c.step !== cfg.step)
           errors.push({ rule: 'PARAMS', path: p, message: `min/max/step tienen que ser ${cfg.min}/${cfg.max}/${cfg.step}` })
         checkMeasure(c, p, ctx, errors)
-        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: ui.unsure }, errors)
+        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, optCtx, errors)
         break
       }
       case 'TemperatureInput': {
@@ -162,12 +196,12 @@ function componentChecks(c: ComponentSpec, p: string, ctx: ValidationContext, er
         if (c.min !== cfg.min || c.max !== cfg.max || c.step !== cfg.step)
           errors.push({ rule: 'PARAMS', path: p, message: `min/max/step tienen que ser ${cfg.min}/${cfg.max}/${cfg.step}` })
         checkMeasure(c, p, ctx, errors)
-        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: ui.unsure }, errors)
+        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, optCtx, errors)
         break
       }
       case 'MultiChoice': {
         checkTarget(c.min_target_px, p, errors)
-        checkOptions(c.options, `${p}.options`, { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: ui.unsure }, errors)
+        checkOptions(c.options, `${p}.options`, optCtx, errors)
         const expected = [...(node.answer_config?.exclusive_codes ?? [])].sort().join(',')
         if ([...c.exclusive_codes].sort().join(',') !== expected)
           errors.push({ rule: 'PARAMS', path: `${p}.exclusive_codes`, message: `Tienen que ser exactamente: [${expected}]` })
@@ -180,7 +214,7 @@ function componentChecks(c: ComponentSpec, p: string, ctx: ValidationContext, er
         // Códigos y etiquetas: mismas reglas que una elección (R1, R2, R5). Pictograma = región.
         const asChoices = [...c.options.map((o) => ({ ...o, pictogram_id: '__region__' })), ...(c.unsure_option ? [c.unsure_option] : [])]
         const before = errors.length
-        checkOptions(asChoices, `${p}.options`, { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: ui.unsure }, errors)
+        checkOptions(asChoices, `${p}.options`, optCtx, errors)
         // El chequeo de pictogramas no aplica a regiones: se reemplaza por el de regiones.
         for (let k = errors.length - 1; k >= before; k--) if (errors[k]!.rule === 'R3' && errors[k]!.message.includes('__region__')) errors.splice(k, 1)
         c.options.forEach((o, j) => {
@@ -229,7 +263,7 @@ function componentChecks(c: ComponentSpec, p: string, ctx: ValidationContext, er
         checkTarget(c.min_target_px, p, errors)
         if (c.duration_s !== node.answer_config?.duration_s)
           errors.push({ rule: 'PARAMS', path: `${p}.duration_s`, message: `Tiene que ser ${node.answer_config?.duration_s}` })
-        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, { node, nodeCodes, i18nOptions: i18n.options, unsureLabel: ui.unsure }, errors)
+        checkOptions(c.unsure_option ? [c.unsure_option] : [], `${p}.unsure_option`, optCtx, errors)
         break
       case 'ProgressDots':
         break

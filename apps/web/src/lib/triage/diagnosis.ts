@@ -11,7 +11,7 @@ import {
   type DoseResult,
   type DrugId,
 } from "@upa/triage-core";
-import { DEFAULT_TRIAGE_MODEL } from "./extractor";
+import { DEFAULT_TRIAGE_MODEL, hasGatewayAuth } from "./extractor";
 
 /**
  * Propuesta de diagnóstico para el pediatra. Solo se genera sobre una cadena de auditoría verificada con
@@ -266,7 +266,7 @@ export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MOD
 }
 
 export function diagnosisModelFromEnv(env: Record<string, string | undefined> = process.env): DiagnosisModel | null {
-  return env.AI_GATEWAY_API_KEY ? gatewayDiagnosisModel(env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL) : null;
+  return hasGatewayAuth(env) ? gatewayDiagnosisModel(env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL) : null;
 }
 
 /** Ids fuera de los candidatos del paciente (o repetidos) se descartan y se cuentan como citas rechazadas. */

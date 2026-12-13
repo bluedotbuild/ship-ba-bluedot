@@ -8,7 +8,7 @@ import type { TurnInputRequest } from "./schemas";
  * - widget / confirm / tap_counter: canal autoritativo y determinístico, nunca pasa por el LLM.
  * - text: parser clínico determinístico (español rioplatense pediátrico) SIEMPRE; el LLM (AI Gateway) solo suma
  *   hechos por el canal del modelo, que reduceTurn marca como no autoritativo y nunca puede apagar una alerta.
- * Si no hay AI_GATEWAY_API_KEY, o el LLM falla / tarda, el resultado es el del parser: nunca se rompe el turno.
+ * Si no hay credencial de AI Gateway, o el LLM falla / tarda, el resultado es el del parser: nunca se rompe el turno.
  */
 
 export type ExtractorMode = "widget" | "deterministic" | "hybrid" | "deterministic_fallback";
@@ -336,7 +336,15 @@ const MODEL_SYSTEM = [
   "quote debe ser un fragmento literal del mensaje. No diagnostiques ni des indicaciones.",
 ].join(" ");
 
-export const DEFAULT_TRIAGE_MODEL = "anthropic/claude-opus-5-5";
+export const DEFAULT_TRIAGE_MODEL = "anthropic/claude-opus-5.5";
+
+/**
+ * Hay credencial de AI Gateway: AI_GATEWAY_API_KEY, o el token OIDC de Vercel. En un deployment el token llega por
+ * request (header x-vercel-oidc-token), no en process.env, así que alcanza con VERCEL=1; en local, `vercel env pull`.
+ */
+export function hasGatewayAuth(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.AI_GATEWAY_API_KEY?.trim() || env.VERCEL_OIDC_TOKEN?.trim() || env.VERCEL === "1");
+}
 
 /** Extractor por AI SDK + AI Gateway (modelo por TRIAGE_EXTRACTOR_MODEL). */
 export function gatewayModelExtractor(modelId = process.env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL): ModelExtractor {
@@ -353,9 +361,9 @@ export function gatewayModelExtractor(modelId = process.env.TRIAGE_EXTRACTOR_MOD
   };
 }
 
-/** Modelo activo solo si hay AI_GATEWAY_API_KEY; si no, null (100 % determinístico). */
+/** Modelo activo solo si hay credencial de AI Gateway; si no, null (100 % determinístico). */
 export function modelExtractorFromEnv(env: Record<string, string | undefined> = process.env): ModelExtractor | null {
-  return env.AI_GATEWAY_API_KEY ? gatewayModelExtractor(env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL) : null;
+  return hasGatewayAuth(env) ? gatewayModelExtractor(env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL) : null;
 }
 
 const DEFAULT_MODEL_TIMEOUT_MS = 6000;

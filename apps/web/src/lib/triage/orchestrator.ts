@@ -479,7 +479,7 @@ export type SignResponse = Awaited<ReturnType<TriageService["sign"]>>;
 
 let singleton: TriageService | null = null;
 
-/** Servicio por instancia serverless, configurado por env (AI_GATEWAY_API_KEY, UPA_AUDIT_SECRET, UPA_CLINICIAN_KEY). */
+/** Servicio por instancia serverless, configurado por env (AI Gateway por API key u OIDC, UPA_AUDIT_SECRET, UPA_CLINICIAN_KEY). */
 export function getTriageService(): TriageService {
   singleton ??= createTriageService({
     modelExtractor: modelExtractorFromEnv(),

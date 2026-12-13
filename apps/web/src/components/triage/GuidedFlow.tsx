@@ -714,9 +714,10 @@ export function GuidedFlow() {
               >
                 <p className="text-lg font-bold">
                   <span aria-hidden="true">{stop.kind === "tripped" ? "⚠ " : stop.kind === "ready" ? "✓ " : "☰ "}</span>
-                  {stop.title}
+                  {stop.kind === "ready" && jev?.action === "stop" ? "Jev decide: CORTAR y pasarle todo al LLM" : stop.title}
                 </p>
                 <ul className="list-disc pl-5 text-sm">
+                  {stop.kind === "ready" && jev?.action === "stop" && <li className="font-semibold">{jev.reason}</li>}
                   {stop.bullets.map((b) => (
                     <li key={b}>{b}</li>
                   ))}
@@ -734,7 +735,7 @@ export function GuidedFlow() {
                     <span className={"rounded-full border-2 px-2 py-0.5 text-xs font-semibold " + (proposal.mode === "llm" ? "border-indigo-800 bg-indigo-50 text-indigo-950" : "border-amber-700 bg-amber-50 text-amber-950")}>
                       {proposal.mode === "llm"
                         ? "🤖 LLM real · " + (proposal.proposal.model ?? "").replace("gateway:", "") + " vía Vercel AI Gateway"
-                        : "⚙ El LLM no respondió a tiempo: ranking de Jev sin LLM (modo offline determinístico)"}
+                        : (proposal.modelError ? "⚙ El LLM no respondió a tiempo" : "⚙ LLM no disponible") + ": ranking de Jev sin LLM (modo offline determinístico)"}
                       {dx.kind === "ok" ? " · " + (dx.ms / 1000).toFixed(1).replace(".", ",") + " s" : ""}
                     </span>
                   )}

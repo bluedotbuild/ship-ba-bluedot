@@ -280,3 +280,17 @@ describe("review-v5 de GPT-6.3-Astra (high)", () => {
   });
 });
 
+
+describe("review-v6 de GPT-6.3-Astra (high)", () => {
+  it("P0 un duplicado del modelo no habilita un downgrade posterior del dato autoritativo", () => {
+    const T3 = "2026-12-13T03:20:00-03:00";
+    const t1 = [...authCalm({ temp: 37 }), rule("dry_mouth", true), rule("no_tears", true, { confidence: 0.4 })];
+    const t2 = [...t1, model("dry_mouth", true)];
+    expect(evaluateTriage({ facts: t2 }).status).toBe("confirming");
+    const e3 = evaluateTriage({ facts: [...t2, model("dry_mouth", false, { observedAt: T3 })] });
+    expect(e3.status).not.toBe("ready");
+    expect(e3.canProceedToDiagnosis).toBe(false);
+    expect(e3.conflicts.map((c) => [c.slot, c.kind])).toContainEqual(["dry_mouth", "model_downgrade_blocked"]);
+  });
+});
+

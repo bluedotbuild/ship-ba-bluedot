@@ -259,7 +259,8 @@ export function consolidateObservations(
       if (open && open.kind === "same_turn_conflict" && !strong) continue; // el modelo no cierra un conflicto
       // El modelo no puede BAJAR el peligro de un valor autoritativo vigente (ni de una regla potencial: sacaría
       // preguntas decisivas del grafo). Se sostiene el valor autoritativo y se pide confirmación.
-      const prev = next.eff.get(slot.id);
+      // Se compara contra el último valor AUTORITATIVO anclado (un duplicado del modelo no le quita la procedencia).
+      const prev = anchored.get(slot.id);
       if (
         isModelObservation(row.obs) && prev && !isModelObservation(prev.obs) && prev.obs.value !== row.obs.value &&
         lowersRisk(rules, slot.id, prev.obs.value as Value, row.obs.value as Value)

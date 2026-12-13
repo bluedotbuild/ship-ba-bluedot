@@ -1,0 +1,64 @@
+import { API, CONTRACT_VERSION, FACT_SLOT_IDS } from "@upa/contracts";
+
+/** Estado del sistema: siempre ícono + texto (nunca depender solo de color). */
+const checks = [
+  { label: "Contrato @upa/contracts", detail: `versión ${CONTRACT_VERSION}`, ok: true },
+  { label: "Slots del protocolo", detail: `${FACT_SLOT_IDS.length} slots`, ok: true },
+  { label: "Backend de casos", detail: "pendiente (PR #3)", ok: false },
+  { label: "Motor de triage", detail: "pendiente (PR #2)", ok: false },
+] as const;
+
+function StatusBadge({ ok }: { ok: boolean }) {
+  return ok ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-700 bg-blue-50 px-2.5 py-1 text-sm font-semibold text-blue-900">
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      Listo
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-700 bg-amber-50 px-2.5 py-1 text-sm font-semibold text-amber-900">
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <circle cx="10" cy="10" r="7" />
+        <path d="M10 6v4.5l3 1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      Pendiente
+    </span>
+  );
+}
+
+export default function Home() {
+  return (
+    <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-16">
+      <header className="flex flex-col gap-2">
+        <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">Ship BA 2026 · Blue Dot Build</p>
+        <h1 className="text-4xl font-bold">Upa</h1>
+        <p className="text-lg text-slate-700">La IA pregunta. El protocolo decide. El pediatra firma.</p>
+      </header>
+
+      <section aria-labelledby="estado" className="flex flex-col gap-3">
+        <h2 id="estado" className="text-xl font-semibold">
+          Estado del sistema
+        </h2>
+        <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-300 bg-white">
+          {checks.map((c) => (
+            <li key={c.label} className="flex items-center justify-between gap-4 px-4 py-3">
+              <div>
+                <p className="font-medium">{c.label}</p>
+                <p className="text-sm text-slate-600">{c.detail}</p>
+              </div>
+              <StatusBadge ok={c.ok} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="text-sm text-slate-700">
+        Verificación rápida:{" "}
+        <a className="font-semibold text-blue-800 underline underline-offset-2" href={API.health.path}>
+          {API.health.path}
+        </a>
+      </p>
+    </main>
+  );
+}

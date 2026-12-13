@@ -487,7 +487,6 @@ export async function DemoIndex() {
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">
                   Resultados del benchmark de diagnóstico en casos pediátricos no urgentes
-                  no urgentes
                 </caption>
                 <thead className="bg-paper text-ink">
                   <tr>

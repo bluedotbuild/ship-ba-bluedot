@@ -308,3 +308,29 @@ describe("review-v7 de GPT-6.3-Astra (high)", () => {
   });
 });
 
+
+describe("review-v8 de GPT-6.3-Astra (high)", () => {
+  const T0 = "2026-12-13T02:50:00-03:00";
+  const T3 = "2026-12-13T03:20:00-03:00";
+  it("P0 el guard compara contra el valor vigente aunque haya un ancla autoritativa anterior distinta", () => {
+    const facts = [
+      rule("dry_mouth", false, { observedAt: T0 }),
+      ...authCalm({ temp: 37 }), model("dry_mouth", true, { observedAt: T1 }), rule("no_tears", true, { confidence: 0.4 }),
+    ];
+    expect(evaluateTriage({ facts }).status).toBe("confirming");
+    const e = evaluateTriage({ facts: [...facts, model("dry_mouth", false)] });
+    expect(e.status).not.toBe("ready");
+    expect(e.canProceedToDiagnosis).toBe(false);
+  });
+
+  it("P0 un duplicado del modelo de baja confianza no borra el ancla", () => {
+    const facts = [
+      ...authCalm({ temp: 37 }), model("dry_mouth", true, { observedAt: T1 }), rule("no_tears", true, { confidence: 0.4 }),
+      model("dry_mouth", true, { confidence: 0.3 }),
+    ];
+    const e = evaluateTriage({ facts: [...facts, model("dry_mouth", false, { observedAt: T3 })] });
+    expect(e.status).not.toBe("ready");
+    expect(e.canProceedToDiagnosis).toBe(false);
+  });
+});
+

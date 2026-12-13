@@ -259,13 +259,14 @@ export function consolidateObservations(
       if (open && open.kind === "same_turn_conflict" && !strong) continue; // el modelo no cierra un conflicto
       // El modelo no puede BAJAR el peligro de un valor autoritativo vigente (ni de una regla potencial: sacaría
       // preguntas decisivas del grafo). Se sostiene el valor autoritativo y se pide confirmación.
-      // Se compara contra el valor anclado: el último autoritativo (un duplicado del modelo no le quita la procedencia)
-      // o, si nunca hubo uno, el último del modelo. Ni siquiera el modelo puede bajar su propio dato sin confirmación.
-      const prev = anchored.get(slot.id);
-      if (
-        isModelObservation(row.obs) && prev && prev.obs.value !== row.obs.value &&
-        lowersRisk(rules, slot.id, prev.obs.value as Value, row.obs.value as Value)
-      ) {
+      // Se compara contra TODO valor vivo del slot: el anclado (último autoritativo; un duplicado del modelo no le quita
+      // la procedencia), el vigente y el pendiente de confirmación. Ni el modelo puede bajar su propio dato sin confirmación.
+      const prev = isModelObservation(row.obs)
+        ? [anchored.get(slot.id), next.eff.get(slot.id), next.pending.get(slot.id)].find(
+            (c) => c !== undefined && c.obs.value !== row.obs.value && lowersRisk(rules, slot.id, c.obs.value as Value, row.obs.value as Value),
+          )
+        : undefined;
+      if (prev) {
         next.conflicts.set(slot.id, {
           slot: slot.id,
           kind: "model_downgrade_blocked",
@@ -293,9 +294,9 @@ export function consolidateObservations(
       if (!(rowsBySlot.get(slot.id) ?? []).some((r) => r.time === time)) continue;
       const prev = anchored.get(slot.id);
       const row = next.eff.get(slot.id);
-      if (prev && !isModelObservation(prev.obs) && (!row || isModelObservation(row.obs))) continue;
-      if (row) nextAnchored.set(slot.id, row);
-      else nextAnchored.delete(slot.id);
+      if (!row) continue; // sin valor vigente (baja confianza, conflicto, inválido): el ancla no se pierde
+      if (prev && !isModelObservation(prev.obs) && isModelObservation(row.obs)) continue;
+      nextAnchored.set(slot.id, row);
     }
     anchored = nextAnchored;
 

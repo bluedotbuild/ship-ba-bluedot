@@ -186,9 +186,25 @@ function coreAnswer(q: BankQuestion, facts: ReadonlyMap<FactSlotId, number | boo
   return typeof t === "number" ? (t >= 38 ? "yes" : "no") : null;
 }
 
+/**
+ * Diagnósticos aplicables a este paciente: mismas reglas que el catálogo cerrado del server (candidateDifferentials).
+ * Bronquiolitis e infección urinaria solo < 24 meses; ITU, otitis y fiebre sin foco solo con fiebre (≥ 38 °C) si ya hay temperatura.
+ */
+export function jevEligible(id: JevDiagnosisId, ageMonths: number, temperatureC: number | null): boolean {
+  const febrile = temperatureC === null ? true : temperatureC >= 38;
+  if (id === "dx-bronquiolitis-leve") return ageMonths < 24;
+  if (id === "dx-itu") return febrile && ageMonths < 24;
+  if (id === "dx-otitis-media" || id === "dx-sindrome-febril-sin-foco") return febrile;
+  return true;
+}
+
 export function jevPosterior(ageMonths: number, facts: JevInput["facts"], bankAnswers: readonly JevBankAnswer[]): Row {
   const factMap = new Map(facts.map((f) => [f.slot, f.value]));
-  let p: Row = JEV_PRIORS[ageBand(ageMonths)];
+  const t = factMap.get("temperature_c");
+  const prior = JEV_PRIORS[ageBand(ageMonths)];
+  const masked = {} as Record<JevDiagnosisId, number>;
+  for (const id of DX_IDS) masked[id] = jevEligible(id, ageMonths, typeof t === "number" ? t : null) ? prior[id] : 0;
+  let p: Row = normalize(masked);
   for (const q of JEV_QUESTION_BANK) {
     const a = coreAnswer(q, factMap) ?? lastAnswer(bankAnswers, q.id);
     if (a === "yes" || a === "no") p = update(p, q, a === "yes");
@@ -319,23 +335,55 @@ export function jevDecide(input: JevInput): JevDecision {
   return { ...body, jevHash: sha256Hex(canonicalJson(body)) };
 }
 
-/** Banco → texto: patrones determinísticos en español rioplatense para el relato libre. */
-const NARRATIVE_PATTERNS: readonly { readonly id: string; readonly yes: RegExp; readonly no?: RegExp }[] = [
-  { id: "q-oido", yes: /(tironea|tira|toca|agarra|frota)\w*\s+(de\s+)?(la\s+|las\s+)?oreja|dolor\s+de\s+o[ií]do|le\s+duele\s+(el\s+)?o[ií]do|otalgia/i, no: /no\s+se\s+(toca|tironea)\s+(la\s+)?oreja/i },
-  { id: "q-silbido", yes: /silb\w*|chill\w*\s+(en\s+)?(el\s+)?pecho|sibilan\w*|le\s+suena\s+el\s+pecho/i, no: /no\s+(le\s+)?silba|sin\s+silbid/i },
-  { id: "q-mocos", yes: /moco|nariz\s+tapada|congesti[oó]n|resfr[ií]/i, no: /sin\s+mocos|no\s+tiene\s+mocos/i },
-  { id: "q-tos", yes: /\btos(e|iendo|ió)?\b|tose/i, no: /sin\s+tos|no\s+(tiene\s+)?tos/i },
-  { id: "q-dias-fiebre", yes: /(hace|desde\s+hace)\s+(3|4|5|6|7|tres|cuatro|cinco|seis|siete)\s+d[ií]as/i, no: /desde\s+(ayer|hoy|anoche)|hace\s+(1|2|un|uno|dos)\s+d[ií]as?/i },
-  { id: "q-pis", yes: /pis\s+(con\s+)?olor|olor\s+(fuerte\s+)?(del?\s+)?(pis|pa[ñn]al)|llora\s+al\s+hacer\s+pis|arde\s+al\s+orinar|duele\s+al\s+(orinar|hacer\s+pis)/i },
-  { id: "q-contactos", yes: /(hermano|hermanit|jard[ií]n|guarder[ií]a|primo|compa)\w*\s+.*(resfr|tos|engripad|bronquiolitis)|todos\s+en\s+casa\s+(est[aá]n\s+)?(resfr|engripad)/i },
+/** Banco → texto: patrones determinísticos en español rioplatense para el relato libre (por cláusula, con negación). */
+const SYMPTOM_PATTERNS: readonly { readonly id: string; readonly re: RegExp }[] = [
+  { id: "q-oido", re: /(tironea|tira|toca|agarra|frota)\w*\s+(de\s+)?(la\s+|las\s+)?oreja|dolor\s+de\s+o[ií]do|duele\s+(el\s+)?o[ií]do|otalgia/i },
+  { id: "q-silbido", re: /silb\w*|chill\w*\s+(en\s+)?(el\s+)?pecho|sibilan\w*|suena\s+el\s+pecho/i },
+  { id: "q-mocos", re: /moco|nariz\s+tapada|congesti[oó]n|resfr[ií]/i },
+  { id: "q-tos", re: /\btos(e|iendo|i[oó])?\b/i },
+  { id: "q-pis", re: /pis\s+(con\s+)?olor|olor\s+(muy\s+)?(fuerte\s+)?(del?\s+)?(pis|pa[ñn]al)|(arde|duele|llora|queja)\w*\s+(\w+\s+){0,2}(al\s+)?(orinar|hacer\s+pis)/i },
 ];
+/** Cláusulas sobre otras personas (contactos): no se usan como síntomas del paciente. */
+const OTHER_PERSON = /\b(herman\w*|mam[aá]|pap[aá]|abuel\w*|prim\w*|compa\w*|jard[ií]n|guarder[ií]a|todos\s+en\s+casa|alguien)\b/i;
+const CONTACT_ILL = /(resfr|tos|engripad|bronquiolitis|mocos)/i;
+const PATIENT = /\b(mi\s+hij\w*|el\s+beb[eé]|la\s+beba|el\s+nene|la\s+nena|[eé]l\s+tiene|ella\s+tiene)\b/i;
+const NEGATION = /\b(no|sin|nunca|tampoco|ni)\b/i;
 
 export function extractBankAnswersFromText(text: string): JevBankAnswer[] {
-  const out: JevBankAnswer[] = [];
-  for (const p of NARRATIVE_PATTERNS) {
-    if (p.no && p.no.test(text)) out.push({ questionId: p.id, answer: "no", source: "relato" });
-    else if (p.yes.test(text)) out.push({ questionId: p.id, answer: "yes", source: "relato" });
+  // Oraciones → cláusulas; dentro de una oración, el sujeto «otra persona» se hereda («el hermano está resfriado y tiene tos»).
+  const clauses: { text: string; other: boolean }[] = [];
+  for (const sentence of text.split(/[.;!?\n]+/)) {
+    let other = false;
+    for (const raw of sentence.split(/,|\s+y\s+|\s+pero\s+/i)) {
+      const c = raw.trim();
+      if (!c) continue;
+      if (OTHER_PERSON.test(c)) other = true;
+      else if (PATIENT.test(c)) other = false;
+      clauses.push({ text: c, other });
+    }
   }
+  const found = new Map<string, JevAnswer | "ambiguous">();
+  const put = (id: string, a: JevAnswer) => {
+    const prev = found.get(id);
+    found.set(id, prev === undefined || prev === a ? a : "ambiguous");
+  };
+  for (const { text: c, other } of clauses) {
+    if (other) {
+      if (CONTACT_ILL.test(c)) put("q-contactos", NEGATION.test(c) ? "no" : "yes");
+      continue;
+    }
+    for (const p of SYMPTOM_PATTERNS) {
+      const m = p.re.exec(c);
+      if (!m) continue;
+      put(p.id, NEGATION.test(c.slice(0, m.index)) ? "no" : "yes");
+    }
+    if (/fiebre|temperatura|\b3[89]([.,]\d)?\b|\b40\b/i.test(c)) {
+      if (/(hace|desde\s+hace)\s+(3|4|5|6|7|tres|cuatro|cinco|seis|siete)\s+d[ií]as/i.test(c)) put("q-dias-fiebre", "yes");
+      else if (/desde\s+(ayer|hoy|anoche|esta\s+ma[ñn]ana)|hace\s+(1|2|un|uno|dos)\s+d[ií]as?/i.test(c)) put("q-dias-fiebre", "no");
+    }
+  }
+  const out: JevBankAnswer[] = [];
+  for (const [id, a] of found) if (a !== "ambiguous") out.push({ questionId: id, answer: a, source: "relato" });
   return out;
 }
 

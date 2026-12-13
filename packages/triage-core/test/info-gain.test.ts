@@ -105,6 +105,26 @@ describe("Jev · política de decisión", () => {
     }
   });
 
+  it("respeta la negación y no mezcla síntomas de los contactos", () => {
+    const get = (t: string, id: string) => extractBankAnswersFromText(t).find((a) => a.questionId === id)?.answer;
+    expect(get("no le duele el oído", "q-oido")).toBe("no");
+    expect(get("no tiene silbidos", "q-silbido")).toBe("no");
+    expect(get("no le arde al orinar", "q-pis")).toBe("no");
+    expect(get("el hermano está resfriado y tiene tos", "q-tos")).toBeUndefined();
+    expect(get("el hermano está resfriado", "q-contactos")).toBe("yes");
+    expect(get("tiene tos hace 3 días", "q-dias-fiebre")).toBeUndefined();
+    expect(get("tiene fiebre hace 4 días y tos desde ayer", "q-dias-fiebre")).toBe("yes");
+  });
+
+  it("la posterior solo reparte probabilidad entre diagnósticos aplicables al paciente", () => {
+    const d = jevDecide(ready(30, 37, [{ questionId: "q-oido", answer: "yes", source: "relato" }]));
+    const by = (id: string) => d.posterior.find((p) => p.id === id)!;
+    expect(by("dx-otitis-media").probability).toBe(0);
+    expect(by("dx-bronquiolitis-leve").probability).toBe(0);
+    expect(by("dx-itu").probability).toBe(0);
+    expect(d.posterior.reduce((s, p) => s + p.probability, 0)).toBeCloseTo(1, 5);
+  });
+
   it("el extractor del relato detecta oído y silbido en rioplatense", () => {
     expect(extractBankAnswersFromText("se tironea la oreja todo el día").map((a) => a.questionId)).toContain("q-oido");
     expect(extractBankAnswersFromText("le escucho un silbido en el pecho").map((a) => a.questionId)).toContain("q-silbido");

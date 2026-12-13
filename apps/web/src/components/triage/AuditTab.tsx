@@ -152,6 +152,11 @@ function OnlineProposalPanel({
             </span>
           </label>
         ))}
+        {(data.proposal.ruleOut ?? []).length > 0 && (
+          <p className="rounded-lg border-2 border-amber-700 bg-amber-50 p-2 text-xs font-semibold text-amber-950">
+            ! A descartar (no hay que perderlo, fuera del top 3): {(data.proposal.ruleOut ?? []).map((r) => r.label).join(" · ")}
+          </p>
+        )}
       </fieldset>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-semibold text-slate-900">Plan (catálogo cerrado)</legend>

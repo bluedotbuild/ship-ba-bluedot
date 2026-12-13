@@ -11,6 +11,7 @@ import {
   type DoseResult,
   type DrugId,
   jevDecide,
+  jevQuestion,
   type JevBankAnswer,
   type JevDecision,
 } from "@upa/triage-core";
@@ -469,7 +470,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
           facts: ctx.decision.normalizedFacts,
           candidates: [...candidates.values()].map((d) => ({ id: d.id as DifferentialId, label: d.label })),
           posterior: jev.posterior.filter((p) => candidates.has(p.id as DifferentialId)).map((p) => ({ id: p.id, probability: p.probability })),
-          bankAnswers: bankAnswers.map((a) => ({ question: a.questionId, answer: a.answer })),
+          bankAnswers: bankAnswers.map((a) => ({ question: jevQuestion(a.questionId)?.text ?? a.questionId, answer: a.answer === "yes" ? "sí" : a.answer === "no" ? "no" : "no sabe" })),
           signal: controller.signal,
         }),
         new Promise<never>((_, reject) => {

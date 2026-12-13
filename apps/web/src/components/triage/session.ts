@@ -117,13 +117,16 @@ export async function consultOnline(session: Session, input: TurnInput, local: {
       signal: controller.signal,
     });
     if (!res.ok) return { mode: "fallback", reason: "API " + res.status };
-    const json: unknown = await res.json().catch(() => null);
+    // Leer el cuerpo dentro del mismo try: un timeout o JSON inválido es fallback, nunca "Online".
+    const json: unknown = await res.json();
+    if (!json || typeof json !== "object") return { mode: "fallback", reason: "respuesta inválida" };
     const serverDecisionHash = pickHash(json, "decisionHash");
     const serverTraceHash = pickHash(json, "traceHash");
-    const parity = serverDecisionHash === null && serverTraceHash === null ? null : (serverDecisionHash ?? local.decisionHash) === local.decisionHash && (serverTraceHash ?? local.traceHash) === local.traceHash;
+    // Paridad solo si el server devolvió LOS DOS hashes; uno solo no certifica nada.
+    const parity = serverDecisionHash === null || serverTraceHash === null ? null : serverDecisionHash === local.decisionHash && serverTraceHash === local.traceHash;
     return { mode: "online", serverDecisionHash, serverTraceHash, parity };
   } catch (e) {
-    return { mode: "fallback", reason: e instanceof DOMException && e.name === "AbortError" ? "timeout 1,5 s" : "sin red" };
+    return { mode: "fallback", reason: e instanceof DOMException && e.name === "AbortError" ? "timeout 1,5 s" : e instanceof SyntaxError ? "respuesta inválida" : "sin red" };
   } finally {
     clearTimeout(timer);
   }

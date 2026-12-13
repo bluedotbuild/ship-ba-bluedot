@@ -10,15 +10,23 @@ import { STATUS_META } from "./graph-model";
 const WIDTH: Readonly<Record<GNode["kind"], number>> = { root: 150, slot: 214, rule: 226, verdict: 196 };
 const HEIGHT = 40;
 
-type UpaNode = Node<{ g: GNode; selected: boolean }, "upa">;
+type UpaNode = Node<{ g: GNode; selected: boolean; onSelect: (id: string) => void }, "upa">;
 
 const UpaNodeView = memo(function UpaNodeView({ data }: NodeProps<UpaNode>) {
-  const { g, selected } = data;
+  const { g, selected, onSelect } = data;
   const m = STATUS_META[g.status];
   return (
     <div
       role="button"
-      aria-label={g.label + ": " + m.label + (g.isNext ? ", próxima pregunta" : "")}
+      tabIndex={0}
+      aria-pressed={selected}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(g.id);
+        }
+      }}
+      aria-label={g.label + ": " + m.short + (g.isNext ? ", próxima pregunta" : "")}
       title={m.label + (g.detail ? " · " + g.detail : "")}
       className="flex items-center gap-2 rounded-lg px-2"
       style={{
@@ -27,7 +35,6 @@ const UpaNodeView = memo(function UpaNodeView({ data }: NodeProps<UpaNode>) {
         background: m.fill,
         color: m.text,
         border: m.strokeWidth + "px " + (m.dash ? "dashed" : "solid") + " " + m.stroke,
-        opacity: m.dim ? 0.6 : 1,
         outline: g.isNext ? "2.5px dashed #4338ca" : selected ? "1.5px solid #0f172a" : undefined,
         outlineOffset: 3,
         transform: g.isNext ? "scale(1.05)" : undefined,
@@ -50,7 +57,7 @@ const UpaNodeView = memo(function UpaNodeView({ data }: NodeProps<UpaNode>) {
 const nodeTypes = { upa: UpaNodeView };
 
 /** Layout con dagre (LR): mismo modelo y mismas columnas lógicas que el SVG. */
-function layoutWithDagre(model: GraphModel, selectedId: string | null): { nodes: UpaNode[]; edges: Edge[] } {
+function layoutWithDagre(model: GraphModel, selectedId: string | null, onSelect: (id: string) => void): { nodes: UpaNode[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph();
   g.setGraph({ rankdir: "LR", nodesep: 8, ranksep: 70, marginx: 8, marginy: 8 });
   g.setDefaultEdgeLabel(() => ({}));
@@ -63,7 +70,7 @@ function layoutWithDagre(model: GraphModel, selectedId: string | null): { nodes:
       id: n.id,
       type: "upa",
       position: { x: (p?.x ?? 0) - WIDTH[n.kind] / 2, y: (p?.y ?? 0) - HEIGHT / 2 },
-      data: { g: n, selected: n.id === selectedId },
+      data: { g: n, selected: n.id === selectedId, onSelect },
       draggable: false,
       connectable: false,
     };
@@ -85,7 +92,7 @@ function layoutWithDagre(model: GraphModel, selectedId: string | null): { nodes:
 
 /** Renderer 2: @xyflow/react + @dagrejs/dagre (solo cliente; se carga con next/dynamic ssr:false). */
 export default function ReactFlowDecisionGraph({ model, selectedId, onSelect }: { model: GraphModel; selectedId: string | null; onSelect: (id: string) => void }) {
-  const { nodes, edges } = useMemo(() => layoutWithDagre(model, selectedId), [model, selectedId]);
+  const { nodes, edges } = useMemo(() => layoutWithDagre(model, selectedId, onSelect), [model, selectedId, onSelect]);
   return (
     <div className="h-[640px] w-full overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Grafo de preguntas y poda (React Flow)">
       <ReactFlow

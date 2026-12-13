@@ -35,7 +35,21 @@ const BOOL_PATTERNS: readonly BoolPattern[] = [
   { slot: "fluid_refusal", neg: [], pos: [/no quiere tomar (?:nada|agua|liquidos?)/, /rechaza (?:los )?liquidos/, /no puede tomar/] },
 ];
 
-const NEGATION_BEFORE = /\b(?:no|nunca|tampoco|ni)\s+(?:\S+\s+){0,2}$/;
+/** Negación inmediatamente antes del signo, dentro de la MISMA cláusula. */
+const NEGATION_BEFORE = /\b(?:no|nunca|tampoco|ni|sin)\s+(?:\S+\s+){0,2}$/;
+/** Límite de cláusula: puntuación o conectores adversativos/copulativos. */
+const CLAUSE_BREAK = /[.;,:!?]|\b(?:pero|aunque|y|e|o|ahora|despues)\b/g;
+
+/** Confianza para datos ambiguos: menor al umbral (0,75) → el motor exige confirmación antes de decidir. */
+const AMBIGUOUS_CONFIDENCE = 0.6;
+
+function clauseStart(t: string, index: number): number {
+  let start = 0;
+  for (const m of t.slice(0, index).matchAll(CLAUSE_BREAK)) start = m.index + m[0].length;
+  return start;
+}
+
+const isNegated = (t: string, index: number) => NEGATION_BEFORE.test(t.slice(clauseStart(t, index), index));
 
 function quoteOf(t: string, index: number, length: number): string {
   return t.slice(Math.max(0, index), Math.min(t.length, index + length)).trim();
@@ -50,18 +64,22 @@ export function extractFactsEs(text: string): ObservationDraft[] {
   const t = normalize(text);
   const out = new Map<FactSlotId, ObservationDraft>();
   const consumed: [number, number][] = [];
-  const put = (d: ObservationDraft) => { if (!out.has(d.slot)) out.set(d.slot, d); };
+  const numeric = new Map<FactSlotId, ObservationDraft[]>();
+  const addNum = (d: ObservationDraft) => numeric.set(d.slot, [...(numeric.get(d.slot) ?? []), d]);
 
-  // Frecuencia respiratoria explícita: "36 respiraciones", "52 rpm", "40 veces por minuto".
-  for (const m of t.matchAll(/(\d{1,3})\s*(?:respiraciones|resp\b|rpm|veces por minuto)/g)) {
-    const v = Number(m[1]);
-    if (v >= 0 && v <= 140) put({ slot: "respiratory_rate", value: v, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" });
+  // Frecuencia respiratoria: "36 respiraciones (por minuto)", "52 rpm", "12 respiraciones en 15 segundos" → 48 rpm.
+  for (const m of t.matchAll(/(\d{1,3})\s*(?:respiraciones|resp\b|rpm|veces)(?:\s*(?:por minuto|x minuto|\/min))?(?:\s*en\s*(\d{1,2})\s*(?:segundos|seg|s)\b)?/g)) {
+    const n = Number(m[1]);
+    const windowS = m[2] ? Number(m[2]) : null;
+    const v = windowS ? Math.round((n * 60) / windowS) : n;
+    if (windowS !== null && windowS <= 0) continue;
+    if (v >= 0 && v <= 140) addNum({ slot: "respiratory_rate", value: v, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" });
     consumed.push([m.index, m.index + m[0].length]);
   }
   // Horas sin orinar: "10 horas sin hacer pis", "no hace pis hace 9 h".
   for (const m of t.matchAll(/(\d{1,3})\s*(?:h|hs|horas?)\s*sin\s*(?:hacer\s*)?(?:pis|orinar)|no (?:hace pis|orina) (?:desde )?hace (\d{1,3})\s*(?:h|hs|horas?)/g)) {
     const v = Number(m[1] ?? m[2]);
-    if (v >= 0 && v <= 168) put({ slot: "hours_without_urine", value: v, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" });
+    if (v >= 0 && v <= 168) addNum({ slot: "hours_without_urine", value: v, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" });
     consumed.push([m.index, m.index + m[0].length]);
   }
   // Números que NO son temperatura (meses, kg, días…).
@@ -75,23 +93,34 @@ export function extractFactsEs(text: string): ObservationDraft[] {
     const hasCue = Boolean(m[2]) || Boolean(m[3]) || /(?:fiebre|temperatura|marco|termometro|tiene|de)\s*(?:de\s*)?$/.test(before);
     if (!hasCue) continue;
     const v = Number(m[1] + (m[2] ? "." + m[2] : ""));
-    put({ slot: "temperature_c", value: v, confidence: 0.9, quote: quoteOf(t, start, m[0].length), source: "parent_text" });
+    addNum({ slot: "temperature_c", value: v, confidence: 0.9, quote: quoteOf(t, start, m[0].length), source: "parent_text" });
+  }
+
+  // Varios valores distintos para el mismo slot ("tenía 37,2, ahora 38,6"): no se adivina la temporalidad.
+  // Se toma el MÁS adverso (máximo) con confianza baja → el motor pide confirmación antes de cerrar.
+  for (const [slot, ds] of numeric) {
+    const values = [...new Set(ds.map((d) => d.value as number))];
+    const worst = ds.reduce((a, b) => ((b.value as number) > (a.value as number) ? b : a));
+    out.set(slot, values.length > 1 ? { ...worst, confidence: AMBIGUOUS_CONFIDENCE, quote: "valores distintos: " + values.join(" / ") } : worst);
   }
 
   for (const p of BOOL_PATTERNS) {
-    if (out.has(p.slot)) continue;
-    const neg = p.neg.map((r) => t.match(r)).find(Boolean);
-    if (neg && neg.index !== undefined) {
-      put({ slot: p.slot, value: false, confidence: 0.9, quote: quoteOf(t, neg.index, neg[0].length), source: "parent_text" });
-      continue;
-    }
+    let positive: ObservationDraft | null = null;
+    let negative: ObservationDraft | null = null;
     for (const r of p.pos) {
-      const m = t.match(r);
-      if (!m || m.index === undefined) continue;
-      const negated = NEGATION_BEFORE.test(t.slice(Math.max(0, m.index - 20), m.index));
-      put({ slot: p.slot, value: !negated, confidence: 0.9, quote: quoteOf(t, Math.max(0, m.index - (negated ? 8 : 0)), m[0].length + (negated ? 8 : 0)), source: "parent_text" });
-      break;
+      for (const m of t.matchAll(new RegExp(r.source, "g"))) {
+        const q = quoteOf(t, m.index, m[0].length);
+        if (isNegated(t, m.index)) negative ??= { slot: p.slot, value: false, confidence: 0.9, quote: "no " + q, source: "parent_text" };
+        else positive ??= { slot: p.slot, value: true, confidence: 0.9, quote: q, source: "parent_text" };
+      }
     }
+    for (const r of p.neg) {
+      const m = t.match(r);
+      if (m && m.index !== undefined) negative ??= { slot: p.slot, value: false, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" };
+    }
+    // Seguridad: la afirmación de un signo de alarma nunca la tapa una negación. Si hay ambas → confirmación.
+    if (positive) out.set(p.slot, negative ? { ...positive, confidence: AMBIGUOUS_CONFIDENCE, quote: "contradictorio: «" + positive.quote + "» / «" + negative.quote + "»" } : positive);
+    else if (negative) out.set(p.slot, negative);
   }
   return [...out.values()];
 }

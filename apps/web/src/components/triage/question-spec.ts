@@ -41,7 +41,7 @@ const slotLabel = (id: FactSlotId) => PEDIATRIC_PROTOCOL.slots.find((s) => s.id 
  * missingRequired[0]. Los slots que el padre contestó «No sé» se saltean (quedan para Pablo).
  */
 export function planNextQuestion(evaluation: CounterfactualEvaluation, skipped: readonly FactSlotId[]): QuestionSpec | null {
-  if (evaluation.isTerminal) return null;
+  if (evaluation.isTerminal || evaluation.needsManualReview) return null;
   const skip = new Set(skipped);
   const flip = evaluation.flippableSlots.find((f) => !skip.has(f.slot));
   const slotId = flip?.slot ?? evaluation.missingRequired.find((s) => !skip.has(s));

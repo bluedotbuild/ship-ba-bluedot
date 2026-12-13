@@ -87,12 +87,14 @@ export function ReplayTab() {
   const [run, setRun] = useState<{ result: ReplayResult; wallMs: number } | null>(null);
   const [rr, setRr] = useState(BASE_RR);
   const [fever, setFever] = useState(BASE_FEVER);
-  const [swap, setSwap] = useState<{ result: ReplayResult; wallMs: number } | null>(null);
+  const [swap, setSwap] = useState<{ result: ReplayResult; wallMs: number; rr: number; fever: number } | null>(null);
   const [published, setPublished] = useState<{ sha: string; version: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const byRule = useMemo(() => (run ? Object.entries(run.result.baselineSummary.byRule).sort((a, b) => b[1] - a[1]) : []), [run]);
   const changed = rr !== BASE_RR || fever !== BASE_FEVER;
   const ci = useMemo(() => (swap ? classifyChanges(swap.result.changedCases) : null), [swap]);
+  // El gate solo vale para los umbrales EXACTOS que evaluó el CI (nunca para un resultado viejo en transición).
+  const ciCurrent = swap !== null && !pending && swap.rr === rr && swap.fever === fever;
 
   const apply = (next: Partial<ProtocolThresholds>) => {
     const r = next.tachypneaUnder12mRpm ?? rr;
@@ -100,7 +102,7 @@ export function ReplayTab() {
     setRr(r);
     setFever(f);
     setPublished(null);
-    startTransition(() => setSwap(r === BASE_RR && f === BASE_FEVER ? null : timed(() => runProtocolReplay({ thresholds: { tachypneaUnder12mRpm: r, feverThresholdC: f } }))));
+    startTransition(() => setSwap(r === BASE_RR && f === BASE_FEVER ? null : { ...timed(() => runProtocolReplay({ thresholds: { tachypneaUnder12mRpm: r, feverThresholdC: f } })), rr: r, fever: f }));
   };
 
   return (
@@ -180,14 +182,18 @@ export function ReplayTab() {
               <p className="font-mono text-xs text-slate-700">
                 protocolSha256 {swap.result.baselineSummary.protocolSha256.slice(0, 12)} → <b>{swap.result.swappedSummary.protocolSha256.slice(0, 12)}</b> · {swap.result.swappedSummary.protocolVersion}
               </p>
-              {ci.falseNegatives.length > 0 ? (
+              {!ciCurrent ? (
+                <button type="button" disabled className="self-start rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm font-bold text-slate-700">
+                  <span aria-hidden="true">… </span>Corriendo CI sobre el candidato…
+                </button>
+              ) : ci.falseNegatives.length > 0 ? (
                 <button type="button" disabled aria-disabled="true" className="flex items-center gap-2 self-start rounded-lg border-4 border-orange-700 bg-orange-50 px-3 py-2 text-sm font-bold text-orange-950">
                   <span aria-hidden="true">🔒</span> Publicación bloqueada · {ci.falseNegatives.length} falsos negativos críticos
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={() => setPublished({ sha: swap.result.swappedSummary.protocolSha256, version: swap.result.swappedSummary.protocolVersion })}
+                  onClick={() => ciCurrent && setPublished({ sha: swap.result.swappedSummary.protocolSha256, version: swap.result.swappedSummary.protocolVersion })}
                   className="flex items-center gap-2 self-start rounded-lg border-2 border-blue-900 bg-blue-900 px-3 py-2 text-sm font-bold text-white hover:bg-blue-950"
                 >
                   <span aria-hidden="true">⇪</span> Publicar protocolo · 0 regresiones de seguridad

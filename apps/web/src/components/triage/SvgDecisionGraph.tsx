@@ -36,7 +36,7 @@ function NodeBox({ n, x, y, w, selected, onSelect }: { n: GNode; x: number; y: n
     <g
       role="button"
       tabIndex={0}
-      aria-label={n.label + ": " + m.label + (n.isNext ? ", próxima pregunta" : "")}
+      aria-label={n.label + ": " + m.short + (n.isNext ? ", próxima pregunta" : "")}
       aria-pressed={selected}
       onClick={() => onSelect(n.id)}
       onKeyDown={(e) => {
@@ -67,10 +67,10 @@ function NodeBox({ n, x, y, w, selected, onSelect }: { n: GNode; x: number; y: n
         <text x={10} y={23} fontSize={15} fill={m.stroke} aria-hidden="true">
           {m.icon}
         </text>
-        <text x={30} y={15} fontSize={12.5} fontWeight={650} fill={m.text} textDecoration={m.strike ? "line-through" : undefined} opacity={m.dim ? 0.75 : 1}>
+        <text x={30} y={15} fontSize={12.5} fontWeight={650} fill={m.text} textDecoration={m.strike ? "line-through" : undefined}>
           {truncate(n.label, maxChars)}
         </text>
-        <text x={30} y={29} fontSize={10.5} fill={m.text} opacity={0.8} fontFamily={n.kind === "rule" ? "ui-monospace, monospace" : undefined}>
+        <text x={30} y={29} fontSize={10.5} fill={m.text} fontFamily={n.kind === "rule" ? "ui-monospace, monospace" : undefined}>
           {truncate(n.sublabel, Math.floor(maxChars * 1.15))}
         </text>
       </g>

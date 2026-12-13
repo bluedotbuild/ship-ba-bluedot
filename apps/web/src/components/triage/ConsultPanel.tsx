@@ -39,6 +39,7 @@ export function ConsultPanel({
   const base = session.state.base;
   const preview = text.trim() ? extractFactsEs(text) : [];
   const rule = e.status === "tripped" ? PEDIATRIC_PROTOCOL.rules.find((r) => r.id === e.triggeredRuleIds[0]) : undefined;
+  const locked = e.status === "tripped";
 
   return (
     <section aria-label="Consulta del padre" className="flex min-w-0 flex-col gap-3">
@@ -97,7 +98,12 @@ export function ConsultPanel({
       )}
 
       {question && <QuestionCard q={question} onAnswer={onAnswer} onSkip={onSkip} busy={busy} />}
-      {!question && !e.isTerminal && (
+      {e.needsManualReview && !e.isTerminal && (
+        <div role="status" className="rounded-xl border-2 border-slate-700 bg-slate-100 p-3 text-sm text-slate-900">
+          <span aria-hidden="true">☰ </span>Se agotó el presupuesto de turnos sin cierre: el motor deja de preguntar y el caso pasa a revisión manual de Pablo.
+        </div>
+      )}
+      {!question && !e.isTerminal && !e.needsManualReview && (
         <div className="rounded-xl border-2 border-dashed border-slate-500 bg-white p-3 text-sm text-slate-800">
           <span aria-hidden="true">○ </span>No quedan preguntas automáticas: hay datos que el padre no supo responder ({session.skipped.map(slotLabel).join(", ")}). El caso pasa a revisión manual de Pablo.
         </div>
@@ -107,7 +113,7 @@ export function ConsultPanel({
         className="flex flex-col gap-2 rounded-xl border border-slate-300 bg-white p-3"
         onSubmit={(ev) => {
           ev.preventDefault();
-          if (!text.trim() || busy) return;
+          if (!text.trim() || busy || locked) return;
           onText(text.trim(), preview);
           setText("");
         }}
@@ -120,7 +126,8 @@ export function ConsultPanel({
           value={text}
           onChange={(ev) => setText(ev.target.value)}
           rows={2}
-          placeholder="Ej.: tiene 38,5, respira rápido y no quiere tomar la teta"
+          disabled={locked}
+          placeholder={locked ? "Urgencia disparada: el caso queda cerrado. Usá Reiniciar para empezar otro." : "Ej.: tiene 38,5, respira rápido y no quiere tomar la teta"}
           className="rounded-lg border-2 border-slate-300 p-2 text-sm focus:border-indigo-700 focus:outline-none"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,7 +135,7 @@ export function ConsultPanel({
             Extractor determinístico (sin API key):{" "}
             {preview.length ? preview.map((d) => slotLabel(d.slot) + " = " + fmt(d.value)).join(" · ") : "sin hechos detectados todavía"}
           </p>
-          <button type="submit" disabled={busy || !text.trim()} className="rounded-lg border-2 border-indigo-800 bg-indigo-800 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">
+          <button type="submit" disabled={busy || locked || !text.trim()} className="rounded-lg border-2 border-indigo-800 bg-indigo-800 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">
             Enviar relato →
           </button>
         </div>

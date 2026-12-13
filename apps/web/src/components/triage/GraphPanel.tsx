@@ -28,7 +28,7 @@ export function TransportBadge({ t, crypto }: { t: Transport; crypto: CryptoBadg
           ? "✓ Paridad SHA-256 bit a bit (decisionHash + traceHash server = browser)"
           : t.parity === false
             ? "⚠ Paridad rota: el server devolvió otro hash"
-            : "○ el server no devolvió hashes: decide el reduceTurn local"}
+            : "○ paridad no verificable (el server no devolvió decisionHash + traceHash): decide el reduceTurn local"}
       </span>
     );
   if (t.mode === "local" && crypto.kind === "ok")

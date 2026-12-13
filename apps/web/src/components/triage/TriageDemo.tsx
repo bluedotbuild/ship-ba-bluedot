@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AuditTab } from "./AuditTab";
 import { ConsultPanel } from "./ConsultPanel";
 import { DEMO_CASES, demoCase, type DemoCaseId } from "./demo-cases";
@@ -32,11 +32,15 @@ export default function TriageDemo() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [crypto, setCrypto] = useState<CryptoBadgeState>({ kind: "pending" });
+  /** Generación de sesión: una respuesta Online vieja nunca pisa un caso nuevo o reiniciado. */
+  const generation = useRef(0);
 
   // El caso se crea en el cliente (usa el reloj real): sin riesgo de mismatch de hidratación.
   useEffect(() => {
+    generation.current++;
     setSession(startSession(demoCase(caseId), Date.now()));
     setError(null);
+    setBusy(false);
   }, [caseId, nonce]);
 
   const lastAudit = session?.result.audit;
@@ -58,6 +62,10 @@ export default function TriageDemo() {
 
   const runTurn = async (drafts: ObservationDraft[], meta: TurnMeta, skipped?: Session["skipped"]) => {
     if (!session || busy) return;
+    // Una urgencia disparada no se puede "des-disparar" con relatos o respuestas nuevas: solo Reiniciar.
+    if (session.result.evaluation.status === "tripped") return;
+    const gen = generation.current;
+    const revision = session.state.seq;
     setBusy(true);
     setError(null);
     try {
@@ -66,11 +74,12 @@ export default function TriageDemo() {
         mode === "online"
           ? await consultOnline(session, prepared.input, { decisionHash: prepared.result.evaluation.decisionHash, traceHash: prepared.result.audit.traceHash })
           : ({ mode: "local" } as const);
-      setSession(commitTurn(session, prepared, drafts, meta, transport, skipped));
+      if (gen !== generation.current) return;
+      setSession((current) => (current && current.state.seq === revision && current.state.caseId === session.state.caseId ? commitTurn(current, prepared, drafts, meta, transport, skipped) : current));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (gen === generation.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      if (gen === generation.current) setBusy(false);
     }
   };
 

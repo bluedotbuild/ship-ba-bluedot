@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FactSlotId } from "@upa/contracts";
 import { LUCAS_DIAGNOSIS } from "@upa/contracts/fixtures";
 import {
@@ -37,6 +37,13 @@ function demoDifferentials(session: Session): DemoDifferential[] {
     { id: "dx-bronquiolitis", label: "Bronquiolitis leve", reasoning: "Compatible si hay tos y rinorrea, sin tiraje ni taquipnea.", mustNotMiss: false },
     { id: "dx-neumonia", label: "Neumonía", reasoning: "No se puede descartar sin examen físico.", mustNotMiss: true },
   ];
+}
+
+/** "500,0" o "500.5" → número; vacío → 0; cualquier otra cosa → NaN (dosing.ts la bloquea como invalid_prior_dose). */
+function parseLocaleNumber(raw: string): number {
+  const s = raw.trim().replace(",", ".");
+  if (s === "") return 0;
+  return /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] };
@@ -97,16 +104,20 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
   }, [state.audit]);
   const idx = tamperIndex !== null && tamperIndex < state.audit.length ? tamperIndex : defaultIndex;
 
+  // Cada verificación tiene un id: una promesa vieja (verificar → alterar → restaurar rápido) nunca pisa la actual.
+  const verifyRun = useRef(0);
   const verify = async (turns: readonly AuditTurn[]) => {
+    const run = ++verifyRun.current;
     const t0 = performance.now();
     const core = verifyCaseAuditChain(turns, { protocol: PEDIATRIC_PROTOCOL, expectedHeadHash: state.headHash });
     const coreMs = performance.now() - t0;
     const web = webCryptoAvailable() ? await webVerifyChain(turns, state.headHash) : null;
-    setResult({ core, web, coreMs });
+    if (run === verifyRun.current) setResult({ core, web, coreMs });
   };
 
   // Un turno nuevo invalida el resultado y la alteración anteriores.
   useEffect(() => {
+    verifyRun.current++;
     setResult(null);
     setTampered(null);
   }, [state.headHash]);
@@ -134,8 +145,8 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
         weightKg: base.weightKg,
         ageMonths: base.ageMonths,
         allergies: base.allergies,
-        mgGivenLast24h: Number(given[drug].mg) || 0,
-        dosesGivenLast24h: Math.max(0, Math.trunc(Number(given[drug].doses) || 0)),
+        mgGivenLast24h: parseLocaleNumber(given[drug].mg),
+        dosesGivenLast24h: parseLocaleNumber(given[drug].doses),
       }),
     );
   }, [state.base, given]);
@@ -166,8 +177,11 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
     };
   }, [proposalPayload]);
 
+  const invalidInputs = doses.some((d) => !d.ok && (d.reason === "invalid_prior_dose" || d.reason === "invalid_weight" || d.reason === "invalid_age"));
+  const signatureValid = signature?.kind === "signed" && signature.proposalHash === proposalHash && signature.revision === state.seq && signature.headHash === state.headHash;
+
   const sign = () => {
-    if (!proposal || !proposalHash) return;
+    if (!proposal || !proposalHash || invalidInputs) return;
     if (proposal.revision !== state.seq || proposal.headHash !== state.headHash) {
       setSignature({ kind: "rejected", message: "409 · La propuesta se armó sobre la revisión " + proposal.revision + " y el caso ya está en la " + state.seq + ". Recargá la propuesta antes de firmar." });
       return;
@@ -365,7 +379,7 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!proposalHash} onClick={sign} className="rounded-lg border-2 border-blue-900 bg-blue-900 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">
+              <button type="button" disabled={!proposalHash || invalidInputs} onClick={sign} className="rounded-lg border-2 border-blue-900 bg-blue-900 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">
                 ✍ Firmar y emitir indicación
               </button>
               {proposal && proposal.revision !== state.seq && (
@@ -386,14 +400,19 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
                 ⚠ {signature.message}
               </p>
             )}
-            {signature?.kind === "signed" && (
+            {invalidInputs && <p className="text-xs font-semibold text-orange-900">⚠ Corregí los datos de dosis previas (número de mg y tomas enteras) para poder firmar.</p>}
+            {signature?.kind === "signed" && !signatureValid && (
+              <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">
+                ⚠ Firma invalidada: la propuesta o el caso cambiaron después de firmar (proposalHash {signature.proposalHash.slice(0, 12)} ≠ {proposalHash ? proposalHash.slice(0, 12) : "—"}, rev {signature.revision} → {state.seq}). Hay que volver a firmar.
+              </p>
+            )}
+            {signature?.kind === "signed" && signatureValid && (
               <p role="status" className="rounded-lg border-2 border-blue-800 bg-blue-50 p-2 text-sm text-blue-950">
                 <b>✓ Firmado por {DOCTOR}</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires" })} (hora de Buenos Aires)
                 <br />
                 <span className="font-mono text-xs">
                   proposalHash {signature.proposalHash.slice(0, 16)} · revision {signature.revision} · head {signature.headHash.slice(0, 12)}
                 </span>
-                {signature.revision !== state.seq && <span className="block font-semibold text-orange-900">⚠ El caso cambió después de la firma (rev {signature.revision} → {state.seq}).</span>}
               </p>
             )}
           </div>

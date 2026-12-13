@@ -1,0 +1,75 @@
+{
+  "node_id": "q_pain",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_pain_progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_pain_text",
+      "role": "question",
+      "text": "How much does it hurt?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_pain_audio",
+      "text": "How much does it hurt?"
+    },
+    {
+      "type": "FacesScale",
+      "id": "q_pain_faces",
+      "options": [
+        {
+          "code": "pain_none",
+          "label": "No hurt",
+          "pictogram_id": "pg.face_0",
+          "audio_text": "No hurt"
+        },
+        {
+          "code": "pain_little",
+          "label": "Hurts a little",
+          "pictogram_id": "pg.face_1",
+          "audio_text": "Hurts a little"
+        },
+        {
+          "code": "pain_more",
+          "label": "Hurts more",
+          "pictogram_id": "pg.face_2",
+          "audio_text": "Hurts more"
+        },
+        {
+          "code": "pain_lot",
+          "label": "Hurts a lot",
+          "pictogram_id": "pg.face_3",
+          "audio_text": "Hurts a lot"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "I don't know"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_pain_help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Look at the faces. Pick the face that looks like how you feel.",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_pain_confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

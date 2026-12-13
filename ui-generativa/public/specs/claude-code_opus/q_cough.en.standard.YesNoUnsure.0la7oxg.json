@@ -1,0 +1,63 @@
+{
+  "node_id": "q_cough",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_cough_progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_cough_text",
+      "role": "question",
+      "text": "Does your child have a cough or trouble breathing?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_cough_audio",
+      "text": "Does your child have a cough or trouble breathing?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "q_cough_answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Yes",
+          "pictogram_id": "pg.yes",
+          "audio_text": "Yes"
+        },
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no",
+          "audio_text": "No"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "I don't know"
+        }
+      ],
+      "min_target_px": 64
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_cough_help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Is your child coughing? Or does your child have to work hard to breathe?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_cough_confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

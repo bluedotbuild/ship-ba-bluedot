@@ -1,0 +1,146 @@
+{
+  "node_id": "q_flacc",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Watch the child for a few minutes and choose one option for each part."
+    },
+    {
+      "type": "ObservationScale",
+      "id": "answer",
+      "presentation": "stepper",
+      "items": [
+        {
+          "item_id": "face",
+          "label": "Face",
+          "pictogram_id": "pg.obs_face",
+          "options": [
+            {
+              "code": "face_0",
+              "label": "No particular expression or smile",
+              "pictogram_id": "pg.hi_face_calm"
+            },
+            {
+              "code": "face_1",
+              "label": "Occasional grimace or frown, withdrawn, disinterested",
+              "pictogram_id": "pg.hi_face_not_ok"
+            },
+            {
+              "code": "face_2",
+              "label": "Frequent to constant quivering chin, clenched jaw",
+              "pictogram_id": "pg.hi_face_clenched"
+            }
+          ]
+        },
+        {
+          "item_id": "legs",
+          "label": "Legs",
+          "pictogram_id": "pg.obs_legs",
+          "options": [
+            {
+              "code": "legs_0",
+              "label": "Normal position or relaxed"
+            },
+            {
+              "code": "legs_1",
+              "label": "Uneasy, restless, tense"
+            },
+            {
+              "code": "legs_2",
+              "label": "Kicking, or legs drawn up"
+            }
+          ]
+        },
+        {
+          "item_id": "activity",
+          "label": "Activity",
+          "pictogram_id": "pg.obs_activity",
+          "options": [
+            {
+              "code": "activity_0",
+              "label": "Lying quietly, normal position, moves easily"
+            },
+            {
+              "code": "activity_1",
+              "label": "Squirming, shifting back and forth, tense"
+            },
+            {
+              "code": "activity_2",
+              "label": "Arched, rigid or jerking"
+            }
+          ]
+        },
+        {
+          "item_id": "cry",
+          "label": "Cry",
+          "pictogram_id": "pg.obs_cry",
+          "options": [
+            {
+              "code": "cry_0",
+              "label": "No cry (awake or asleep)",
+              "pictogram_id": "pg.hi_face_calm"
+            },
+            {
+              "code": "cry_1",
+              "label": "Moans or whimpers; occasional complaint",
+              "pictogram_id": "pg.hi_face_crying"
+            },
+            {
+              "code": "cry_2",
+              "label": "Crying steadily, screams or sobs, frequent complaints",
+              "pictogram_id": "pg.hi_face_loud_crying"
+            }
+          ]
+        },
+        {
+          "item_id": "consolability",
+          "label": "Consolability",
+          "pictogram_id": "pg.obs_consolability",
+          "options": [
+            {
+              "code": "consol_0",
+              "label": "Content, relaxed",
+              "pictogram_id": "pg.hi_face_happy"
+            },
+            {
+              "code": "consol_1",
+              "label": "Reassured by occasional touching, hugging or being talked to; distractible",
+              "pictogram_id": "pg.hi_child_care"
+            },
+            {
+              "code": "consol_2",
+              "label": "Difficult to console or comfort",
+              "pictogram_id": "pg.hi_face_loud_crying"
+            }
+          ]
+        }
+      ],
+      "next_label": "Next",
+      "back_label": "Back",
+      "submit_label": "Done",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Watch the child for a few minutes and choose one option for each part.",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

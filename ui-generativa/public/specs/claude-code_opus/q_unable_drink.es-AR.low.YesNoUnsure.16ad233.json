@@ -1,0 +1,62 @@
+{
+  "node_id": "q_unable_drink",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_unable_drink_progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "q_unable_drink_alert",
+      "text": "¿Puede tomar el pecho o líquidos?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_unable_drink_audio",
+      "text": "¿Puede tomar el pecho o líquidos?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "q_unable_drink_answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Sí, puede",
+          "pictogram_id": "pg.yes",
+          "audio_text": "Sí, puede"
+        },
+        {
+          "code": "no",
+          "label": "No puede",
+          "pictogram_id": "pg.no",
+          "audio_text": "No puede"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "No sé"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_unable_drink_help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "¿El niño o la niña puede tomar agua, leche o el pecho?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_unable_drink_confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    }
+  ],
+  "generated_by": "llm"
+}

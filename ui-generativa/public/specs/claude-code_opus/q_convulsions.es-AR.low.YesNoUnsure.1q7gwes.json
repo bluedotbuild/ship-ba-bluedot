@@ -1,0 +1,62 @@
+{
+  "node_id": "q_convulsions",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "q_convulsions_alert",
+      "text": "¿Tuvo convulsiones (ataques) en estos días?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_convulsions_audio",
+      "text": "¿Tuvo convulsiones (ataques) en estos días?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "q_convulsions_answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Sí",
+          "pictogram_id": "pg.yes",
+          "audio_text": "Sí"
+        },
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no",
+          "audio_text": "No"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "No sé"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_convulsions_help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "¿En estos días el cuerpo del niño o la niña se sacudió o se puso duro, y no respondía?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_convulsions_confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    }
+  ],
+  "generated_by": "llm"
+}

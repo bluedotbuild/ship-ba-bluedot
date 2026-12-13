@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-hidden="true">
+  <rect x="2" y="2" width="116" height="116" rx="20" fill="#fde2e1" stroke="#1f2937" stroke-width="3"/>
+  <text x="60" y="72" font-size="56" text-anchor="middle" dominant-baseline="middle">🔴</text>
+  <text x="60" y="110" font-size="9" text-anchor="middle" fill="#6b7280" font-family="sans-serif">PLACEHOLDER</text>
+</svg>

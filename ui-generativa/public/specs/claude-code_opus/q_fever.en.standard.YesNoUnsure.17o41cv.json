@@ -1,0 +1,63 @@
+{
+  "node_id": "q_fever",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_fever_progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_fever_text",
+      "role": "question",
+      "text": "Does your child have a fever or feel hot?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_fever_audio",
+      "text": "Does your child have a fever or feel hot?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "q_fever_answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Yes",
+          "pictogram_id": "pg.yes",
+          "audio_text": "Yes"
+        },
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no",
+          "audio_text": "No"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "I don't know"
+        }
+      ],
+      "min_target_px": 64
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_fever_help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Touch your child's forehead or belly. Does your child's body feel very hot?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_fever_confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    }
+  ],
+  "generated_by": "llm"
+}

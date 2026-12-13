@@ -1,0 +1,48 @@
+{
+  "node_id": "q_fever",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "¿Tiene fiebre o el cuerpo caliente?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Sí",
+          "pictogram_id": "pg.yes"
+        },
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: tocar la frente o la panza; calor fuerte en el cuerpo.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

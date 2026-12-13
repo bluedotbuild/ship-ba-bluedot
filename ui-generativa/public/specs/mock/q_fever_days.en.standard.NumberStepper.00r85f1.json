@@ -1,0 +1,40 @@
+{
+  "node_id": "q_fever_days",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "How many days has your child had a fever?"
+    },
+    {
+      "type": "NumberStepper",
+      "id": "answer",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit_label": "days",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "How many days has your child had a fever?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

@@ -1,0 +1,40 @@
+{
+  "node_id": "q_fever_days",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "¿Hace cuántos días que tiene fiebre?"
+    },
+    {
+      "type": "NumberStepper",
+      "id": "answer",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit_label": "días",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: contá los días desde que empezó el calor en el cuerpo; hoy cuenta como uno.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

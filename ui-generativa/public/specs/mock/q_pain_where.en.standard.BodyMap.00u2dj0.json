@@ -1,0 +1,64 @@
+{
+  "node_id": "q_pain_where",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Where does it hurt?"
+    },
+    {
+      "type": "BodyMap",
+      "id": "answer",
+      "options": [
+        {
+          "code": "head",
+          "label": "The head",
+          "region": "head"
+        },
+        {
+          "code": "ear",
+          "label": "The ear",
+          "region": "ear"
+        },
+        {
+          "code": "throat",
+          "label": "The throat",
+          "region": "throat"
+        },
+        {
+          "code": "chest",
+          "label": "The chest",
+          "region": "chest"
+        },
+        {
+          "code": "belly",
+          "label": "The tummy",
+          "region": "belly"
+        }
+      ],
+      "hint_label": "Tap on the drawing or the list.",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Where does it hurt?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

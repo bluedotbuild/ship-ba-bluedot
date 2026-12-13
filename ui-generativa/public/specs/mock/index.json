@@ -1,0 +1,546 @@
+{
+  "client_id": "mock",
+  "generated_at": "2026-12-13T15:33:35.925Z",
+  "specs": [
+    {
+      "key": "q_age.es-AR.low.NumberStepper.0z8gtzq",
+      "node_id": "q_age",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_age.es-AR.standard.NumberStepper.0z8gtzq",
+      "node_id": "q_age",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_age.en.low.NumberStepper.1h47ces",
+      "node_id": "q_age",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 4
+    },
+    {
+      "key": "q_age.en.standard.NumberStepper.1h47ces",
+      "node_id": "q_age",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_fever.es-AR.low.YesNoUnsure.1i87sk9",
+      "node_id": "q_fever",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_fever.es-AR.standard.YesNoUnsure.1i87sk9",
+      "node_id": "q_fever",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_fever.en.low.YesNoUnsure.17o41cv",
+      "node_id": "q_fever",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_fever.en.standard.YesNoUnsure.17o41cv",
+      "node_id": "q_fever",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 5
+    },
+    {
+      "key": "q_cough.es-AR.low.YesNoUnsure.05jxi5p",
+      "node_id": "q_cough",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_cough.es-AR.standard.YesNoUnsure.05jxi5p",
+      "node_id": "q_cough",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_cough.en.low.YesNoUnsure.0la7oxg",
+      "node_id": "q_cough",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_cough.en.standard.YesNoUnsure.0la7oxg",
+      "node_id": "q_cough",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_fast_breathing.es-AR.low.CountTimer.09cr6px",
+      "node_id": "q_fast_breathing",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_fast_breathing.es-AR.standard.CountTimer.09cr6px",
+      "node_id": "q_fast_breathing",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_fast_breathing.en.low.CountTimer.0afuw2z",
+      "node_id": "q_fast_breathing",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_fast_breathing.en.standard.CountTimer.0afuw2z",
+      "node_id": "q_fast_breathing",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_unable_drink.es-AR.low.YesNoUnsure.16ad233",
+      "node_id": "q_unable_drink",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 4
+    },
+    {
+      "key": "q_unable_drink.es-AR.standard.YesNoUnsure.16ad233",
+      "node_id": "q_unable_drink",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 4
+    },
+    {
+      "key": "q_unable_drink.en.low.YesNoUnsure.00zjlpv",
+      "node_id": "q_unable_drink",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_unable_drink.en.standard.YesNoUnsure.00zjlpv",
+      "node_id": "q_unable_drink",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_vomits_everything.es-AR.low.YesNoUnsure.06jjyov",
+      "node_id": "q_vomits_everything",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_vomits_everything.es-AR.standard.YesNoUnsure.06jjyov",
+      "node_id": "q_vomits_everything",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_vomits_everything.en.low.YesNoUnsure.1gxvwdk",
+      "node_id": "q_vomits_everything",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_vomits_everything.en.standard.YesNoUnsure.1gxvwdk",
+      "node_id": "q_vomits_everything",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_convulsions.es-AR.low.YesNoUnsure.1q7gwes",
+      "node_id": "q_convulsions",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 9
+    },
+    {
+      "key": "q_convulsions.es-AR.standard.YesNoUnsure.1q7gwes",
+      "node_id": "q_convulsions",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 8
+    },
+    {
+      "key": "q_convulsions.en.low.YesNoUnsure.1ou71yv",
+      "node_id": "q_convulsions",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 8
+    },
+    {
+      "key": "q_convulsions.en.standard.YesNoUnsure.1ou71yv",
+      "node_id": "q_convulsions",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 8
+    },
+    {
+      "key": "q_lethargic.es-AR.low.PictogramChoice.15c32pi",
+      "node_id": "q_lethargic",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 6
+    },
+    {
+      "key": "q_lethargic.es-AR.standard.PictogramChoice.15c32pi",
+      "node_id": "q_lethargic",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 4
+    },
+    {
+      "key": "q_lethargic.en.low.PictogramChoice.1vjfork",
+      "node_id": "q_lethargic",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_lethargic.en.standard.PictogramChoice.1vjfork",
+      "node_id": "q_lethargic",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.es-AR.low.PictogramChoice.0benvin",
+      "node_id": "q_pain",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.es-AR.standard.PictogramChoice.0benvin",
+      "node_id": "q_pain",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.en.low.PictogramChoice.0rj746i",
+      "node_id": "q_pain",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.en.standard.PictogramChoice.0rj746i",
+      "node_id": "q_pain",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_pain.es-AR.low.FacesScale.0benvin",
+      "node_id": "q_pain",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.es-AR.standard.FacesScale.0benvin",
+      "node_id": "q_pain",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.en.low.FacesScale.0rj746i",
+      "node_id": "q_pain",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_pain.en.standard.FacesScale.0rj746i",
+      "node_id": "q_pain",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_temp.es-AR.low.TemperatureInput.0134l3s",
+      "node_id": "q_temp",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_temp.es-AR.standard.TemperatureInput.0134l3s",
+      "node_id": "q_temp",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_temp.en.low.TemperatureInput.0geawz8",
+      "node_id": "q_temp",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_temp.en.standard.TemperatureInput.0geawz8",
+      "node_id": "q_temp",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_fever_days.es-AR.low.NumberStepper.19aosv5",
+      "node_id": "q_fever_days",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_fever_days.es-AR.standard.NumberStepper.19aosv5",
+      "node_id": "q_fever_days",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_fever_days.en.low.NumberStepper.00r85f1",
+      "node_id": "q_fever_days",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_fever_days.en.standard.NumberStepper.00r85f1",
+      "node_id": "q_fever_days",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_other_symptoms.es-AR.low.MultiChoice.1j4claz",
+      "node_id": "q_other_symptoms",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_other_symptoms.es-AR.standard.MultiChoice.1j4claz",
+      "node_id": "q_other_symptoms",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_other_symptoms.en.low.MultiChoice.0mje9yo",
+      "node_id": "q_other_symptoms",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_other_symptoms.en.standard.MultiChoice.0mje9yo",
+      "node_id": "q_other_symptoms",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_pain_where.es-AR.low.BodyMap.14yoek1",
+      "node_id": "q_pain_where",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_pain_where.es-AR.standard.BodyMap.14yoek1",
+      "node_id": "q_pain_where",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_pain_where.en.low.BodyMap.00u2dj0",
+      "node_id": "q_pain_where",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 3
+    },
+    {
+      "key": "q_pain_where.en.standard.BodyMap.00u2dj0",
+      "node_id": "q_pain_where",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_flacc.es-AR.low.ObservationScale.0prp7cf",
+      "node_id": "q_flacc",
+      "locale": "es-AR",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_flacc.es-AR.standard.ObservationScale.0prp7cf",
+      "node_id": "q_flacc",
+      "locale": "es-AR",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 2
+    },
+    {
+      "key": "q_flacc.en.low.ObservationScale.12klgi3",
+      "node_id": "q_flacc",
+      "locale": "en",
+      "profile": "low",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    },
+    {
+      "key": "q_flacc.en.standard.ObservationScale.12klgi3",
+      "node_id": "q_flacc",
+      "locale": "en",
+      "profile": "standard",
+      "generated_by": "llm",
+      "llm_attempts": 1,
+      "latency_ms": 1
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "node_id": "q_fast_breathing",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Watch the chest or belly. Tap the button each time it rises, for 1 minute."
+    },
+    {
+      "type": "CountTimer",
+      "id": "answer",
+      "duration_s": 60,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Watch the chest or belly. Tap the button each time it rises, for 1 minute.",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

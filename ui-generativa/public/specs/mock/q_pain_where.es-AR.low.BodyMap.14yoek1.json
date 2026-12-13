@@ -1,0 +1,64 @@
+{
+  "node_id": "q_pain_where",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "¿Dónde le duele?"
+    },
+    {
+      "type": "BodyMap",
+      "id": "answer",
+      "options": [
+        {
+          "code": "head",
+          "label": "La cabeza",
+          "region": "head"
+        },
+        {
+          "code": "ear",
+          "label": "El oído",
+          "region": "ear"
+        },
+        {
+          "code": "throat",
+          "label": "La garganta",
+          "region": "throat"
+        },
+        {
+          "code": "chest",
+          "label": "El pecho",
+          "region": "chest"
+        },
+        {
+          "code": "belly",
+          "label": "La panza",
+          "region": "belly"
+        }
+      ],
+      "hint_label": "Tocá en el dibujo o en la lista.",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: tocá la parte del cuerpo donde más le duele.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

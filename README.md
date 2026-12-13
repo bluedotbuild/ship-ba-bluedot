@@ -8,6 +8,7 @@ Monorepo de Blue Dot Build para **Ship BA 2026**.
 - `packages/contracts` — `@upa/contracts`: contrato TypeScript + Zod entre frontend y backend, con fixtures del caso Lucas (8 meses)
 - `packages/triage-core` — `@upa/triage-core`: motor determinístico de triage pediátrico (circuit breaker, contrafactuales, SHA-256 canónico, replay de 200 casos). Isomórfico: corre igual en Vercel y offline en el browser
 - `docs/` — documentación y material del evento
+- `ui-generativa/` — prototipo de UI generativa para el chat de triage (proyecto npm independiente, **fuera del workspace de pnpm**; se integra después con `@upa/contracts` y `@upa/triage-core`). Ver `ui-generativa/README.md`
 
 ## Comandos
 

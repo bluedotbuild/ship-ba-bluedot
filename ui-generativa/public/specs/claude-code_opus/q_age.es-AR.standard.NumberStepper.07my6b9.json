@@ -1,0 +1,45 @@
+{
+  "node_id": "q_age",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_age_text",
+      "role": "question",
+      "text": "¿Cuántos meses tiene tu hijo o hija?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_age_audio",
+      "text": "¿Cuántos meses tiene tu hijo o hija?"
+    },
+    {
+      "type": "NumberStepper",
+      "id": "q_age_stepper",
+      "min": 0,
+      "max": 144,
+      "step": 1,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure",
+        "audio_text": "No sé"
+      },
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_age_help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "Queremos saber la edad de tu hijo o hija en meses. Un año son 12 meses.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

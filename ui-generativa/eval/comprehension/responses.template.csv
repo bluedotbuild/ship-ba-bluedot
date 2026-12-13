@@ -1,0 +1,22 @@
+# Una fila por participante × pictograma. response_text: lo que la persona dijo que significa (sin ver el texto).
+# correct: 1/0 lo codifican dos evaluadores de forma independiente.
+participant,locale,pictogram_id,concept,response_text,correct
+P01,es-AR,pg.yes,sí,,
+P01,es-AR,pg.no,no,,
+P01,es-AR,pg.unsure,no sé,,
+P01,es-AR,pg.fever,fiebre / calor en el cuerpo,,
+P01,es-AR,pg.cough,tos,,
+P01,es-AR,pg.breathing,respiración,,
+P01,es-AR,pg.drink,tomar líquido / pecho,,
+P01,es-AR,pg.vomit,vomitar,,
+P01,es-AR,pg.convulsion,convulsión / ataque,,
+P01,es-AR,pg.awake,despierto/a; normal,,
+P01,es-AR,pg.sleepy,con mucho sueño,,
+P01,es-AR,pg.hard_to_wake,no se despierta,,
+P01,es-AR,pg.face_0,no duele,,
+P01,es-AR,pg.face_1,duele un poco,,
+P01,es-AR,pg.face_2,duele bastante,,
+P01,es-AR,pg.face_3,duele mucho,,
+P01,es-AR,pg.baby,bebé,,
+P01,es-AR,pg.child,niño/a,,
+P01,es-AR,pg.timer,reloj / contar tiempo,,

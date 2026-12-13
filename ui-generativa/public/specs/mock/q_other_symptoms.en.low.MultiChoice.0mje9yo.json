@@ -1,0 +1,69 @@
+{
+  "node_id": "q_other_symptoms",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Do you notice any of these?"
+    },
+    {
+      "type": "MultiChoice",
+      "id": "answer",
+      "layout": "list",
+      "options": [
+        {
+          "code": "rash",
+          "label": "Spots on the skin",
+          "pictogram_id": "pg.rash"
+        },
+        {
+          "code": "diarrhea",
+          "label": "Watery poo",
+          "pictogram_id": "pg.diarrhea"
+        },
+        {
+          "code": "runny_nose",
+          "label": "Runny nose",
+          "pictogram_id": "pg.runny_nose"
+        },
+        {
+          "code": "red_eyes",
+          "label": "Red eyes",
+          "pictogram_id": "pg.red_eyes"
+        },
+        {
+          "code": "none",
+          "label": "None of these",
+          "pictogram_id": "pg.none"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "exclusive_codes": [
+        "none"
+      ],
+      "hint_label": "You can mark more than one.",
+      "submit_label": "Done",
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Do you notice any of these?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

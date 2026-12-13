@@ -1,0 +1,58 @@
+{
+  "node_id": "q_pain",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "How much does it hurt?"
+    },
+    {
+      "type": "FacesScale",
+      "id": "answer",
+      "options": [
+        {
+          "code": "pain_none",
+          "label": "No hurt",
+          "pictogram_id": "pg.face_0"
+        },
+        {
+          "code": "pain_little",
+          "label": "Hurts a little",
+          "pictogram_id": "pg.face_1"
+        },
+        {
+          "code": "pain_more",
+          "label": "Hurts more",
+          "pictogram_id": "pg.face_2"
+        },
+        {
+          "code": "pain_lot",
+          "label": "Hurts a lot",
+          "pictogram_id": "pg.face_3"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "How much does it hurt?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

@@ -1,0 +1,54 @@
+{
+  "node_id": "q_convulsions",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "question",
+      "text": "Has your child had fits or seizures in these days?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "answer",
+      "options": [
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no"
+        },
+        {
+          "code": "yes",
+          "label": "Yes",
+          "pictogram_id": "pg.yes"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "confirm",
+      "prompt_label": "You chose:",
+      "confirm_label": "Yes, that's right",
+      "change_label": "Change"
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Has your child had fits or seizures in these days?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

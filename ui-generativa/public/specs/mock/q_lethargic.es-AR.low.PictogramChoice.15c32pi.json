@@ -1,0 +1,60 @@
+{
+  "node_id": "q_lethargic",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "question",
+      "text": "¿Cómo está de despierto o despierta?"
+    },
+    {
+      "type": "PictogramChoice",
+      "id": "answer",
+      "layout": "list",
+      "options": [
+        {
+          "code": "awake",
+          "label": "Despierto, como siempre",
+          "pictogram_id": "pg.awake"
+        },
+        {
+          "code": "sleepy_wakes",
+          "label": "Con mucho sueño, pero se despierta",
+          "pictogram_id": "pg.sleepy"
+        },
+        {
+          "code": "hard_to_wake",
+          "label": "No se despierta o casi no responde",
+          "pictogram_id": "pg.hard_to_wake"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: si lo llamás o lo tocás, ¿se despierta y te mira?.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

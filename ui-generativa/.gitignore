@@ -1,0 +1,9 @@
+node_modules
+dist
+logs
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+eval/results/*.json
+!eval/results/.gitkeep

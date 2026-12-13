@@ -253,7 +253,7 @@ export async function DemoIndex() {
       <header className="flex flex-col gap-3">
         <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
-          Los LLMs aciertan el 95% de los diagnósticos cuando reciben el caso
+          Los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso
           bien contado. Cuando los usa una persona común, menos del 35%.
         </h1>
         <p className="text-sm text-ink-mute">

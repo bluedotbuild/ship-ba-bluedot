@@ -75,7 +75,7 @@ Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com
 
 Harness (panel de LLMs): detalle completo en evals/results/bench4-dx.
 
-Diagnóstico con varias preguntas — casos pediátricos no urgentes, relato inicial ambiguo (mismos casos simulados para las 4):
+Diagnóstico con varias preguntas — casos pediátricos no urgentes, relato inicial ambiguo:
 
 | Versión | Top-1 dx | Falsas urgencias | Preguntas prom. | Tiempo | Costo/caso |
 |---|---|---|---|---|---|

@@ -334,7 +334,7 @@ export async function DemoIndex() {
         <p className="eyebrow">Benchmark</p>
         <h2 id="benchmark-title" className="font-display text-2xl text-ink">
           Diagnóstico con varias preguntas — casos pediátricos no urgentes,
-          relato inicial ambiguo (mismos casos simulados para las 4)
+          relato inicial ambiguo
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border-2 border-brand bg-brand-tint p-5">
@@ -535,7 +535,7 @@ export async function DemoIndex() {
                   href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx"
                 >
                   Detalle y metodología en evals/
-                </a></a>
+                </a>
               </li>
             </ul>
           </div>

@@ -73,14 +73,14 @@ Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com
 
 ## Benchmark
 
-Harness (panel de LLMs), diagnóstico: 75% top-1 (15/20); más conservador (80% derivó a consulta en el día, 16/20). Detalle en evals/results/bench4-dx.
+Harness (panel de LLMs): detalle completo en evals/results/bench4-dx.
 
 Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes, relato inicial ambiguo (mismos casos simulados para las 4):
 
 | Versión | Top-1 dx | Falsas urgencias | Preguntas prom. | Tiempo | Costo/caso |
 |---|---|---|---|---|---|
-| Graph | 15% (3/20) | 0% | 3,0 | ms (motor) | $0 |
-| Jev | 90% (18/20) | 0% | 6,7 | ms (motor) | $0 |
+| Upa Harness · árbol fijo (/graph) | 15% (3/20) | 0% | 3,0 | ms (motor) | $0 |
+| Upa Harness · Jev (ganancia de información) (/jev) | 90% (18/20) | 0% | 6,7 | ms (motor) | $0 |
 | LLM directo (sin harness) | 92,5% (37/40, 2 corridas) | 20% | 3,7 | ~31 s | ~US$0,07 |
 
 - Jev vs LLM directo: 1 caso de diferencia, no significativo. Catálogo cerrado de 6 diagnósticos (favorece a Jev). n chico, una sola corrida; IC en evals/results/bench4-dx/.

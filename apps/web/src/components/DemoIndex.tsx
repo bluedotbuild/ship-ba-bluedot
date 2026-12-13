@@ -84,6 +84,49 @@ const RUN_COMMANDS =
   "pnpm install\ncd apps/web\nnpx tsx ../../evals/runner/graphjev-dx.ts    # Graph y Jev (casos dx-*)\nnpx tsx ../../evals/runner/direct-dx.ts       # LLM directo, corrida 1\nnpx tsx ../../evals/runner/direct-dx-run2.ts  # LLM directo, corrida 2\nnpx tsx ../../evals/runner/harness-dx.ts      # Harness (panel LLM)\npython3 ../../evals/runner/metrics4.py        # m\u00e9tricas de bench4";
 
 /** Barras del benchmark de diagnóstico (bench4). pct = proporción real del valor dentro de cada grupo; la etiqueta muestra el valor tal cual. */
+/** Marcador Upa Harness vs LLM solo (bench4). Números tal cual; 3 de 4 a favor de Upa Harness, precisión ≈ a la par. */
+const SCOREBOARD: readonly {
+  icon: string;
+  metric: string;
+  upa: string;
+  llm: string;
+  win: boolean;
+  result: string;
+}[] = [
+  {
+    icon: "🚨",
+    metric: "Falsas urgencias",
+    upa: "0%",
+    llm: "20%",
+    win: true,
+    result: "Upa",
+  },
+  {
+    icon: "⏱",
+    metric: "Tiempo por consulta",
+    upa: "milisegundos",
+    llm: "~31 s",
+    win: true,
+    result: "Upa",
+  },
+  {
+    icon: "💰",
+    metric: "Costo de API",
+    upa: "sin costo",
+    llm: "~US$0,07",
+    win: true,
+    result: "Upa",
+  },
+  {
+    icon: "🎯",
+    metric: "Precisión diagnóstica",
+    upa: "90%",
+    llm: "92,5%",
+    win: false,
+    result: "a la par",
+  },
+];
+
 const BAR_GROUPS: readonly {
   title: string;
   icon: string;
@@ -300,8 +343,9 @@ export async function DemoIndex() {
           </a>
         </p>
         <p className="max-w-3xl text-xl font-semibold text-ink">
-          Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa Harness hace que
-          la conversación con el paciente funcione y quede auditada.
+          Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa
+          Harness hace que la conversación con el paciente funcione y quede
+          auditada.
         </p>
         <p className="max-w-3xl font-display text-2xl text-brand-deep">
           Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.
@@ -359,6 +403,58 @@ export async function DemoIndex() {
         <p className="text-center text-base font-semibold text-ink sm:text-lg">
           Precisión diagnóstica: Upa Harness 90% · LLM solo 92,5%
         </p>
+        <div className="rounded-2xl border-2 border-brand bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-display text-2xl text-ink">
+              Upa Harness vs LLM solo
+            </h3>
+            <p className="rounded-full bg-brand px-3 py-1 text-sm font-bold text-white">
+              <span aria-hidden="true">🏆 </span>Upa Harness gana en 3 de 4
+            </p>
+          </div>
+          <div className="mt-3 hidden grid-cols-[1.4fr_1fr_1fr_1.1fr] gap-2 px-3 text-xs font-semibold uppercase tracking-wide text-ink-mute sm:grid">
+            <span>Métrica</span>
+            <span>Upa Harness</span>
+            <span>LLM solo</span>
+            <span>Resultado</span>
+          </div>
+          <ul className="mt-2 flex flex-col gap-2">
+            {SCOREBOARD.map((r) => (
+              <li
+                key={r.metric}
+                className="grid gap-1 rounded-xl border border-line bg-paper px-3 py-2.5 sm:grid-cols-[1.4fr_1fr_1fr_1.1fr] sm:items-center sm:gap-2"
+              >
+                <span className="font-semibold text-ink">
+                  <span aria-hidden="true">{r.icon} </span>
+                  {r.metric}
+                </span>
+                <span className="font-mono text-ink">
+                  <span className="text-xs text-ink-mute sm:hidden">
+                    Upa Harness:{" "}
+                  </span>
+                  {r.upa}
+                </span>
+                <span className="font-mono text-ink-soft">
+                  <span className="text-xs text-ink-mute sm:hidden">
+                    LLM solo:{" "}
+                  </span>
+                  {r.llm}
+                </span>
+                <span
+                  className={
+                    "inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-bold " +
+                    (r.win
+                      ? "border-brand bg-brand-tint text-brand-deep"
+                      : "border-line bg-white text-ink-soft")
+                  }
+                >
+                  <span aria-hidden="true">{r.win ? "✓" : "≈"}</span>
+                  {r.result}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="grid gap-4 lg:grid-cols-2">
           {BAR_GROUPS.map((g) => (
             <div
@@ -439,7 +535,7 @@ export async function DemoIndex() {
           </p>
           <ul className="mt-2 grid gap-2 sm:grid-cols-3">
             {[
-              "Detectó 8 de 8 urgencias (benchmark aparte: 11 casos sintéticos, 8 urgentes)",
+              "Detectó 8 de 8 urgencias (benchmark aparte de urgencias)",
               "Veto de urgencias por reglas, independiente del LLM",
               "Traé tu LLM: el panel orquesta cualquier modelo",
             ].map((t) => (
@@ -486,7 +582,8 @@ export async function DemoIndex() {
             <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">
-                  Resultados del benchmark de diagnóstico en casos pediátricos no urgentes
+                  Resultados del benchmark de diagnóstico en casos pediátricos
+                  no urgentes
                 </caption>
                 <thead className="bg-paper text-ink">
                   <tr>
@@ -720,7 +817,7 @@ export async function DemoIndex() {
       </section>
       <footer className="flex flex-col gap-1 border-t border-line pt-4 text-sm text-ink-mute sm:flex-row sm:flex-wrap sm:gap-4">
         <span>
-          Casos sintéticos. No reemplaza la consulta con un profesional.
+          Casos simulados. No reemplaza la consulta con un profesional.
         </span>
         <a className="underline hover:text-brand-deep" href="/llms.txt">
           llms.txt · índice para agentes

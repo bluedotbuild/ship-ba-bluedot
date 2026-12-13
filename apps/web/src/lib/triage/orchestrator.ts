@@ -219,6 +219,8 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
         throw new TriageHttpError(409, "stale_revision", "El auditTrail está desactualizado: el caso ya va por la revisión " + cached.seq + ".", { serverRevision: cached.seq, clientRevision: trail.length });
       }
     }
+    // La cadena verificada prueba reproducibilidad, no emisión: entre instancias hace falta el sello compartido
+    // (UPA_AUDIT_SECRET). Sin secreto, el sello es efímero por instancia y un cold start responde 409.
     const anchored = headSeal !== undefined && (await sealer.verify("head", [caseId, trail.length, verification.headHash], headSeal));
     if (!anchored) {
       throw new TriageHttpError(409, "audit_not_anchored", "La cadena es coherente pero el servidor no la emitió (headSeal ausente o inválido).", { headHash: verification.headHash });
@@ -388,6 +390,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
       modelError: result.modelError,
       differentials: result.proposal.differentials,
       treatments: result.proposal.treatments,
+      plans: result.proposal.plans,
       dosing: result.proposal.dosing,
       disclaimer: result.proposal.disclaimer,
       proposal: result.proposal,
@@ -424,7 +427,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
       if (recomputed !== body.proposalHash) {
         throw new TriageHttpError(409, "proposal_mismatch", "La propuesta fue alterada: su hash no coincide con proposalHash.", { expected: body.proposalHash, actual: recomputed });
       }
-      const sealOk = await sealer.verify("proposal", [body.caseId, body.revision, turn.traceHash, body.proposalHash], body.proposalSeal);
+      const sealOk = (await sealer.verify("proposal", [body.caseId, body.revision, turn.traceHash, body.proposalHash], body.proposalSeal));
       if (!sealOk) throw new TriageHttpError(409, "proposal_mismatch", "La propuesta no fue emitida por este servidor para esta revisión (proposalSeal inválido).");
       proposal = candidate;
     }

@@ -103,9 +103,9 @@ describe("Online · /api/consult wire contract", () => {
     expect(body.patientBase).not.toHaveProperty("ageMonths");
   });
 
-  it("timeouts por endpoint ≥ presupuesto del LLM en el server (extractor 6 s, diagnóstico 15 s) + margen", () => {
+  it("timeouts por endpoint ≥ presupuesto del LLM en el server (extractor 6 s, diagnóstico 10 s) + margen", () => {
     expect(ONLINE_TIMEOUT_MS).toBe(8000);
-    expect(ONLINE_TIMEOUTS_MS.diagnose).toBeGreaterThan(15000);
+    expect(ONLINE_TIMEOUTS_MS.diagnose).toBeGreaterThan(10000);
   });
 
   it("Lucas completo: 0 HTTP 4xx/5xx, paridad decisionHash local = server, cadena traceHash verificada con WebCrypto", async () => {

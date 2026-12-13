@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PEDIATRIC_PROTOCOL, URGENT_GUIDANCE, type CounterfactualEvaluation } from "@upa/triage-core";
+import { PEDIATRIC_PROTOCOL, URGENT_GUIDANCE, extractBankAnswersFromText, jevDecide, jevQuestion, type CounterfactualEvaluation, type JevAnswer, type JevBankAnswer, type JevDecision } from "@upa/triage-core";
+import { BankQuestionCard, JevDecideCard, JevEvolution, JevGraph } from "./JevPanel";
 import type { TurnInputRequest } from "@/lib/triage/schemas";
 import type { DiagnoseResponse, SignResponse } from "@/lib/triage/orchestrator";
 import { DEMO_CASES, type DemoCase } from "./demo-cases";
@@ -9,7 +10,7 @@ import { explainStop, explainTurn, fmtFact, slotLabel, type TurnExplanation } fr
 import { extractFactsEs, type ObservationDraft } from "./extract-es";
 import { GraphPanel, type Renderer } from "./GraphPanel";
 import { QuestionCard } from "./QuestionCard";
-import { planNextQuestion } from "./question-spec";
+import { planNextQuestion, planQuestionForSlot } from "./question-spec";
 import {
   applyServerTurn,
   commitTurn,
@@ -58,6 +59,11 @@ const fromDemo = (c: DemoCase): BaseDraft => ({
 });
 
 const PRESETS: readonly Preset[] = [
+  {
+    id: "pitch",
+    title: "★ Demo de pitch · Mía 14m fiebre",
+    draft: { childName: "Mía", age: "14", ageUnit: "meses", weightKg: "10", conditions: "", allergies: "ninguna", consultText: "Tiene 38,7 de fiebre desde ayer y está muy molesta" },
+  },
   ...DEMO_CASES.filter((c) => c.id !== "clean").map((c) => ({ id: c.id, title: c.title, draft: fromDemo(c) })),
   {
     id: "rn21d",
@@ -258,11 +264,50 @@ export function GuidedFlow() {
   /** Urgencia que el motor local ya detectó mientras se espera al API: se muestra en el acto. */
   const [localAlert, setLocalAlert] = useState<readonly string[] | null>(null);
   const generation = useRef(0);
+  /** Respuestas al banco de Jev (relato + preguntas). Viven fuera de la cadena del motor: no tocan el decisionHash. */
+  const [bankAnswers, setBankAnswers] = useState<readonly JevBankAnswer[]>([]);
+  const [rightTab, setRightTab] = useState<"doctor" | "graph">("doctor");
+  const [panelOpen, setPanelOpen] = useState(true);
+  const addBank = (list: readonly JevBankAnswer[]) => {
+    if (list.length === 0) return;
+    setBankAnswers((prev) => [...prev.filter((a) => !list.some((n) => n.questionId === a.questionId)), ...list]);
+  };
 
   const e = session?.result.evaluation ?? null;
-  const question = useMemo(() => (session ? planNextQuestion(session.result.evaluation, session.skipped) : null), [session]);
+  const coreQuestion = useMemo(() => (session ? planNextQuestion(session.result.evaluation, session.skipped) : null), [session]);
   const consulted = !!session && session.log.some((l) => l.kind !== "base");
-  const stop = session && e && consulted ? explainStop(e, question !== null, session.skipped) : null;
+  // Jev decide por turno: urgencia / preguntar / cortar. El piso de seguridad del motor va primero.
+  const jev: JevDecision | null = useMemo(() => {
+    if (!session || !e || !consulted || !session.state.base) return null;
+    const skip = new Set(session.skipped);
+    return jevDecide({
+      ageMonths: session.state.base.ageMonths,
+      status: e.status,
+      triggeredRuleIds: e.triggeredRuleIds,
+      canProceedToDiagnosis: e.canProceedToDiagnosis,
+      needsManualReview: e.needsManualReview,
+      safetySlots: e.isTerminal ? [] : e.flippableSlots.filter((f) => !skip.has(f.slot)).map((f) => f.slot),
+      missingRequired: e.missingRequired.filter((s) => !skip.has(s)),
+      facts: e.normalizedFacts,
+      bankAnswers,
+    });
+  }, [session, e, consulted, bankAnswers]);
+  /** Historial de decisiones de Jev (una por cambio de evidencia) para el top 3 con delta y el gráfico de evolución. */
+  const [jevHistory, setJevHistory] = useState<readonly { jev: JevDecision; label: string }[]>([]);
+  const lastMove = useRef("Relato inicial");
+  useEffect(() => {
+    if (!jev) return setJevHistory([]);
+    setJevHistory((h) => (h.length && h[h.length - 1]!.jev.jevHash === jev.jevHash ? h : [...h, { jev, label: lastMove.current }]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jev?.jevHash]);
+  const jevPrev = jevHistory.length > 1 ? jevHistory[jevHistory.length - 2]!.jev : null;
+  const question = !e || !jev || jev.action !== "ask" || !jev.coreSlot ? null : jev.forced === "safety" ? coreQuestion : planQuestionForSlot(e, jev.coreSlot) ?? coreQuestion;
+  const bankQ = jev?.action === "ask" && !jev.coreSlot && jev.questionId ? jevQuestion(jev.questionId) : null;
+  const coreStop = session && e && consulted ? explainStop(e, coreQuestion !== null, session.skipped) : null;
+  // El motor habilitó el diagnóstico, pero recién se corta cuando Jev decide «cortar» (IG baja, top alto o tope).
+  const stop = coreStop && (coreStop.kind !== "ready" || jev?.action === "stop") ? coreStop : null;
+  /** Cuando Jev corta (o hay urgencia), el panel derecho pasa a lo que ve Pablo; «Ver grafo» vuelve al grafo. */
+  const showDoctor = !!stop && rightTab === "doctor";
 
   const lastAudit = session?.result.audit;
   useEffect(() => {
@@ -287,6 +332,10 @@ export function GuidedFlow() {
     setBusy(false);
     setSigning(false);
     setFreeText("");
+    setBankAnswers([]);
+    setRightTab("doctor");
+    setJevHistory([]);
+    lastMove.current = "Relato inicial";
   };
 
   const startCase = () => {
@@ -305,6 +354,7 @@ export function GuidedFlow() {
   const runTurn = async (drafts: ObservationDraft[], meta: TurnMeta, wire: TurnInputRequest | null, skipped?: Session["skipped"]) => {
     if (!session || busy || session.result.evaluation.status === "tripped") return;
     const gen = generation.current;
+    lastMove.current = meta.title;
     const prevEval = session.result.evaluation;
     setBusy(true);
     setError(null);
@@ -347,7 +397,7 @@ export function GuidedFlow() {
     setDx({ kind: "loading" });
     setSelectedDx(null);
     setSelectedTx(null);
-    const res = await diagnoseOnline(session.online);
+    const res = await diagnoseOnline(session.online, [...bankAnswers]);
     if (gen !== generation.current) return;
     setDx(res.ok ? { kind: "ok", data: res.data, ms: res.ms } : { kind: "error", reason: res.message ? res.reason + " · " + res.message : res.reason });
   };
@@ -393,7 +443,7 @@ export function GuidedFlow() {
   const transportNote = session?.onlineLost
     ? "↺ Fallback local: " + session.onlineLost
     : session?.online
-      ? "☁ Online · API real · " + (session.online.sealMode === "configured" ? "sello verificado" : "sello efímero de la instancia") + " · paridad SHA-256 ✓"
+      ? "☁ Online · motor verificado en el servidor ✓"
       : "☁ Online (API) · esperando el primer turno";
 
   return (
@@ -405,7 +455,6 @@ export function GuidedFlow() {
         <span role="status" className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-950">
           {transportNote}
         </span>
-        {session && <HashPill label="traceHash" hash={session.state.headHash} />}
         {session && (
           <button type="button" onClick={reset} disabled={signing} className="rounded-lg border-2 border-slate-500 px-2 py-0.5 font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-50">
             ↺ Nuevo caso
@@ -503,8 +552,8 @@ export function GuidedFlow() {
           </form>
         </section>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <section aria-label="Flujo guiado" className="flex min-w-0 flex-col gap-3">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <section aria-label="Lo que ve la familia" className="flex min-w-0 flex-col gap-3">
             {session.state.base && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
                 <b className="text-slate-900">{session.state.base.childName}</b>
@@ -522,6 +571,8 @@ export function GuidedFlow() {
                   ev.preventDefault();
                   const t = consultText.trim();
                   if (!t || busy) return;
+                  lastMove.current = "Relato inicial";
+                  addBank(extractBankAnswersFromText(t));
                   void runTurn(extractFactsEs(t), { kind: "text", title: "Consulta: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
                 }}
               >
@@ -551,8 +602,19 @@ export function GuidedFlow() {
               </form>
             )}
 
-            {!consulted && logs[0] && <ExplanationCard log={logs[0]} title="Con solo el caso base, el motor ya podó:" />}
-            {consulted && lastLog && <ExplanationCard log={lastLog} title={"Qué pasó en este paso: " + lastLog.title} />}
+            {consulted && !stop && bankQ && (
+              <>
+                <p className="text-sm font-bold text-slate-900">3 · Pregunta de Jev (diagnóstica)</p>
+                <BankQuestionCard
+                  q={bankQ}
+                  busy={busy}
+                  onAnswer={(a: JevAnswer) => {
+                    lastMove.current = bankQ.short + "? " + (a === "yes" ? "sí" : a === "no" ? "no" : "no sé");
+                    addBank([{ questionId: bankQ.id, answer: a, source: "pregunta" }]);
+                  }}
+                />
+              </>
+            )}
 
             {consulted && !stop && question && (
               <>
@@ -570,6 +632,7 @@ export function GuidedFlow() {
                     const t = freeText.trim();
                     if (!t || busy) return;
                     setFreeText("");
+                    addBank(extractBankAnswersFromText(t));
                     const ctx = contextualAnswer(question, t);
                     if (ctx) {
                       void runTurn([ctx], { kind: "answer", title: question.label + ": " + t }, widgetTurnInput([ctx]));
@@ -593,6 +656,57 @@ export function GuidedFlow() {
               </>
             )}
 
+            {stop?.kind === "tripped" && (
+              <section role="alert" className="flex flex-col gap-2 rounded-xl border-4 border-orange-700 bg-orange-50 p-4 text-orange-950">
+                <p className="text-lg font-bold"><span aria-hidden="true">⚠ </span>Esto es una urgencia</p>
+                <p className="text-base font-bold">{URGENT_GUIDANCE}</p>
+                <p className="text-sm">Ya le avisamos a Pablo. No esperes la respuesta para salir.</p>
+              </section>
+            )}
+            {stop && stop.kind !== "tripped" && !signature && (
+              <section role="status" className="flex flex-col gap-1 rounded-xl border-2 border-blue-800 bg-blue-50 p-4 text-blue-950">
+                <p className="text-base font-bold"><span aria-hidden="true">✓ </span>{stop.kind === "ready" ? "¡Listo! Con esto alcanza. Pablo está revisando tu caso." : "Pablo va a revisar tu caso personalmente."}</p>
+                <p className="text-sm">Si mientras tanto aparece algún signo de alarma (le cuesta respirar, está muy dormido, se pone azul), andá a la guardia.</p>
+              </section>
+            )}
+            {signature && verified && plan && treatment && (
+              <section role="status" aria-label="Plan de Pablo" className="flex flex-col gap-2 rounded-xl border-4 border-blue-800 bg-white p-4 text-sm text-slate-900">
+                <p className="text-lg font-bold text-blue-950"><span aria-hidden="true">✉ </span>Pablo te envió el plan</p>
+                <p><b>Qué tiene, según Pablo:</b> {verified.differentials.find((d) => d.id === selectedDx)?.label}</p>
+                {treatment.drugs.length > 0 && (
+                  <ul className="list-disc pl-5">
+                    {treatment.drugs.map((drug) => {
+                      const r = verified.dosing.find((x) => x.drug === drug)?.result;
+                      return r && r.ok ? <li key={drug}><b>{r.name}</b>: {String(r.doseMg).replace(".", ",")} mg cada {r.everyHours} h (máximo {r.dosesPerDay} veces por día)</li> : null;
+                    })}
+                  </ul>
+                )}
+                <ul className="list-disc pl-5">
+                  {[...plan.specificCare, ...treatment.homeCare.filter((h) => !plan.specificCare.includes(h))].map((h) => <li key={h}>{h}</li>)}
+                </ul>
+                <p><b>Control:</b> {plan.followUp}</p>
+                <p className="font-bold text-orange-950"><span aria-hidden="true">⚠ </span>Volvé a la guardia ya si: {treatment.returnPrecautions.join(" · ").toLowerCase()}.</p>
+                <p className="text-xs text-slate-600">Este plan no reemplaza la consulta presencial con un profesional.</p>
+              </section>
+            )}
+          </section>
+          <section aria-label={showDoctor ? "Vista del médico" : "Jev en vivo"} className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900">{showDoctor ? "👩‍⚕️ Lo que ve Pablo (médico)" : "🧠 Jev en vivo"}</h2>
+              <div className="flex gap-2">
+                {stop && (
+                  <button type="button" onClick={() => setRightTab(showDoctor ? "graph" : "doctor")} className="min-h-11 rounded-lg border-2 border-slate-600 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100">
+                    {showDoctor ? "◎ Ver grafo" : "👩‍⚕️ Volver a vista médico"}
+                  </button>
+                )}
+                <button type="button" onClick={() => setPanelOpen((o) => !o)} aria-expanded={panelOpen} className="min-h-11 rounded-lg border-2 border-slate-600 px-3 text-sm font-semibold text-slate-900 lg:hidden">
+                  {panelOpen ? "▲ Ocultar panel" : "▼ Mostrar panel"}
+                </button>
+              </div>
+            </div>
+            <div className={(panelOpen ? "flex" : "hidden") + " min-w-0 flex-col gap-3 lg:flex"}>
+              {showDoctor ? (
+                <>
             {stop && (
               <section
                 role="status"
@@ -600,9 +714,10 @@ export function GuidedFlow() {
               >
                 <p className="text-lg font-bold">
                   <span aria-hidden="true">{stop.kind === "tripped" ? "⚠ " : stop.kind === "ready" ? "✓ " : "☰ "}</span>
-                  {stop.title}
+                  {stop.kind === "ready" && jev?.action === "stop" ? "Jev decide: CORTAR y pasarle todo al LLM" : stop.title}
                 </p>
                 <ul className="list-disc pl-5 text-sm">
+                  {stop.kind === "ready" && jev?.action === "stop" && <li className="font-semibold">{jev.reason}</li>}
                   {stop.bullets.map((b) => (
                     <li key={b}>{b}</li>
                   ))}
@@ -620,7 +735,7 @@ export function GuidedFlow() {
                     <span className={"rounded-full border-2 px-2 py-0.5 text-xs font-semibold " + (proposal.mode === "llm" ? "border-indigo-800 bg-indigo-50 text-indigo-950" : "border-amber-700 bg-amber-50 text-amber-950")}>
                       {proposal.mode === "llm"
                         ? "🤖 LLM real · " + (proposal.proposal.model ?? "").replace("gateway:", "") + " vía Vercel AI Gateway"
-                        : "⚙ Fallback determinístico (sin LLM)" + (proposal.modelError ? " · " + proposal.modelError : "")}
+                        : (proposal.modelError ? "⚙ El LLM no respondió a tiempo" : "⚙ LLM no disponible") + ": ranking de Jev sin LLM (modo offline determinístico)"}
                       {dx.kind === "ok" ? " · " + (dx.ms / 1000).toFixed(1).replace(".", ",") + " s" : ""}
                     </span>
                   )}
@@ -665,6 +780,10 @@ export function GuidedFlow() {
                               <b className="text-slate-900">
                                 #{d.rank} {d.label}
                               </b>
+                              {(() => {
+                                const pj = verified?.jev?.posterior.find((x) => x.id === d.id)?.probability;
+                                return pj === undefined ? null : <span className="rounded-full border-2 border-slate-700 px-2 py-0.5 text-xs font-bold text-slate-900">Jev: {Math.round(pj * 100)} %</span>;
+                              })()}
                               {lv ? (
                                 <span className={"rounded-full border px-2 py-0.5 text-xs font-semibold " + lv.cls}>
                                   <span aria-hidden="true">{lv.icon} </span>
@@ -686,6 +805,16 @@ export function GuidedFlow() {
                         );
                       })}
                     </div>
+                    {verified && verified.ruleOut.length > 0 && (
+                      <p className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm text-orange-950">
+                        <b>⚑ A descartar (no hay que perderlo):</b> {verified.ruleOut.map((r) => r.label).join(" · ")}. Quedó fuera del top 3, pero Pablo lo tiene que descartar en el control.
+                      </p>
+                    )}
+                    {verified?.jev && jev && (
+                      <p className="text-xs text-slate-600">
+                        {verified.jev.jevHash === jev.jevHash ? "✓ Paridad Jev: el server recalculó la misma posterior (jevHash " + jev.jevHash.slice(0, 12) + ")" : "⚠ Paridad Jev: el server calculó otra posterior"} · el LLM recibió las respuestas del banco y la posterior como evidencia.
+                      </p>
+                    )}
                   </>
                 )}
               </section>
@@ -773,6 +902,23 @@ export function GuidedFlow() {
               </section>
             )}
 
+                </>
+              ) : (
+                <>
+                  {jev && <JevDecideCard jev={jev} />}
+                  {jev && <JevGraph jev={jev} prev={jevPrev} />}
+                  {jevHistory.length > 0 && <JevEvolution history={jevHistory} />}
+            {!consulted && logs[0] && <ExplanationCard log={logs[0]} title="Con solo el caso base, el motor ya podó:" />}
+            {consulted && lastLog && <ExplanationCard log={lastLog} title={"Qué pasó en este paso: " + lastLog.title} />}
+
+                  <details className="rounded-xl border border-slate-300 bg-white p-3 text-sm">
+                    <summary className="min-h-11 cursor-pointer py-2 font-bold text-slate-900">Detalles técnicos (grafo del protocolo, hashes, auditoría)</summary>
+                    <div className="mt-2 flex flex-col gap-2">
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        <HashPill label="traceHash" hash={session.state.headHash} />
+                        {jev && <span className="rounded-full border border-slate-400 px-2 py-0.5 font-mono">jevHash {jev.jevHash.slice(0, 12)}</span>}
+                      </div>
+                      <GraphPanel session={session} nextSlot={stop ? null : question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} onlinePending={!session.online && !session.onlineLost} />
             {logs.length > 2 && (
               <details className="rounded-xl border border-slate-300 bg-white p-3 text-sm">
                 <summary className="cursor-pointer font-bold text-slate-900">Historial paso a paso ({logs.length - 1} turnos)</summary>
@@ -788,8 +934,12 @@ export function GuidedFlow() {
                 Hechos del caso: {e?.normalizedFacts.map((f) => slotLabel(f.slot) + " = " + fmtFact(f.slot, f.value)).join(" · ") || "ninguno todavía"}
               </p>
             )}
+                    </div>
+                  </details>
+                </>
+              )}
+            </div>
           </section>
-          <GraphPanel session={session} nextSlot={stop ? null : question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} onlinePending={!session.online && !session.onlineLost} />
         </div>
       )}
     </div>

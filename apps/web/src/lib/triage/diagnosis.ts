@@ -10,6 +10,9 @@ import {
   type DecisionPayloadV2,
   type DoseResult,
   type DrugId,
+  jevDecide,
+  type JevBankAnswer,
+  type JevDecision,
 } from "@upa/triage-core";
 import { DEFAULT_TRIAGE_MODEL, hasGatewayAuth } from "./extractor";
 
@@ -81,6 +84,10 @@ export interface DiagnosisProposal {
   /** Un plan por diferencial: al elegir el diagnóstico, la UI salta al tratamiento que le corresponde. */
   readonly plans: readonly DiagnosisPlan[];
   readonly dosing: readonly DosingEntry[];
+  /** «No hay que perderlo» que quedó fuera del top 3: se muestra aparte como «A descartar», no es seleccionable. */
+  readonly ruleOut: readonly RuleOutEntry[];
+  /** Evidencia de la política Jev (banco de preguntas + posterior bayesiana) con la que se ordenó la propuesta. */
+  readonly jev: ProposalJevEvidence;
   readonly dosingCatalogVersion: string;
   readonly dataGaps: readonly string[];
   /** Citas del LLM a slots sin evidencia, descartadas. */
@@ -89,12 +96,47 @@ export interface DiagnosisProposal {
   readonly disclaimer: string;
 }
 
+export interface RuleOutEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly reasoning: string;
+}
+
+export interface ProposalJevEvidence {
+  readonly policyVersion: string;
+  readonly tableHash: string;
+  readonly jevHash: string;
+  readonly stopReason: JevDecision["stopReason"];
+  readonly bankAnswers: readonly JevBankAnswer[];
+  readonly posterior: readonly { readonly id: string; readonly probability: number }[];
+}
+
+/** Cuántos diagnósticos se le ofrecen a Pablo para elegir. */
+export const TOP_DIFFERENTIALS = 3;
+
 export interface DiagnosisContext {
   readonly caseId: string;
   readonly revision: number;
   readonly headHash: string;
   readonly decision: DecisionPayloadV2;
   readonly base: PatientBase;
+  /** Respuestas del banco de Jev (relato + preguntas). Sin esto, la posterior sale solo de priors + hechos. */
+  readonly bankAnswers?: readonly JevBankAnswer[];
+}
+
+/** Jev en el cierre: mismo cálculo puro que en el browser, sobre los hechos verificados del motor. */
+export function jevForDecision(decision: DecisionPayloadV2, ageMonths: number, bankAnswers: readonly JevBankAnswer[] = []): JevDecision {
+  return jevDecide({
+    ageMonths,
+    status: decision.status,
+    triggeredRuleIds: decision.triggeredRuleIds,
+    canProceedToDiagnosis: decision.canProceedToDiagnosis,
+    needsManualReview: decision.needsManualReview,
+    safetySlots: [],
+    missingRequired: [],
+    facts: decision.normalizedFacts,
+    bankAnswers,
+  });
 }
 
 // ───────────────────────── catálogo cerrado de planes ─────────────────────────
@@ -289,14 +331,24 @@ export function candidateDifferentials(facts: Facts, ageMonths: number): Map<Dif
   return out;
 }
 
-const DEMO_ORDER: readonly DifferentialId[] = ["dx-bronquiolitis-leve", "dx-ivas", "dx-neumonia", "dx-itu"];
-
 const ranked = (list: Omit<ProposedDifferential, "rank">[]): ProposedDifferential[] => list.map((d, i) => ({ ...d, rank: i + 1 }));
 
-/** Generador clínico estructurado de DEMO (sin LLM): reglas simples y explícitas, marcado como borrador. */
-export function deterministicDifferentials(facts: Facts, ageMonths: number): ProposedDifferential[] {
+/** Orden por posterior de Jev (desempate estable por el orden del catálogo). */
+function posteriorOrder(posterior: ReadonlyMap<string, number>): DifferentialId[] {
+  return [...DIFFERENTIAL_IDS].sort((a, b) => (posterior.get(b) ?? 0) - (posterior.get(a) ?? 0) || DIFFERENTIAL_IDS.indexOf(a) - DIFFERENTIAL_IDS.indexOf(b));
+}
+
+/** Generador clínico estructurado de DEMO (sin LLM): candidatos del catálogo ordenados por la posterior de Jev. */
+export function deterministicDifferentials(facts: Facts, ageMonths: number, posterior: ReadonlyMap<string, number> = new Map()): ProposedDifferential[] {
   const candidates = candidateDifferentials(facts, ageMonths);
-  return ranked(DEMO_ORDER.flatMap((id) => (candidates.has(id) ? [candidates.get(id)!] : [])));
+  return ranked(posteriorOrder(posterior).flatMap((id) => (candidates.has(id) ? [candidates.get(id)!] : [])));
+}
+
+/** Top 3 para Pablo + los «no hay que perderlo» que quedaron afuera (a descartar, no seleccionables). */
+export function topWithRuleOut(full: readonly Omit<ProposedDifferential, "rank">[]): { differentials: ProposedDifferential[]; ruleOut: RuleOutEntry[] } {
+  const top = full.slice(0, TOP_DIFFERENTIALS);
+  const ruleOut = full.slice(TOP_DIFFERENTIALS).filter((d) => d.mustNotMiss).map((d) => ({ id: d.id, label: d.label, reasoning: d.reasoning }));
+  return { differentials: ranked(top), ruleOut };
 }
 
 // ───────────────────────── modo LLM (opcional) ─────────────────────────
@@ -307,6 +359,9 @@ export interface DiagnosisModelInput {
   readonly facts: readonly { readonly slot: FactSlotId; readonly value: number | boolean }[];
   /** Ids del catálogo cerrado aplicables a este paciente: el modelo solo elige y ordena entre estos. */
   readonly candidates: readonly { readonly id: DifferentialId; readonly label: string }[];
+  /** Posterior de Jev sobre los candidatos (borrador pendiente de validación clínica) y respuestas del banco. */
+  readonly posterior?: readonly { readonly id: string; readonly probability: number }[];
+  readonly bankAnswers?: readonly { readonly question: string; readonly answer: string }[];
   readonly signal: AbortSignal;
 }
 
@@ -333,10 +388,11 @@ export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MOD
       const result = await generateText({
         model: modelId,
         system:
-          "Sos un asistente de un pediatra. Con los hechos estructurados de un triage, ordená por plausibilidad de 2 a 4 " +
-          "diagnósticos diferenciales eligiendo SOLO ids de la lista de candidatos, y asigná a cada uno una plausibilidad " +
-          "cualitativa (alta, media o baja) en likelihoods. No escribas texto libre.",
-        prompt: JSON.stringify({ ageMonths: input.ageMonths, weightKg: input.weightKg, facts: input.facts, candidates: input.candidates }),
+          "Sos un asistente de un pediatra. Con los hechos estructurados de un triage, las respuestas del banco de preguntas " +
+          "y la posterior bayesiana de la política Jev (borrador), ordená por plausibilidad los 3 diagnósticos diferenciales " +
+          "más probables eligiendo SOLO ids de la lista de candidatos, coherente con la evidencia, y asigná a cada uno una " +
+          "plausibilidad cualitativa (alta, media o baja) en likelihoods. No escribas texto libre.",
+        prompt: JSON.stringify({ ageMonths: input.ageMonths, weightKg: input.weightKg, facts: input.facts, bankAnswers: input.bankAnswers ?? [], jevPosterior: input.posterior ?? [], candidates: input.candidates }),
         output: Output.object({ schema: DiagnosisOutputSchema }),
         maxRetries: 0,
         abortSignal: input.signal,
@@ -351,7 +407,7 @@ export function diagnosisModelFromEnv(env: Record<string, string | undefined> = 
 }
 
 /** Ids fuera de los candidatos del paciente (o repetidos) se descartan y se cuentan como citas rechazadas. */
-function fromModel(out: DiagnosisModelOutput, candidates: Map<DifferentialId, Omit<ProposedDifferential, "rank">>): { differentials: ProposedDifferential[]; rejected: number } {
+function fromModel(out: DiagnosisModelOutput, candidates: Map<DifferentialId, Omit<ProposedDifferential, "rank">>, posterior: ReadonlyMap<string, number>): { full: Omit<ProposedDifferential, "rank">[]; rejected: number } {
   const parsed = DiagnosisOutputSchema.parse(out);
   const picked: Omit<ProposedDifferential, "rank">[] = [];
   let rejected = 0;
@@ -360,10 +416,13 @@ function fromModel(out: DiagnosisModelOutput, candidates: Map<DifferentialId, Om
     if (!d || picked.some((p) => p.id === id)) rejected++;
     else picked.push({ ...d, level: parsed.likelihoods?.find((l) => l.id === id)?.level ?? null });
   }
-  // Los mustNotMiss del catálogo nunca se pierden por el ranking del modelo.
-  for (const d of candidates.values()) if (d.mustNotMiss && !picked.some((p) => p.id === d.id)) picked.push(d);
   if (picked.length === 0) throw new Error("el modelo no eligió ningún diferencial válido");
-  return { differentials: ranked(picked), rejected };
+  // Completa con la posterior de Jev: siempre hay 3 para elegir, y los mustNotMiss nunca se pierden (quedan «a descartar»).
+  for (const id of posteriorOrder(posterior)) {
+    const d = candidates.get(id);
+    if (d && !picked.some((p) => p.id === id)) picked.push(d);
+  }
+  return { full: picked, rejected };
 }
 
 export interface ProposalOptions {
@@ -389,7 +448,10 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
   const dosing = computeDosing(ctx.base);
   const treatments = applicableTreatments(facts, dosing);
   const candidates = candidateDifferentials(facts, ctx.base.ageMonths);
-  let differentials = deterministicDifferentials(facts, ctx.base.ageMonths);
+  const bankAnswers = ctx.bankAnswers ?? [];
+  const jev = jevForDecision(ctx.decision, ctx.base.ageMonths, bankAnswers);
+  const posterior = new Map(jev.posterior.map((p) => [p.id as string, p.probability]));
+  let full: Omit<ProposedDifferential, "rank">[] = deterministicDifferentials(facts, ctx.base.ageMonths, posterior);
   let mode: ProposalMode = "deterministic_demo";
   let model: string | null = null;
   let rejectedCitations = 0;
@@ -397,7 +459,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
 
   if (options.model) {
     const controller = new AbortController();
-    const timeoutMs = options.timeoutMs ?? 15_000;
+    const timeoutMs = options.timeoutMs ?? 10_000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const out = await Promise.race([
@@ -406,6 +468,8 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
           weightKg: ctx.base.weightKg,
           facts: ctx.decision.normalizedFacts,
           candidates: [...candidates.values()].map((d) => ({ id: d.id as DifferentialId, label: d.label })),
+          posterior: jev.posterior.filter((p) => candidates.has(p.id as DifferentialId)).map((p) => ({ id: p.id, probability: p.probability })),
+          bankAnswers: bankAnswers.map((a) => ({ question: a.questionId, answer: a.answer })),
           signal: controller.signal,
         }),
         new Promise<never>((_, reject) => {
@@ -415,8 +479,8 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
           }, timeoutMs);
         }),
       ]);
-      const sanitized = fromModel(out, candidates);
-      differentials = sanitized.differentials;
+      const sanitized = fromModel(out, candidates, posterior);
+      full = sanitized.full;
       rejectedCitations = sanitized.rejected;
       mode = "llm";
       model = options.model.id;
@@ -427,6 +491,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
     }
   }
 
+  const { differentials, ruleOut } = topWithRuleOut(full);
   const proposal: DiagnosisProposal = {
     proposalVersion: PROPOSAL_VERSION,
     caseId: ctx.caseId,
@@ -440,6 +505,15 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
     treatments,
     plans: plansFor(differentials, treatments, ctx.base.ageMonths),
     dosing,
+    ruleOut,
+    jev: {
+      policyVersion: jev.policyVersion,
+      tableHash: jev.tableHash,
+      jevHash: jev.jevHash,
+      stopReason: jev.stopReason,
+      bankAnswers: [...bankAnswers],
+      posterior: jev.posterior.map((p) => ({ id: p.id, probability: p.probability })),
+    },
     dosingCatalogVersion: DOSING_CATALOG_VERSION,
     dataGaps: DATA_GAPS,
     rejectedCitations,

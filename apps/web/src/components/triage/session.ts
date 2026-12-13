@@ -379,6 +379,7 @@ const DiagnoseResponseShape = z.object({
     dosingCatalogVersion: z.string(),
     differentials: z.array(z.looseObject({ id: z.string(), label: z.string(), rank: z.number(), reasoning: z.string(), mustNotMiss: z.boolean() })).min(1),
     treatments: z.array(z.looseObject({ id: z.string(), label: z.string(), homeCare: z.array(z.string()) })).min(1),
+    plans: z.array(z.looseObject({ diagnosisId: z.string(), treatmentId: z.string(), specificCare: z.array(z.string()), studies: z.array(z.string()), followUp: z.string() })),
     dosing: z.array(z.looseObject({ drug: z.string(), result: z.looseObject({ ok: z.boolean() }) })),
   }),
 });
@@ -391,6 +392,11 @@ export function verifyProposal(link: OnlineLink, data: unknown): { ok: true; dat
   if (d.caseId !== link.caseId || d.revision !== link.revision || d.headHash !== link.headHash) return { ok: false, reason: "⚠ la propuesta es de otro caso o revisión" };
   if (d.proposal.caseId !== d.caseId || d.proposal.revision !== d.revision || d.proposal.headHash !== d.headHash) return { ok: false, reason: "⚠ la propuesta no está atada a este head" };
   if (sha256Hex(canonicalJson(d.proposal)) !== d.proposalHash) return { ok: false, reason: "⚠ proposalHash no coincide con la propuesta recibida" };
+  const p = d.proposal;
+  const txIds = new Set(p.treatments.map((t) => t.id));
+  if (p.plans.length !== p.differentials.length || p.differentials.some((x) => !p.plans.some((pl) => pl.diagnosisId === x.id && txIds.has(pl.treatmentId)))) {
+    return { ok: false, reason: "⚠ la propuesta no trae un plan válido para cada diagnóstico" };
+  }
   return { ok: true, data: d };
 }
 

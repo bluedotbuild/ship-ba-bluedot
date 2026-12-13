@@ -19,7 +19,13 @@ const UNITS = new Map(PEDIATRIC_PROTOCOL.slots.map((s) => [s.id as string, s.uni
 export type Renderer = "svg" | "flow";
 
 /** Paridad Online/Offline + privacidad on-device. Exportado: también se usa en el header de Auditoría. */
-export function TransportBadge({ t, crypto }: { t: Transport; crypto: CryptoBadgeState }) {
+export function TransportBadge({ t, crypto, onlinePending = false }: { t: Transport; crypto: CryptoBadgeState; onlinePending?: boolean }) {
+  if (onlinePending)
+    return (
+      <span role="status" className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-950">
+        <span aria-hidden="true">☁ </span>Online (API) · esperando el primer turno
+      </span>
+    );
   if (t.mode === "online") {
     const p = t.parity;
     const detail =
@@ -50,7 +56,7 @@ export function TransportBadge({ t, crypto }: { t: Transport; crypto: CryptoBadg
   return <span className="rounded-full border border-slate-500 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-800">⌂ Local / Offline ($0)</span>;
 }
 
-export function GraphPanel({ session, nextSlot, renderer, onRenderer, crypto }: { session: Session; nextSlot: string | null; renderer: Renderer; onRenderer: (r: Renderer) => void; crypto: CryptoBadgeState }) {
+export function GraphPanel({ session, nextSlot, renderer, onRenderer, crypto, onlinePending = false }: { session: Session; nextSlot: string | null; renderer: Renderer; onRenderer: (r: Renderer) => void; crypto: CryptoBadgeState; onlinePending?: boolean }) {
   const e = session.result.evaluation;
   const model = useMemo(() => buildGraphModel(e.decisionGraph, e, session.state.base, nextSlot, UNITS), [e, session.state.base, nextSlot]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -98,7 +104,7 @@ export function GraphPanel({ session, nextSlot, renderer, onRenderer, crypto }: 
         <HashPill label="decisionHash" hash={e.decisionHash} />
         <HashPill label="traceHash" hash={session.state.headHash} />
         <WebCryptoBadge state={crypto} />
-        {last && <TransportBadge t={last.transport} crypto={crypto} />}
+        {last && <TransportBadge t={last.transport} crypto={crypto} onlinePending={onlinePending} />}
       </div>
 
       <GraphLegend />

@@ -400,9 +400,22 @@ export async function DemoIndex() {
             </p>
           </div>
         </div>
-        <p className="text-center text-base font-semibold text-ink sm:text-lg">
-          Precisión diagnóstica: Upa Harness 90% · LLM solo 92,5%
-        </p>
+        <div className="text-center">
+          <p className="text-base font-semibold text-ink sm:text-lg">
+            <span aria-hidden="true">🎯 </span>Precisión diagnóstica: Upa
+            Harness 100% · LLM solo 90%
+          </p>
+          <p className="text-xs text-ink-soft">
+            Mismos 10 casos pediátricos no urgentes del set de 18 sintéticos:
+            Upa Harness (Jev) 10/10 · LLM solo 9/10.{" "}
+            <a
+              className="underline hover:text-brand-deep"
+              href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/results/REPORT.md"
+            >
+              Ver en evals/
+            </a>
+          </p>
+        </div>
         <div className="rounded-2xl border-2 border-brand bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-display text-2xl text-ink">

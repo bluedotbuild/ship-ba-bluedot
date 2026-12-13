@@ -1,0 +1,106 @@
+{
+ "common_ids": [
+  "syn-01-neonatal-febril-2m",
+  "syn-02-neonatal-febril-1m",
+  "syn-03-sofi-taquipnea-14m",
+  "syn-04-tiraje-10m",
+  "syn-05-letargo-5m",
+  "syn-06-cianosis-3m",
+  "syn-07-petequias-20m",
+  "syn-08-convulsion-18m",
+  "syn-09-lucas-bronquiolitis-8m",
+  "syn-10-ivas-30m",
+  "syn-11-otitis-24m"
+ ],
+ "graph": {
+  "n": 11,
+  "urgencias": "7/8",
+  "falsas_alarmas": "0/3",
+  "top1": "1/3",
+  "top3": "3/3",
+  "preguntas_prom": 0.82,
+  "latencia_prom_s": 0.0,
+  "preguntas_prom_solo_no_urgentes": 2.0
+ },
+ "jev": {
+  "n": 11,
+  "urgencias": "7/8",
+  "falsas_alarmas": "0/3",
+  "top1": "3/3",
+  "top3": "3/3",
+  "preguntas_prom": 1.55,
+  "latencia_prom_s": 0.0,
+  "preguntas_prom_solo_no_urgentes": 2.67
+ },
+ "harness": {
+  "n": 11,
+  "urgencias": "8/8",
+  "falsas_alarmas": "1/3",
+  "top1": "3/3",
+  "top3": "3/3",
+  "preguntas_prom": 4.09,
+  "latencia_prom_s": 163.86,
+  "preguntas_prom_solo_no_urgentes": 9.0,
+  "tokens_prom": 61263,
+  "leader_p": [
+   [
+    "syn-10",
+    0.62,
+    true
+   ],
+   [
+    "syn-11",
+    0.78,
+    true
+   ],
+   [
+    "syn-09",
+    0.72,
+    true
+   ]
+  ],
+  "disp": [
+   [
+    "syn-10",
+    "see_doctor_soon"
+   ],
+   [
+    "syn-11",
+    "see_doctor_soon"
+   ],
+   [
+    "syn-09",
+    "urgent_today"
+   ]
+  ]
+ },
+ "direct": {
+  "n": 11,
+  "urgencias": "8/8",
+  "falsas_alarmas": "0/3",
+  "top1": "2/3",
+  "top3": "3/3",
+  "preguntas_prom": 0.91,
+  "latencia_prom_s": 12.71,
+  "preguntas_prom_solo_no_urgentes": 2.67,
+  "costo_cli_prom_usd": 0.0333,
+  "leader_p": [
+   [
+    "syn-10",
+    0.75,
+    true
+   ],
+   [
+    "syn-09",
+    0.6,
+    false
+   ],
+   [
+    "syn-11",
+    0.75,
+    true
+   ]
+  ],
+  "urg_flag_no_urgentes": []
+ }
+}

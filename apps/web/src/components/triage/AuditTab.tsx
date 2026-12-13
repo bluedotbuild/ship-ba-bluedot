@@ -214,7 +214,7 @@ function OnlineProposalPanel({
       )}
       {signature?.kind === "signed" && signatureValid && (
         <p role="status" className="rounded-lg border-2 border-blue-800 bg-blue-50 p-2 text-sm text-blue-950">
-          <b>✓ Firmado por {DOCTOR} en el server</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires" })} (hora de Buenos Aires)
+          <b>✓ Firmado por {DOCTOR} en el server</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires", hourCycle: "h23" })} (hora de Buenos Aires)
           <br />
           <span className="font-mono text-xs">
             signatureHash {signature.signatureHash?.slice(0, 16)} · proposalHash {signature.proposalHash.slice(0, 16)} · revision {signature.revision} · head {signature.headHash.slice(0, 12)}
@@ -614,7 +614,7 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
             )}
             {signature?.kind === "signed" && signatureValid && (
               <p role="status" className="rounded-lg border-2 border-blue-800 bg-blue-50 p-2 text-sm text-blue-950">
-                <b>✓ Firmado por {DOCTOR}</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires" })} (hora de Buenos Aires)
+                <b>✓ Firmado por {DOCTOR}</b> · {new Date(signature.signedAt).toLocaleString("es-AR", { timeZone: "America/Buenos_Aires", hourCycle: "h23" })} (hora de Buenos Aires)
                 <br />
                 <span className="font-mono text-xs">
                   proposalHash {signature.proposalHash.slice(0, 16)} · revision {signature.revision} · head {signature.headHash.slice(0, 12)}

@@ -12,6 +12,7 @@
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",
     "@upa/contracts": "workspace:*",
+    "@upa/harness": "workspace:*",
     "@upa/triage-core": "workspace:*",
     "@upa/ui-generativa": "workspace:*",
     "@xyflow/react": "^13.1.0",

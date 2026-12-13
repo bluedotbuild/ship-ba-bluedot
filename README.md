@@ -9,6 +9,7 @@ Monorepo de Blue Dot Build para **Ship BA 2026**.
 - `packages/triage-core` — `@upa/triage-core`: motor determinístico de triage pediátrico (circuit breaker, contrafactuales, SHA-256 canónico, replay de 200 casos). Isomórfico: corre igual en Vercel y offline en el browser
 - `docs/` — documentación y material del evento
 - `ui-generativa/` — `@upa/ui-generativa`: prototipo de UI generativa para el chat de triage. `apps/web` lo publica en **`/ui`** (chat) y **`/ui?galeria`** (galería), con la API en `/api/ui/*`. Ver `ui-generativa/README.md`
+- `harness/` — `@upa/harness`: demo experimental de un orquestador de preguntas estilo MAI-DxO (panel de 7 roles que elige la próxima pregunta para el cuidador, con chequeo de seguridad determinístico). `apps/web` lo publica en **`/harness`**, con la API en `/api/harness/*` (AI Gateway por OIDC en Vercel; sin credencial corre con el motor Mock). Ver `harness/README.md`
 
 ## Comandos
 

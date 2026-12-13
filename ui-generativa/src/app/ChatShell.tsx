@@ -80,7 +80,8 @@ function buildThread(messages: ChatMessage[]): ThreadItem[] {
   return items
 }
 
-export function ChatShell() {
+/** `apiBase`: prefijo de la API ('/api' en Vite; '/api/ui' dentro de apps/web). */
+export function ChatShell({ apiBase = '/api' }: { apiBase?: string } = {}) {
   const [settings, setSettings] = useState<Settings>({ locale: 'es-AR', profile: 'low' })
   const [debug, setDebug] = useState(false)
   const settingsRef = useRef(settings)
@@ -89,7 +90,7 @@ export function ChatShell() {
   const transport = useMemo(
     () =>
       new DefaultChatTransport<ChatMessage>({
-        api: '/api/chat',
+        api: `${apiBase}/chat`,
         prepareSendMessagesRequest: ({ messages }) => ({ body: { messages, ...settingsRef.current } }),
       }),
     [],
@@ -149,7 +150,7 @@ export function ChatShell() {
 
   return (
     <div className="mx-auto flex h-dvh max-w-xl flex-col bg-paper">
-      <DemoBar settings={settings} onChange={changeSettings} debug={debug} onDebug={setDebug} />
+      <DemoBar apiBase={apiBase} settings={settings} onChange={changeSettings} debug={debug} onDebug={setDebug} />
 
       <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pb-4 pt-3">
         {items.map((it) => {
@@ -343,20 +344,32 @@ function Composer({ disabled, placeholder, sendLabel, onSend }: { disabled: bool
 }
 
 /** Barra de DEMO (no es parte de la UI para usuarios finales). */
-function DemoBar({ settings, onChange, debug, onDebug }: { settings: Settings; onChange: (s: Partial<Settings>) => void; debug: boolean; onDebug: (d: boolean) => void }) {
+function DemoBar({
+  apiBase,
+  settings,
+  onChange,
+  debug,
+  onDebug,
+}: {
+  apiBase: string
+  settings: Settings
+  onChange: (s: Partial<Settings>) => void
+  debug: boolean
+  onDebug: (d: boolean) => void
+}) {
   const [clientId, setClientId] = useState('…')
   const [sound, setSound] = useState(soundEnabled())
   useEffect(() => {
-    fetch('/api/info')
+    fetch(`${apiBase}/info`)
       .then((r) => r.json())
       .then((j: { client_id: string }) => setClientId(j.client_id))
       .catch(() => setClientId('?'))
-  }, [])
+  }, [apiBase])
   const sel = `min-h-10 rounded-lg border border-slate-600 bg-slate-700 px-2 text-sm text-white ${FOCUS}`
   const btn = `min-h-10 rounded-lg border border-slate-600 px-2 text-sm ${FOCUS}`
   return (
     <header className="flex flex-wrap items-center gap-2 bg-ink px-2 py-1.5 text-white">
-      <a href="/?galeria" className={`text-sm font-bold text-amber-300 underline-offset-4 hover:underline ${FOCUS}`}>Galería</a>
+      <a href="?galeria" className={`text-sm font-bold text-amber-300 underline-offset-4 hover:underline ${FOCUS}`}>Galería</a>
       <select aria-label="Idioma" className={sel} value={settings.locale} onChange={(e) => onChange({ locale: e.target.value as Locale })}>
         <option value="es-AR">Español</option>
         <option value="en">English</option>

@@ -1,6 +1,9 @@
 # Prototipo de UI generativa: chat de triage pediátrico
 
-> **En este monorepo:** es una carpeta independiente (npm, con su propio `package-lock.json`), **fuera del workspace de pnpm** (`apps/*`, `packages/*`), así no toca el lockfile ni el CI. Se corre desde acá: `cd ui-generativa && npm install && npm run dev`. Más adelante se integra con `@upa/contracts` y `@upa/triage-core`.
+> **En este monorepo:** es el paquete `@upa/ui-generativa` del workspace de pnpm.
+> - **Publicado:** `apps/web` lo monta en **`/ui`** (chat) y **`/ui?galeria`** (galería), con la API en `/api/ui/*`.
+> - **Standalone:** con Vite, `pnpm install` en la raíz y después `cd ui-generativa && pnpm dev`.
+> - **Proveedor en Vercel:** Claude Code no corre ahí. Se usa `LLM_PROVIDER=gateway` + `AI_GATEWAY_API_KEY`, o mock si no hay variables.
 
 
 Capa de UI para un chat de triage pediátrico pensado para personas con baja alfabetización. Recibe un **nodo de pregunta** del árbol clínico, que arma otro equipo, y muestra **una pregunta por pantalla**. La interfaz la elige una IA, pero solo dentro de un **catálogo cerrado** de componentes.

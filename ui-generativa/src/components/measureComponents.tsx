@@ -6,8 +6,8 @@
  */
 import { Check, Minus, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from './ui/button'
+import { cn } from '../lib/utils'
 import { feedback } from '../app/feedback'
 import type { BodyOptionSpec, ChoiceOptionSpec, ComponentOf } from '../catalog/components'
 import type { Locale } from '../contract/node'

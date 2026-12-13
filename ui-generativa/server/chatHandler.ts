@@ -99,6 +99,8 @@ export function chatStream(body: ChatRequestBody, abortSignal?: AbortSignal) {
 
 /** Log sin datos personales: ids, reglas, latencias. Las dudas escritas NO se registran. */
 async function logTurn(r: TurnResult) {
+  // En Vercel el disco es de solo lectura: no hay log en archivo (los logs de la función alcanzan).
+  if (process.env.VERCEL) return console.log(JSON.stringify({ mode: 'turn', key: r.key, generated_by: r.spec.generated_by, latency_ms: r.latency_ms }))
   const line = {
     at: new Date().toISOString(),
     mode: 'turn',

@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
+/* Escanear las clases de este paquete también cuando lo compila otra app (apps/web). */
+@source "./";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {

@@ -56,7 +56,7 @@ export function Gallery() {
   return (
     <div className="min-h-dvh bg-paper">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-ink px-3 py-2 text-white">
-        <a href="/" className={`mr-auto rounded-md text-sm font-bold underline-offset-4 hover:underline ${FOCUS}`}>
+        <a href="?" className={`mr-auto rounded-md text-sm font-bold underline-offset-4 hover:underline ${FOCUS}`}>
           ← Volver al chat
         </a>
         <select aria-label="Idioma" className={sel} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>

@@ -2,3 +2,8 @@
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+
+# Copiados de ui-generativa en dev/build (scripts/copy-ui-assets.mjs)
+/public/pictograms/
+# Logs locales del chat de /ui (en Vercel van a la consola)
+/logs/

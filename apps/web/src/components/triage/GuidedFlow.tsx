@@ -30,7 +30,7 @@ import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
 
 const DOCTOR = "Dr. Pablo Alfaro";
 
-const STEPS = ["Caso base", "Consulta", "Preguntas", "Diagnóstico LLM", "Posibles diagnósticos", "Tratamiento"] as const;
+const STEPS = ["Caso base", "Consulta", "Jev decide", "Pregunta", "Corte", "Vista médico", "Tratamiento enviado"] as const;
 
 export interface BaseDraft {
   childName: string;
@@ -166,7 +166,7 @@ const LEVEL_META = {
 
 function Stepper({ current, done }: { current: number; done: number }) {
   return (
-    <ol aria-label="Etapas del flujo" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+    <ol aria-label="Etapas del flujo" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
       {STEPS.map((label, i) => {
         const state = i < done ? "done" : i === current ? "current" : "todo";
         return (
@@ -278,7 +278,7 @@ export function GuidedFlow() {
   const consulted = !!session && session.log.some((l) => l.kind !== "base");
   // Jev decide por turno: urgencia / preguntar / cortar. El piso de seguridad del motor va primero.
   const jev: JevDecision | null = useMemo(() => {
-    if (!session || !e || !consulted || !session.state.base) return null;
+    if (!session || !e || !session.state.base) return null;
     const skip = new Set(session.skipped);
     return jevDecide({
       ageMonths: session.state.base.ageMonths,
@@ -306,6 +306,28 @@ export function GuidedFlow() {
   const coreStop = session && e && consulted ? explainStop(e, coreQuestion !== null, session.skipped) : null;
   // El motor habilitó el diagnóstico, pero recién se corta cuando Jev decide «cortar» (IG baja, top alto o tope).
   const stop = coreStop && (coreStop.kind !== "ready" || jev?.action === "stop") ? coreStop : null;
+
+  /** Barra narradora: 1 línea en lenguaje simple con lo que está pasando en este paso. */
+  function narrate(): string {
+    const q = (x: number) => x.toFixed(2).replace(".", ",");
+    if (!session) return "Paso 1 · Cargá el caso base: la edad y el peso definen qué reglas de urgencia aplican y las dosis.";
+    const nQ = jev?.counts.questionsAlive ?? 8;
+    const nD = jev?.counts.dxAlive ?? 6;
+    if (!consulted) return "Paso 2 · Contá la consulta con tus palabras. Jev arranca con " + nQ + " preguntas posibles y " + nD + " diagnósticos en juego.";
+    if (busy) return "Jev decide · el motor analiza la respuesta y recalcula la probabilidad de cada diagnóstico…";
+    if (signature) return "Paso 7 · Pablo envió el tratamiento: la familia ya ve el plan del lado izquierdo.";
+    if (stop?.kind === "tripped") return "⚠ Jev escala: el protocolo detectó una urgencia y corta el interrogatorio. La familia ve qué hacer ya y Pablo ve la alerta.";
+    if (stop) {
+      const top = jev?.posterior[0];
+      if (dx.kind === "ok") return selectedDx ? "Paso 6 · Pablo eligió el diagnóstico: revisa el tratamiento y lo envía." : "Paso 6 · Vista médico: Pablo ve los 3 diagnósticos más probables y elige uno.";
+      return "Paso 5 · Jev corta: " + (jev?.stopReason === "confident" && top ? top.label + " ya pasó el " + Math.round(top.probability * 100) + " %" : jev?.stopReason === "question_cap" ? "llegó al tope de preguntas" : jev?.stopReason === "low_information" ? "ninguna pregunta restante aporta más de 0,1 bits" : "ya no quedan preguntas útiles") + ". Le pasa todo al LLM.";
+    }
+    if (jev?.action === "ask" && jev.forced === "safety") return "Paso 3 · Jev evalúa " + nQ + " preguntas posibles, pero primero va una pregunta de seguridad: ese dato todavía puede convertir el caso en urgencia.";
+    if (jev?.action === "ask" && jev.forced === "required") return "Paso 3 · Jev pide un dato obligatorio del protocolo: sin él no se puede cerrar el caso.";
+    const c = jev?.candidates[0];
+    if (jev?.action === "ask" && c) return "Paso 4 · Jev evalúa " + nQ + " preguntas posibles y elige «" + c.short + "»" + (c.separates ? " porque separa " + c.separates[0] + " de " + c.separates[1] : "") + " (" + q(c.bits) + " bits).";
+    return "Jev decide el próximo paso…";
+  }
   /** Cuando Jev corta (o hay urgencia), el panel derecho pasa a lo que ve Pablo; «Ver grafo» vuelve al grafo. */
   const showDoctor = !!stop && rightTab === "doctor";
 
@@ -436,9 +458,10 @@ export function GuidedFlow() {
     else setError("No se pudo enviar el tratamiento: " + res.reason + (res.message ? " · " + res.message : ""));
   };
 
-  const current = !session ? 0 : !consulted ? 1 : !stop ? 2 : stop.kind === "tripped" ? -1 : stop.kind !== "ready" ? 2 : dx.kind !== "ok" ? 3 : !selectedDx ? 4 : 5;
+  const current = !session ? 0 : !consulted ? 1 : !stop ? (busy ? 2 : 3) : stop.kind === "tripped" ? 5 : stop.kind !== "ready" ? 4 : dx.kind !== "ok" ? 4 : 5;
   // Urgencia disparada: las preguntas terminaron (✓) y el flujo ambulatorio no sigue (no queda ninguna etapa «actual»).
-  const done = signature ? 6 : stop?.kind === "tripped" ? 3 : current;
+  const done = signature ? 7 : current;
+  const narration = narrate();
   const lastLog = logs[logs.length - 1];
   const transportNote = session?.onlineLost
     ? "↺ Fallback local: " + session.onlineLost
@@ -449,8 +472,12 @@ export function GuidedFlow() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Stepper current={current} done={done} />
+        <Stepper current={signature ? -1 : current} done={done} />
       </div>
+      <p role="status" aria-live="polite" className="rounded-xl border-2 border-indigo-800 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-950">
+        <span aria-hidden="true">🗣 </span>
+        {narration}
+      </p>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span role="status" className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-950">
           {transportNote}
@@ -905,8 +932,8 @@ export function GuidedFlow() {
                 </>
               ) : (
                 <>
-                  {jev && <JevDecideCard jev={jev} />}
                   {jev && <JevGraph jev={jev} prev={jevPrev} />}
+                  {jev && consulted && <JevDecideCard jev={jev} />}
                   {jevHistory.length > 0 && <JevEvolution history={jevHistory} />}
             {!consulted && logs[0] && <ExplanationCard log={logs[0]} title="Con solo el caso base, el motor ya podó:" />}
             {consulted && lastLog && <ExplanationCard log={lastLog} title={"Qué pasó en este paso: " + lastLog.title} />}

@@ -70,12 +70,7 @@ export function JevGraph({ jev, prev }: { jev: JevDecision; prev?: JevDecision |
   const before = (id: string) => prev?.posterior.find((p) => p.id === id)?.probability ?? null;
   return (
     <section aria-label="Grafo de Jev" className="flex min-w-0 flex-col gap-3 rounded-xl border-2 border-slate-400 bg-white p-3 text-sm">
-      <h3 className="font-bold text-slate-900">Grafo de Jev · se corta en vivo</h3>
-      <div className="flex flex-wrap gap-2 text-xs font-semibold">
-        <span className="rounded-full border-2 border-slate-600 px-2 py-0.5">Preguntas posibles: {c.questionsTotal} → {c.questionsAlive}</span>
-        <span className="rounded-full border-2 border-slate-600 px-2 py-0.5">Diagnósticos vivos: {c.dxTotal} → {c.dxAlive}</span>
-        <span className="rounded-full border-2 border-slate-600 px-2 py-0.5">Incertidumbre: {bits(jev.entropyBits)} bits</span>
-      </div>
+      <h3 className="font-bold text-slate-900">Jev en vivo · % de cada diagnóstico y preguntas que se cortan</h3>
       <div aria-label="Top 3 de diagnósticos en vivo">
         <p className="mb-1 text-xs font-bold text-slate-900">Top 3 en vivo (se recalcula con cada respuesta)</p>
         <ol className="flex flex-col gap-1.5">
@@ -101,8 +96,13 @@ export function JevGraph({ jev, prev }: { jev: JevDecision; prev?: JevDecision |
           })}
         </ol>
       </div>
+      <div className="flex flex-wrap gap-2 text-xs font-semibold">
+        <span className="rounded-full border-2 border-slate-600 px-2 py-0.5">Preguntas posibles: {c.questionsTotal} → {c.questionsAlive}</span>
+        <span className="rounded-full border-2 border-slate-600 px-2 py-0.5">Diagnósticos vivos: {c.dxTotal} → {c.dxAlive}</span>
+        <span className="rounded-full border-2 border-slate-600 px-2 py-0.5">Incertidumbre: {bits(jev.entropyBits)} bits</span>
+      </div>
       <div>
-        <p className="mb-1 text-xs font-bold text-slate-900">Banco de preguntas</p>
+        <p className="mb-1 text-xs font-bold text-slate-900">Universo de preguntas: Jev elige ★ y corta ✂</p>
         <ul className="grid gap-1.5 sm:grid-cols-2">
           {jev.questions.map((q) => {
             const m = Q_STATE[q.state];

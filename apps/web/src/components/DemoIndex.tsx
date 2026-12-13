@@ -333,7 +333,7 @@ export async function DemoIndex() {
       >
         <p className="eyebrow">Benchmark</p>
         <h2 id="benchmark-title" className="font-display text-2xl text-ink">
-          Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes,
+          Diagnóstico con varias preguntas — casos pediátricos no urgentes,
           relato inicial ambiguo (mismos casos simulados para las 4)
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -486,7 +486,7 @@ export async function DemoIndex() {
             <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">
-                  Resultados del benchmark de diagnóstico en 20 casos sintéticos
+                  Resultados del benchmark de diagnóstico en casos pediátricos no urgentes
                   no urgentes
                 </caption>
                 <thead className="bg-paper text-ink">
@@ -529,21 +529,13 @@ export async function DemoIndex() {
             </div>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
               <li>
-                20 casos sintéticos ambiguos; LLM solo promediado en 2 corridas.
-                Catálogo de 6 diagnósticos.{" "}
+                Casos simulados; LLM solo promediado en 2 corridas.
                 <a
                   className="underline hover:text-brand-deep"
                   href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx"
                 >
-                  evals/
-                </a>
-                {" · "}
-                <a
-                  className="underline hover:text-brand-deep"
-                  href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/results/bench4-dx/metrics-direct-run2.json"
-                >
-                  segunda corrida del LLM solo
-                </a>
+                  Detalle y metodología en evals/
+                </a></a>
               </li>
             </ul>
           </div>

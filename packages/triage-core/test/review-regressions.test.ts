@@ -231,3 +231,35 @@ describe("review-v3 de GPT-6.3-Astra (high)", () => {
   });
 });
 
+
+describe("review-v4 de GPT-6.3-Astra (high)", () => {
+  const T3 = "2026-12-13T03:20:00-03:00";
+  it("P0 el modelo no impide que nazca la alerta aunque el valor autoritativo previo de temperatura sea normal", () => {
+    const facts = [
+      rule("age_months", 2, { source: "base_profile", observedAt: "2026-10-13T00:00:00-03:00" }),
+      rule("temperature_c", 37), rule("respiratory_rate", 36),
+      rule("intercostal_retractions", false, { observedAt: T2 }),
+      model("temperature_c", 39), model("age_months", 8),
+    ];
+    const e = evaluateTriage({ facts });
+    expect(e.status).toBe("tripped");
+    expect(e.triggeredRuleIds).toContain("FEVER_NEONATAL");
+    expect(e.canProceedToDiagnosis).toBe(false);
+    // Una medición autoritativa de temperatura normal sí la corrige.
+    expect(evaluateTriage({ facts: [...facts, rule("temperature_c", 37, { observedAt: T3 })] }).triggeredRuleIds).not.toContain("FEVER_NEONATAL");
+  });
+
+  it("P0 reformatear birthDate (mismo instante) no genera evidencia de edad ni apaga la alerta", () => {
+    const s0 = createCaseState({ caseId: "c-fmt", base: LUCAS_BASE });
+    const r1 = reduceTurn(s0, {
+      turnId: "t1", observedAt: T1,
+      ruleFacts: [rule("age_months", 2), rule("temperature_c", 39), rule("respiratory_rate", 36), rule("intercostal_retractions", false)],
+    });
+    const r2 = reduceTurn(r1.state, { turnId: "t2", observedAt: T2, modelFacts: [model("temperature_c", 37)] });
+    const r3 = reduceTurn(r2.state, { turnId: "t3", observedAt: T3, base: { ...LUCAS_BASE, birthDate: new Date(Date.parse(LUCAS_BASE.birthDate)).toISOString() } });
+    expect(r3.audit.input.ruleFacts).toEqual([]);
+    expect(r3.evaluation.status).toBe("tripped");
+    expect(verifyCaseAuditChain(r3.state.audit, { protocol: PEDIATRIC_PROTOCOL }).ok).toBe(true);
+  });
+});
+

@@ -266,12 +266,38 @@ export function consolidateObservations(
   // Latch: S_t proyectado solo con cambios autoritativos posteriores. states[0] = vacío → estado puramente autoritativo.
   const final = valuesOf(snap.eff);
   const latchedBy = new Map<string, Map<FactSlotId, Value>>();
-  for (const history of [states, anchoredStates]) {
-    for (let i = 0; i < history.length; i++) {
-      const proj = new Map(history[i]!);
-      for (let j = i; j < strongEvents.length; j++) for (const [slot, value] of strongEvents[j]!) proj.set(slot, value);
-      for (const rule of protocol.rules) {
-        if (!latchedBy.has(rule.id) && evalCondition(rule.when, (x) => proj.get(x)) === true) latchedBy.set(rule.id, proj);
+  // En cada instante, cada slot puede tomar su valor vigente o su valor anclado (el autoritativo que el modelo
+  // contradijo): la regla se enclava si ALGUNA combinación la dispara. Los cambios autoritativos posteriores fijan el slot.
+  for (let i = 0; i < states.length; i++) {
+    const cand = new Map<FactSlotId, Value[]>();
+    for (const src of [states[i]!, anchoredStates[i]!]) {
+      for (const [slot, value] of src) {
+        const list = cand.get(slot) ?? [];
+        if (!list.includes(value)) list.push(value);
+        cand.set(slot, list);
+      }
+    }
+    for (let j = i; j < strongEvents.length; j++) for (const [slot, value] of strongEvents[j]!) cand.set(slot, [value]);
+    for (const rule of protocol.rules) {
+      if (latchedBy.has(rule.id)) continue;
+      const slots = [...slotsInCondition(rule.when)].sort();
+      const pick = new Map<FactSlotId, Value>();
+      const search = (k: number): boolean => {
+        if (k === slots.length) return evalCondition(rule.when, (x) => pick.get(x)) === true;
+        const options = cand.get(slots[k]!) ?? [];
+        if (options.length === 0) return search(k + 1);
+        for (const v of [...options].sort(compareValues)) {
+          pick.set(slots[k]!, v);
+          if (search(k + 1)) return true;
+        }
+        pick.delete(slots[k]!);
+        return false;
+      };
+      if (search(0)) {
+        const proj = new Map<FactSlotId, Value>();
+        for (const [slot, list] of cand) proj.set(slot, list[0]!);
+        for (const [slot, v] of pick) proj.set(slot, v);
+        latchedBy.set(rule.id, proj);
       }
     }
   }

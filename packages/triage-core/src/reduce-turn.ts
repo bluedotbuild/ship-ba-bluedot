@@ -114,7 +114,7 @@ export function reduceTurn(state: CaseState, input: TurnInput): TurnResult {
   const stamp = { turnId: input.turnId, observedAt: input.observedAt, accepted: false };
   const ruleFacts: SlotObservation[] = rawRule.map((f) => ({ ...f, ...stamp }));
   // Solo un cambio efectivo de edad/nacimiento es evidencia nueva de edad: corregir el peso no re-afirma la edad.
-  const ageChanged = input.base != null && (state.base === null || input.base.ageMonths !== state.base.ageMonths || input.base.birthDate !== state.base.birthDate);
+  const ageChanged = input.base != null && (state.base === null || input.base.ageMonths !== state.base.ageMonths || Date.parse(input.base.birthDate) !== Date.parse(state.base.birthDate));
   if (input.base && baseChanged && ageChanged) {
     // Corrección del perfil: la edad nueva es evidencia autoritativa de este turno (no "desde el nacimiento").
     const id = "base:age_months@" + input.turnId;

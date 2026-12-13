@@ -309,7 +309,7 @@ export async function DemoIndex() {
         <p className="eyebrow">Benchmark</p>
         <h2 id="benchmark-title" className="font-display text-2xl text-ink">
           Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes,
-          relato inicial ambiguo (mismo padre simulado para las 4)
+          relato inicial ambiguo (mismos casos simulados para las 4)
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border-2 border-brand bg-brand-tint p-5">

@@ -75,7 +75,7 @@ Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com
 
 Harness (panel de LLMs): corrida en repetición sin límite de tiempo; resultados en evals/ cuando termine.
 
-Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes, relato inicial ambiguo (mismo padre simulado para las 4):
+Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes, relato inicial ambiguo (mismos casos simulados para las 4):
 
 | Versión | Top-1 dx | Falsas urgencias | Preguntas prom. | Tiempo | Costo/caso |
 |---|---|---|---|---|---|

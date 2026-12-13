@@ -1,0 +1,50 @@
+{
+  "node_id": "q_fast_breathing",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "q_fast_breathing_text",
+      "role": "instruction",
+      "text": "Mirá el pecho o la panza. Tocá el botón cada vez que sube, durante 1 minuto."
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_fast_breathing_audio",
+      "text": "Mirá el pecho o la panza. Tocá el botón cada vez que sube, durante 1 minuto."
+    },
+    {
+      "type": "CountTimer",
+      "id": "q_fast_breathing_counter",
+      "duration_s": 60,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure",
+        "audio_text": "No sé"
+      },
+      "min_target_px": 64
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_fast_breathing_confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_fast_breathing_help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "Cada vez que el pecho sube es una respiración. Contá sin despertar al niño o niña: tocá el botón cada vez que sube, durante 1 minuto.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

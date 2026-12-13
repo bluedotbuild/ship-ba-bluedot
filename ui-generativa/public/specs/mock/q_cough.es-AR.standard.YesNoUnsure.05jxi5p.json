@@ -1,0 +1,48 @@
+{
+  "node_id": "q_cough",
+  "locale": "es-AR",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "¿Tiene tos o le cuesta respirar?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "answer",
+      "options": [
+        {
+          "code": "yes",
+          "label": "Sí",
+          "pictogram_id": "pg.yes"
+        },
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: tos; respirar con esfuerzo.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

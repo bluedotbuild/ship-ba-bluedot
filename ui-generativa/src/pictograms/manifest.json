@@ -1,0 +1,505 @@
+{
+  "_warning": "PLACEHOLDERS: reemplazar antes de cualquier piloto. Licencia requerida: compatible con uso comercial/gubernamental. NO usar ARASAAC (CC BY-NC-SA). NO generar con modelos de imagen.",
+  "pictograms": [
+    {
+      "id": "pg.yes",
+      "concept": {
+        "es-AR": "sí",
+        "en": "yes"
+      },
+      "file": "/pictograms/pg.yes.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "yes"
+      ]
+    },
+    {
+      "id": "pg.no",
+      "concept": {
+        "es-AR": "no",
+        "en": "no"
+      },
+      "file": "/pictograms/pg.no.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "no"
+      ]
+    },
+    {
+      "id": "pg.unsure",
+      "concept": {
+        "es-AR": "no sé",
+        "en": "don't know"
+      },
+      "file": "/pictograms/pg.unsure.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "unsure"
+      ]
+    },
+    {
+      "id": "pg.fever",
+      "concept": {
+        "es-AR": "fiebre / calor en el cuerpo",
+        "en": "fever"
+      },
+      "file": "/pictograms/pg.fever.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.cough",
+      "concept": {
+        "es-AR": "tos",
+        "en": "cough"
+      },
+      "file": "/pictograms/pg.cough.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.breathing",
+      "concept": {
+        "es-AR": "respiración",
+        "en": "breathing"
+      },
+      "file": "/pictograms/pg.breathing.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.drink",
+      "concept": {
+        "es-AR": "tomar líquido / pecho",
+        "en": "drink / breastfeed"
+      },
+      "file": "/pictograms/pg.drink.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.vomit",
+      "concept": {
+        "es-AR": "vomitar",
+        "en": "vomit"
+      },
+      "file": "/pictograms/pg.vomit.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.convulsion",
+      "concept": {
+        "es-AR": "convulsión / ataque",
+        "en": "convulsion / fit"
+      },
+      "file": "/pictograms/pg.convulsion.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.awake",
+      "concept": {
+        "es-AR": "despierto/a, normal",
+        "en": "awake, normal"
+      },
+      "file": "/pictograms/pg.awake.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "awake"
+      ]
+    },
+    {
+      "id": "pg.sleepy",
+      "concept": {
+        "es-AR": "con mucho sueño",
+        "en": "very sleepy"
+      },
+      "file": "/pictograms/pg.sleepy.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "sleepy_wakes"
+      ]
+    },
+    {
+      "id": "pg.hard_to_wake",
+      "concept": {
+        "es-AR": "no se despierta",
+        "en": "cannot be woken"
+      },
+      "file": "/pictograms/pg.hard_to_wake.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "hard_to_wake"
+      ]
+    },
+    {
+      "id": "pg.face_0",
+      "concept": {
+        "es-AR": "no duele",
+        "en": "no hurt"
+      },
+      "file": "/pictograms/pg.face_0.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "pain_none"
+      ]
+    },
+    {
+      "id": "pg.face_1",
+      "concept": {
+        "es-AR": "duele un poco",
+        "en": "hurts a little"
+      },
+      "file": "/pictograms/pg.face_1.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "pain_little"
+      ]
+    },
+    {
+      "id": "pg.face_2",
+      "concept": {
+        "es-AR": "duele bastante",
+        "en": "hurts more"
+      },
+      "file": "/pictograms/pg.face_2.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "pain_more"
+      ]
+    },
+    {
+      "id": "pg.face_3",
+      "concept": {
+        "es-AR": "duele mucho",
+        "en": "hurts a lot"
+      },
+      "file": "/pictograms/pg.face_3.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "pain_lot"
+      ]
+    },
+    {
+      "id": "pg.baby",
+      "concept": {
+        "es-AR": "bebé",
+        "en": "baby"
+      },
+      "file": "/pictograms/pg.baby.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.child",
+      "concept": {
+        "es-AR": "niño/a",
+        "en": "child"
+      },
+      "file": "/pictograms/pg.child.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.timer",
+      "concept": {
+        "es-AR": "reloj / contar tiempo",
+        "en": "timer"
+      },
+      "file": "/pictograms/pg.timer.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.thermometer",
+      "concept": {
+        "es-AR": "termómetro",
+        "en": "thermometer"
+      },
+      "file": "/pictograms/pg.thermometer.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": []
+    },
+    {
+      "id": "pg.rash",
+      "concept": {
+        "es-AR": "manchas en la piel",
+        "en": "skin rash"
+      },
+      "file": "/pictograms/pg.rash.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "rash"
+      ]
+    },
+    {
+      "id": "pg.diarrhea",
+      "concept": {
+        "es-AR": "caca líquida",
+        "en": "watery poo"
+      },
+      "file": "/pictograms/pg.diarrhea.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "diarrhea"
+      ]
+    },
+    {
+      "id": "pg.runny_nose",
+      "concept": {
+        "es-AR": "mocos",
+        "en": "runny nose"
+      },
+      "file": "/pictograms/pg.runny_nose.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "runny_nose"
+      ]
+    },
+    {
+      "id": "pg.red_eyes",
+      "concept": {
+        "es-AR": "ojos rojos",
+        "en": "red eyes"
+      },
+      "file": "/pictograms/pg.red_eyes.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "red_eyes"
+      ]
+    },
+    {
+      "id": "pg.none",
+      "concept": {
+        "es-AR": "nada de esto",
+        "en": "none of these"
+      },
+      "file": "/pictograms/pg.none.svg",
+      "license": "CC0-1.0 (placeholder propio)",
+      "source": "Generado en este repo con scripts/make-placeholder-pictograms.ts (emoji del sistema sobre fondo de color)",
+      "status": "placeholder",
+      "default_for_codes": [
+        "none"
+      ]
+    },
+    {
+      "id": "pg.obs_face",
+      "concept": {
+        "es-AR": "cara",
+        "en": "face"
+      },
+      "file": "/pictograms/healthicons/face-neutral.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "face"
+      ]
+    },
+    {
+      "id": "pg.obs_legs",
+      "concept": {
+        "es-AR": "piernas",
+        "en": "legs"
+      },
+      "file": "/pictograms/healthicons/leg.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "legs"
+      ]
+    },
+    {
+      "id": "pg.obs_activity",
+      "concept": {
+        "es-AR": "movimiento del cuerpo",
+        "en": "activity"
+      },
+      "file": "/pictograms/healthicons/baby-0306m.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "activity"
+      ]
+    },
+    {
+      "id": "pg.obs_cry",
+      "concept": {
+        "es-AR": "llanto",
+        "en": "cry"
+      },
+      "file": "/pictograms/healthicons/face-crying.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "cry"
+      ]
+    },
+    {
+      "id": "pg.obs_consolability",
+      "concept": {
+        "es-AR": "consuelo",
+        "en": "consolability"
+      },
+      "file": "/pictograms/healthicons/child-care.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "consolability"
+      ]
+    },
+    {
+      "id": "pg.hi_face_calm",
+      "concept": {
+        "es-AR": "cara tranquila",
+        "en": "calm face"
+      },
+      "file": "/pictograms/healthicons/face-calm.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "face_0",
+        "cry_0"
+      ]
+    },
+    {
+      "id": "pg.hi_face_not_ok",
+      "concept": {
+        "es-AR": "cara de molestia",
+        "en": "frowning face"
+      },
+      "file": "/pictograms/healthicons/face-not-ok.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "face_1"
+      ]
+    },
+    {
+      "id": "pg.hi_face_clenched",
+      "concept": {
+        "es-AR": "dientes apretados",
+        "en": "clenched teeth"
+      },
+      "file": "/pictograms/healthicons/face-nervous.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "face_2"
+      ]
+    },
+    {
+      "id": "pg.hi_face_crying",
+      "concept": {
+        "es-AR": "llora un poco",
+        "en": "crying"
+      },
+      "file": "/pictograms/healthicons/face-crying.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "cry_1"
+      ]
+    },
+    {
+      "id": "pg.hi_face_loud_crying",
+      "concept": {
+        "es-AR": "llora fuerte",
+        "en": "loudly crying"
+      },
+      "file": "/pictograms/healthicons/face-loudly-crying.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "cry_2",
+        "consol_2"
+      ]
+    },
+    {
+      "id": "pg.hi_face_happy",
+      "concept": {
+        "es-AR": "contento",
+        "en": "content"
+      },
+      "file": "/pictograms/healthicons/face-happy.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "consol_0"
+      ]
+    },
+    {
+      "id": "pg.hi_child_care",
+      "concept": {
+        "es-AR": "lo sostienen / lo calman",
+        "en": "held and comforted"
+      },
+      "file": "/pictograms/healthicons/child-care.svg",
+      "license": "CC0-1.0",
+      "source": "Health Icons (https://healthicons.org), npm healthicons@3.1.0, sin cambios",
+      "status": "third_party",
+      "default_for_codes": [
+        "consol_1"
+      ]
+    }
+  ]
+}

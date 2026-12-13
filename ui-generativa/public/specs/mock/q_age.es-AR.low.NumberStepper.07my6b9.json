@@ -1,0 +1,39 @@
+{
+  "node_id": "q_age",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "¿Cuántos meses tiene tu hijo o hija?"
+    },
+    {
+      "type": "NumberStepper",
+      "id": "answer",
+      "min": 0,
+      "max": 144,
+      "step": 1,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: edad en meses; un año son 12 meses.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

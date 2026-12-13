@@ -1,0 +1,69 @@
+{
+  "node_id": "q_lethargic",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "q_lethargic_progress"
+    },
+    {
+      "type": "DangerAlert",
+      "id": "q_lethargic_alert",
+      "text": "¿Cómo está de despierto o despierta?"
+    },
+    {
+      "type": "AudioPrompt",
+      "id": "q_lethargic_audio",
+      "text": "¿Cómo está de despierto o despierta?"
+    },
+    {
+      "type": "PictogramChoice",
+      "id": "q_lethargic_choice",
+      "layout": "list",
+      "options": [
+        {
+          "code": "awake",
+          "label": "Despierto, como siempre",
+          "pictogram_id": "pg.awake",
+          "audio_text": "Despierto, como siempre"
+        },
+        {
+          "code": "sleepy_wakes",
+          "label": "Con mucho sueño, pero se despierta",
+          "pictogram_id": "pg.sleepy",
+          "audio_text": "Con mucho sueño, pero se despierta"
+        },
+        {
+          "code": "hard_to_wake",
+          "label": "No se despierta o casi no responde",
+          "pictogram_id": "pg.hard_to_wake",
+          "audio_text": "No se despierta o casi no responde"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure",
+          "audio_text": "No sé"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "q_lethargic_help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "Si lo llamás o lo tocás, ¿se despierta y te mira?",
+      "generated": true
+    },
+    {
+      "type": "ConfirmReadback",
+      "id": "q_lethargic_confirm",
+      "prompt_label": "Elegiste:",
+      "confirm_label": "Sí, es eso",
+      "change_label": "Cambiar"
+    }
+  ],
+  "generated_by": "llm"
+}

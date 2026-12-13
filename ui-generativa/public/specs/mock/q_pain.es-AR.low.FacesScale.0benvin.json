@@ -1,0 +1,58 @@
+{
+  "node_id": "q_pain",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "¿Cuánto duele?"
+    },
+    {
+      "type": "FacesScale",
+      "id": "answer",
+      "options": [
+        {
+          "code": "pain_none",
+          "label": "No duele",
+          "pictogram_id": "pg.face_0"
+        },
+        {
+          "code": "pain_little",
+          "label": "Duele un poco",
+          "pictogram_id": "pg.face_1"
+        },
+        {
+          "code": "pain_more",
+          "label": "Duele bastante",
+          "pictogram_id": "pg.face_2"
+        },
+        {
+          "code": "pain_lot",
+          "label": "Duele mucho",
+          "pictogram_id": "pg.face_3"
+        },
+        {
+          "code": "unsure",
+          "label": "No sé",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: elegir la carita que se parece a cómo se siente.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

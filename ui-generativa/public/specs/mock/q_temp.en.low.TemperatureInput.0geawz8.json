@@ -1,0 +1,41 @@
+{
+  "node_id": "q_temp",
+  "locale": "en",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "If you took the temperature, what did the thermometer say?"
+    },
+    {
+      "type": "TemperatureInput",
+      "id": "answer",
+      "min": 34,
+      "max": 42,
+      "step": 0.1,
+      "decimals": 1,
+      "unit_label": "°C",
+      "unsure_option": {
+        "code": "unsure",
+        "label": "I don't know",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "If you took the temperature, what did the thermometer say?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

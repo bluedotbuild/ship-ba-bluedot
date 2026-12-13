@@ -1,0 +1,37 @@
+{
+  "node_id": "q_fast_breathing",
+  "locale": "es-AR",
+  "literacy_profile": "low",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Mirá el pecho o la panza. Tocá el botón cada vez que sube, durante 1 minuto."
+    },
+    {
+      "type": "CountTimer",
+      "id": "answer",
+      "duration_s": 60,
+      "unsure_option": {
+        "code": "unsure",
+        "label": "No sé",
+        "pictogram_id": "pg.unsure"
+      },
+      "min_target_px": 72
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "No entiendo",
+      "rephrase_text": "En otras palabras: cada vez que el pecho sube es una respiración; contar sin despertar.",
+      "generated": true
+    }
+  ],
+  "generated_by": "llm"
+}

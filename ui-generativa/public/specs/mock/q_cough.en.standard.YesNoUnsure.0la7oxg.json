@@ -1,0 +1,48 @@
+{
+  "node_id": "q_cough",
+  "locale": "en",
+  "literacy_profile": "standard",
+  "components": [
+    {
+      "type": "ProgressDots",
+      "id": "progress"
+    },
+    {
+      "type": "TextBlock",
+      "id": "question",
+      "role": "question",
+      "text": "Does your child have a cough or trouble breathing?"
+    },
+    {
+      "type": "YesNoUnsure",
+      "id": "answer",
+      "options": [
+        {
+          "code": "no",
+          "label": "No",
+          "pictogram_id": "pg.no"
+        },
+        {
+          "code": "yes",
+          "label": "Yes",
+          "pictogram_id": "pg.yes"
+        },
+        {
+          "code": "unsure",
+          "label": "I don't know",
+          "pictogram_id": "pg.unsure"
+        }
+      ],
+      "min_target_px": 56
+    },
+    {
+      "type": "HelpButton",
+      "id": "help",
+      "action": "rephrase",
+      "label": "I don't understand",
+      "rephrase_text": "Does your child have a cough or trouble breathing?",
+      "generated": false
+    }
+  ],
+  "generated_by": "llm"
+}

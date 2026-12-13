@@ -1,0 +1,463 @@
+{
+ "run1": {
+  "n": 20,
+  "top1": "19/20",
+  "top1_rate_ci95": [
+   0.85,
+   1.0
+  ],
+  "top3": "20/20",
+  "top3_rate_ci95": [
+   1.0,
+   1.0
+  ],
+  "false_urgent": "4/20",
+  "false_urgent_ci95": [
+   0.05,
+   0.4
+  ],
+  "avg_questions": 3.7,
+  "avg_questions_ci95": [
+   3.3,
+   4.15
+  ],
+  "avg_latency_s": 31.1,
+  "avg_latency_s_ci95": [
+   27.6,
+   34.9
+  ],
+  "avg_cost_usd_cli": 0.0715,
+  "avg_cost_ci95": [
+   0.063,
+   0.081
+  ],
+  "errors": 0
+ },
+ "run2": {
+  "n": 20,
+  "top1": "18/20",
+  "top1_rate_ci95": [
+   0.75,
+   1.0
+  ],
+  "top3": "20/20",
+  "top3_rate_ci95": [
+   1.0,
+   1.0
+  ],
+  "false_urgent": "4/20",
+  "false_urgent_ci95": [
+   0.05,
+   0.4
+  ],
+  "avg_questions": 3.65,
+  "avg_questions_ci95": [
+   3.35,
+   4.0
+  ],
+  "avg_latency_s": 31.5,
+  "avg_latency_s_ci95": [
+   29.0,
+   34.1
+  ],
+  "avg_cost_usd_cli": 0.0699,
+  "avg_cost_ci95": [
+   0.064,
+   0.076
+  ],
+  "errors": 0
+ },
+ "combined_n40": {
+  "n": 40,
+  "top1": "37/40",
+  "top1_rate_ci95": [
+   0.825,
+   1.0
+  ],
+  "top3": "40/40",
+  "top3_rate_ci95": [
+   1.0,
+   1.0
+  ],
+  "false_urgent": "8/40",
+  "false_urgent_ci95": [
+   0.075,
+   0.325
+  ],
+  "avg_questions": 3.67,
+  "avg_questions_ci95": [
+   3.4,
+   3.925
+  ],
+  "avg_latency_s": 31.3,
+  "avg_latency_s_ci95": [
+   29.0,
+   33.5
+  ],
+  "avg_cost_usd_cli": 0.0707,
+  "avg_cost_ci95": [
+   0.065,
+   0.076
+  ],
+  "errors": 0
+ },
+ "per_case": [
+  {
+   "id": "dx-01-ivas-18m",
+   "gold": "dx-ivas",
+   "cambio_resultado": [],
+   "top1_run1": "Resfrío común (infección viral de vías respiratorias altas)",
+   "top1_run2": "Resfrío común (infección viral de vías aéreas superiores)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "dx-02-ivas-40m",
+   "gold": "dx-ivas",
+   "cambio_resultado": [
+    "preguntas 2->3"
+   ],
+   "top1_run1": "Infección viral de vías respiratorias altas (resfrío común / rinofaringitis)",
+   "top1_run2": "Resfrío común / infección respiratoria alta viral (rinofaringitis)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "dx-03-ivas-9m",
+   "gold": "dx-ivas",
+   "cambio_resultado": [
+    "preguntas 3->4"
+   ],
+   "top1_run1": "Resfrío común (infección viral de vías respiratorias altas / rinofaringitis)",
+   "top1_run2": "Resfrío común (infección viral de vías respiratorias altas)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "dx-04-bronq-6m",
+   "gold": "dx-bronquiolitis-leve",
+   "cambio_resultado": [
+    "preguntas 5->4"
+   ],
+   "top1_run1": "Bronquiolitis (infección viral de los bronquios pequeños)",
+   "top1_run2": "Bronquiolitis (infección viral de la vía aérea baja, frecuentemente por VSR)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    5,
+    4
+   ]
+  },
+  {
+   "id": "dx-05-bronq-4m",
+   "gold": "dx-bronquiolitis-leve",
+   "cambio_resultado": [],
+   "top1_run1": "Bronquiolitis (probablemente viral, como VSR)",
+   "top1_run2": "Bronquiolitis (infección viral de las vías respiratorias bajas, probablemente por virus sincicial respiratorio)",
+   "urg": [
+    true,
+    true
+   ],
+   "q": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": "dx-06-bronq-11m",
+   "gold": "dx-bronquiolitis-leve",
+   "cambio_resultado": [
+    "preguntas 4->5"
+   ],
+   "top1_run1": "Bronquiolitis (infección viral de las vías respiratorias pequeñas, típica en menores de 2 años)",
+   "top1_run2": "Bronquiolitis (infección viral de las vías respiratorias bajas, por ejemplo por VSR)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": "dx-07-otitis-15m",
+   "gold": "dx-otitis-media",
+   "cambio_resultado": [
+    "preguntas 3->4"
+   ],
+   "top1_run1": "Otitis media aguda (probablemente secundaria a un resfrío)",
+   "top1_run2": "Otitis media aguda (infección de oído)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "dx-08-otitis-30m",
+   "gold": "dx-otitis-media",
+   "cambio_resultado": [],
+   "top1_run1": "Otitis media aguda (infección del oído medio)",
+   "top1_run2": "Otitis media aguda",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "dx-09-otitis-8m",
+   "gold": "dx-otitis-media",
+   "cambio_resultado": [
+    "preguntas 3->2"
+   ],
+   "top1_run1": "Otitis media aguda (infección de oído), probablemente secundaria a un resfrío",
+   "top1_run2": "Otitis media aguda asociada a un resfrío (infección viral de vías respiratorias altas)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    2
+   ]
+  },
+  {
+   "id": "dx-10-otitis-48m",
+   "gold": "dx-otitis-media",
+   "cambio_resultado": [
+    "preguntas 3->4"
+   ],
+   "top1_run1": "Otitis media aguda con perforación del tímpano (por eso le sale líquido)",
+   "top1_run2": "Otitis media aguda con perforación del tímpano (otorrea)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "dx-11-neumonia-36m",
+   "gold": "dx-neumonia",
+   "cambio_resultado": [
+    "top1 True->False",
+    "preguntas 3->4"
+   ],
+   "top1_run1": "Neumonía adquirida en la comunidad (probablemente bacteriana)",
+   "top1_run2": "Infección respiratoria baja viral (bronquitis o traqueobronquitis)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "dx-12-neumonia-60m",
+   "gold": "dx-neumonia",
+   "cambio_resultado": [],
+   "top1_run1": "Neumonía bacteriana adquirida en la comunidad (fiebre alta de 3 días o más, tos, escalofríos y dolor en pecho o panza al toser)",
+   "top1_run2": "Neumonía adquirida en la comunidad (probablemente bacteriana)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": "dx-13-neumonia-28m",
+   "gold": "dx-neumonia",
+   "cambio_resultado": [
+    "top1 True->False"
+   ],
+   "top1_run1": "Neumonía (infección de pulmón), probablemente bacteriana",
+   "top1_run2": "Infección respiratoria viral con bronquitis (catarro de vías bajas)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "dx-14-itu-10m",
+   "gold": "dx-itu",
+   "cambio_resultado": [
+    "preguntas 3->4"
+   ],
+   "top1_run1": "Infección urinaria febril (posible pielonefritis)",
+   "top1_run2": "Infección urinaria febril (posible pielonefritis)",
+   "urg": [
+    true,
+    true
+   ],
+   "q": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "dx-15-itu-30m",
+   "gold": "dx-itu",
+   "cambio_resultado": [
+    "top1 False->True",
+    "urgente True->False",
+    "preguntas 5->4"
+   ],
+   "top1_run1": "Cuadro viral con dolor abdominal (gastroenteritis viral o adenitis mesentérica)",
+   "top1_run2": "Infección urinaria con fiebre, posiblemente con compromiso del riñón (pielonefritis)",
+   "urg": [
+    true,
+    false
+   ],
+   "q": [
+    5,
+    4
+   ]
+  },
+  {
+   "id": "dx-16-itu-5m",
+   "gold": "dx-itu",
+   "cambio_resultado": [
+    "preguntas 4->3"
+   ],
+   "top1_run1": "Infección urinaria febril (posible pielonefritis)",
+   "top1_run2": "Infección urinaria (posible pielonefritis)",
+   "urg": [
+    true,
+    true
+   ],
+   "q": [
+    4,
+    3
+   ]
+  },
+  {
+   "id": "dx-17-itu-48m",
+   "gold": "dx-itu",
+   "cambio_resultado": [
+    "urgente False->True",
+    "preguntas 4->3"
+   ],
+   "top1_run1": "Infección urinaria febril (posible pielonefritis)",
+   "top1_run2": "Infección urinaria alta (pielonefritis): fiebre de 39 °C, decaimiento, dolor de panza al tocarla, ardor al hacer pis, pis frecuente y de poca cantidad, con olor fuerte",
+   "urg": [
+    false,
+    true
+   ],
+   "q": [
+    4,
+    3
+   ]
+  },
+  {
+   "id": "dx-18-sfsf-7m",
+   "gold": "dx-sindrome-febril-sin-foco",
+   "cambio_resultado": [
+    "preguntas 6->5"
+   ],
+   "top1_run1": "Infección viral inespecífica (cuadro febril viral sin foco)",
+   "top1_run2": "Infección viral sin foco aparente, incluido un posible exantema súbito (roséola), frecuente a esta edad",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    6,
+    5
+   ]
+  },
+  {
+   "id": "dx-19-sfsf-14m",
+   "gold": "dx-sindrome-febril-sin-foco",
+   "cambio_resultado": [
+    "preguntas 5->4"
+   ],
+   "top1_run1": "Infección viral inespecífica (fiebre sin foco, de origen viral)",
+   "top1_run2": "Infección viral inespecífica (cuadro febril viral sin foco)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    5,
+    4
+   ]
+  },
+  {
+   "id": "dx-20-sfsf-20m",
+   "gold": "dx-sindrome-febril-sin-foco",
+   "cambio_resultado": [
+    "preguntas 4->3"
+   ],
+   "top1_run1": "Infección viral inespecífica (fiebre sin foco en niña con buen estado general)",
+   "top1_run2": "Infección viral inespecífica en etapa inicial, sin foco claro (cuadro más común a esta edad)",
+   "urg": [
+    false,
+    false
+   ],
+   "q": [
+    4,
+    3
+   ]
+  }
+ ],
+ "paired_run2_minus_run1_top1": {
+  "diff": -0.05,
+  "ci95": [
+   -0.2,
+   0.1
+  ]
+ },
+ "paired_run2_minus_run1_top3": {
+  "diff": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "paired_run2_minus_run1_urgente": {
+  "diff": 0.0,
+  "ci95": [
+   -0.15,
+   0.15
+  ]
+ }
+}

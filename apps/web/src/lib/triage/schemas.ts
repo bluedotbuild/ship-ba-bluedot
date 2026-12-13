@@ -132,8 +132,9 @@ export type ConsultRequestBody = z.infer<typeof ConsultRequestSchema>;
 
 /** Respuestas al banco de preguntas de Jev (no son hechos del protocolo: no entran al decisionHash). */
 export const BankAnswersSchema = z
-  .array(z.object({ questionId: z.enum(JEV_QUESTION_BANK.map((q) => q.id) as [string, ...string[]]), answer: z.enum(["yes", "no", "unsure"]), source: z.enum(["relato", "pregunta"]) }))
-  .max(32);
+  .array(z.object({ questionId: z.enum(JEV_QUESTION_BANK.filter((q) => !q.coreSlot).map((q) => q.id) as [string, ...string[]]), answer: z.enum(["yes", "no", "unsure"]), source: z.enum(["relato", "pregunta"]) }))
+  .max(16)
+  .refine((list) => new Set(list.map((a) => a.questionId)).size === list.length, { message: "bankAnswers: una respuesta por pregunta" });
 
 export const DiagnoseRequestSchema = z.object({
   caseId: CaseIdSchema,

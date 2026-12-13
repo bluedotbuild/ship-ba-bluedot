@@ -30,7 +30,7 @@ import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
 
 const DOCTOR = "Dr. Pablo Alfaro";
 
-const STEPS = ["Caso base", "Consulta", "Preguntas", "Diagnóstico LLM", "Posibles diagnósticos", "Tratamiento"] as const;
+const STEPS = ["Caso base", "Consulta", "Jev decide", "Pregunta", "Corte", "Vista médico", "Tratamiento enviado"] as const;
 
 export interface BaseDraft {
   childName: string;
@@ -166,7 +166,7 @@ const LEVEL_META = {
 
 function Stepper({ current, done }: { current: number; done: number }) {
   return (
-    <ol aria-label="Etapas del flujo" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+    <ol aria-label="Etapas del flujo" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
       {STEPS.map((label, i) => {
         const state = i < done ? "done" : i === current ? "current" : "todo";
         return (
@@ -278,14 +278,15 @@ export function GuidedFlow() {
   const consulted = !!session && session.log.some((l) => l.kind !== "base");
   // Jev decide por turno: urgencia / preguntar / cortar. El piso de seguridad del motor va primero.
   const jev: JevDecision | null = useMemo(() => {
-    if (!session || !e || !consulted || !session.state.base) return null;
+    if (!session || !e || !session.state.base) return null;
     const skip = new Set(session.skipped);
     return jevDecide({
       ageMonths: session.state.base.ageMonths,
       status: e.status,
       triggeredRuleIds: e.triggeredRuleIds,
       canProceedToDiagnosis: e.canProceedToDiagnosis,
-      needsManualReview: e.needsManualReview,
+      // «No sé» en lo que queda de seguridad u obligatorio: el motor no habilita el diagnóstico → revisión manual (Jev no sigue).
+      needsManualReview: e.needsManualReview || (!e.canProceedToDiagnosis && !e.isTerminal && consulted && e.flippableSlots.every((f) => skip.has(f.slot)) && e.missingRequired.every((x) => skip.has(x))),
       safetySlots: e.isTerminal ? [] : e.flippableSlots.filter((f) => !skip.has(f.slot)).map((f) => f.slot),
       missingRequired: e.missingRequired.filter((s) => !skip.has(s)),
       facts: e.normalizedFacts,
@@ -306,6 +307,28 @@ export function GuidedFlow() {
   const coreStop = session && e && consulted ? explainStop(e, coreQuestion !== null, session.skipped) : null;
   // El motor habilitó el diagnóstico, pero recién se corta cuando Jev decide «cortar» (IG baja, top alto o tope).
   const stop = coreStop && (coreStop.kind !== "ready" || jev?.action === "stop") ? coreStop : null;
+
+  /** Barra narradora: 1 línea en lenguaje simple con lo que está pasando en este paso. */
+  function narrate(): string {
+    const q = (x: number) => x.toFixed(2).replace(".", ",");
+    if (!session) return "Paso 1 · Cargá el caso base: la edad y el peso definen qué reglas de urgencia aplican y las dosis.";
+    const nQ = jev?.counts.questionsAlive ?? 8;
+    const nD = jev?.counts.dxAlive ?? 6;
+    if (!consulted) return "Paso 2 · Contá la consulta con tus palabras. Jev arranca con " + nQ + " preguntas posibles y " + nD + " diagnósticos en juego.";
+    if (busy) return "Jev decide · el motor analiza la respuesta y recalcula la probabilidad de cada diagnóstico…";
+    if (signature) return "Paso 7 · Pablo envió el tratamiento: la familia ya ve el plan del lado izquierdo.";
+    if (stop?.kind === "tripped") return "⚠ Jev escala: el protocolo detectó una urgencia y corta el interrogatorio. La familia ve qué hacer ya y Pablo ve la alerta.";
+    if (stop) {
+      const top = jev?.posterior[0];
+      if (dx.kind === "ok") return selectedDx ? "Paso 6 · Pablo eligió el diagnóstico: revisa el tratamiento y lo envía." : "Paso 6 · Vista médico: Pablo ve los 3 diagnósticos más probables y elige uno.";
+      return "Paso 5 · Jev corta: " + (jev?.stopReason === "confident" && top ? top.label + " ya pasó el " + Math.round(top.probability * 100) + " %" : jev?.stopReason === "question_cap" ? "llegó al tope de preguntas" : jev?.stopReason === "low_information" ? "ninguna pregunta restante aporta más de 0,1 bits" : "ya no quedan preguntas útiles") + ". Le pasa todo al LLM.";
+    }
+    if (jev?.action === "ask" && jev.forced === "safety") return "Paso 3 · Jev evalúa " + nQ + " preguntas posibles, pero primero va una pregunta de seguridad: ese dato todavía puede convertir el caso en urgencia.";
+    if (jev?.action === "ask" && jev.forced === "required") return "Paso 3 · Jev pide un dato obligatorio del protocolo: sin él no se puede cerrar el caso.";
+    const c = jev?.candidates[0];
+    if (jev?.action === "ask" && c) return "Paso 4 · Jev evalúa " + nQ + " preguntas posibles y elige «" + c.short + "»" + (c.separates ? " porque separa " + c.separates[0] + " de " + c.separates[1] : "") + " (" + q(c.bits) + " bits).";
+    return "Jev decide el próximo paso…";
+  }
   /** Cuando Jev corta (o hay urgencia), el panel derecho pasa a lo que ve Pablo; «Ver grafo» vuelve al grafo. */
   const showDoctor = !!stop && rightTab === "doctor";
 
@@ -436,9 +459,10 @@ export function GuidedFlow() {
     else setError("No se pudo enviar el tratamiento: " + res.reason + (res.message ? " · " + res.message : ""));
   };
 
-  const current = !session ? 0 : !consulted ? 1 : !stop ? 2 : stop.kind === "tripped" ? -1 : stop.kind !== "ready" ? 2 : dx.kind !== "ok" ? 3 : !selectedDx ? 4 : 5;
+  const current = !session ? 0 : !consulted ? 1 : !stop ? (busy ? 2 : 3) : stop.kind === "tripped" ? 5 : stop.kind !== "ready" ? 4 : dx.kind !== "ok" ? 4 : 5;
   // Urgencia disparada: las preguntas terminaron (✓) y el flujo ambulatorio no sigue (no queda ninguna etapa «actual»).
-  const done = signature ? 6 : stop?.kind === "tripped" ? 3 : current;
+  const done = signature ? 7 : current;
+  const narration = narrate();
   const lastLog = logs[logs.length - 1];
   const transportNote = session?.onlineLost
     ? "↺ Fallback local: " + session.onlineLost
@@ -449,8 +473,12 @@ export function GuidedFlow() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Stepper current={current} done={done} />
+        <Stepper current={signature ? -1 : current} done={done} />
       </div>
+      <p role="status" aria-live="polite" className="rounded-xl border-2 border-indigo-800 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-950">
+        <span aria-hidden="true">🗣 </span>
+        {narration}
+      </p>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span role="status" className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-950">
           {transportNote}
@@ -660,12 +688,12 @@ export function GuidedFlow() {
               <section role="alert" className="flex flex-col gap-2 rounded-xl border-4 border-orange-700 bg-orange-50 p-4 text-orange-950">
                 <p className="text-lg font-bold"><span aria-hidden="true">⚠ </span>Esto es una urgencia</p>
                 <p className="text-base font-bold">{URGENT_GUIDANCE}</p>
-                <p className="text-sm">Ya le avisamos a Pablo. No esperes la respuesta para salir.</p>
+                <p className="text-sm">No esperes ninguna respuesta para salir. (Demo: en esta versión no se envía ningún aviso automático.)</p>
               </section>
             )}
             {stop && stop.kind !== "tripped" && !signature && (
               <section role="status" className="flex flex-col gap-1 rounded-xl border-2 border-blue-800 bg-blue-50 p-4 text-blue-950">
-                <p className="text-base font-bold"><span aria-hidden="true">✓ </span>{stop.kind === "ready" ? "¡Listo! Con esto alcanza. Pablo está revisando tu caso." : "Pablo va a revisar tu caso personalmente."}</p>
+                <p className="text-base font-bold"><span aria-hidden="true">✓ </span>{stop.kind === "ready" ? "¡Listo! Con esto alcanza: tu caso queda listo para que lo revise Pablo." : "Tu caso queda para que lo revise Pablo personalmente."} <span className="font-normal">(Demo: Pablo lo ve en el panel de la derecha.)</span></p>
                 <p className="text-sm">Si mientras tanto aparece algún signo de alarma (le cuesta respirar, está muy dormido, se pone azul), andá a la guardia.</p>
               </section>
             )}
@@ -673,6 +701,7 @@ export function GuidedFlow() {
               <section role="status" aria-label="Plan de Pablo" className="flex flex-col gap-2 rounded-xl border-4 border-blue-800 bg-white p-4 text-sm text-slate-900">
                 <p className="text-lg font-bold text-blue-950"><span aria-hidden="true">✉ </span>Pablo te envió el plan</p>
                 <p><b>Qué tiene, según Pablo:</b> {verified.differentials.find((d) => d.id === selectedDx)?.label}</p>
+                <p><b>Tratamiento:</b> {treatment.label}</p>
                 {treatment.drugs.length > 0 && (
                   <ul className="list-disc pl-5">
                     {treatment.drugs.map((drug) => {
@@ -684,7 +713,7 @@ export function GuidedFlow() {
                 <ul className="list-disc pl-5">
                   {[...plan.specificCare, ...treatment.homeCare.filter((h) => !plan.specificCare.includes(h))].map((h) => <li key={h}>{h}</li>)}
                 </ul>
-                <p><b>Control:</b> {plan.followUp}</p>
+                <p><b>Control:</b> {treatment.id === plan.treatmentId ? plan.followUp : treatment.id === "tx-control-presencial" ? "Evaluación presencial con el pediatra en menos de 24 h." : "El que te indique Pablo. " + plan.followUp}</p>
                 <p className="font-bold text-orange-950"><span aria-hidden="true">⚠ </span>Volvé a la guardia ya si: {treatment.returnPrecautions.join(" · ").toLowerCase()}.</p>
                 <p className="text-xs text-slate-600">Este plan no reemplaza la consulta presencial con un profesional.</p>
               </section>
@@ -805,14 +834,15 @@ export function GuidedFlow() {
                         );
                       })}
                     </div>
-                    {verified && verified.ruleOut.length > 0 && (
+                    {verified && (verified.ruleOut ?? []).length > 0 && (
                       <p className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm text-orange-950">
                         <b>⚑ A descartar (no hay que perderlo):</b> {verified.ruleOut.map((r) => r.label).join(" · ")}. Quedó fuera del top 3, pero Pablo lo tiene que descartar en el control.
                       </p>
                     )}
                     {verified?.jev && jev && (
                       <p className="text-xs text-slate-600">
-                        {verified.jev.jevHash === jev.jevHash ? "✓ Paridad Jev: el server recalculó la misma posterior (jevHash " + jev.jevHash.slice(0, 12) + ")" : "⚠ Paridad Jev: el server calculó otra posterior"} · el LLM recibió las respuestas del banco y la posterior como evidencia.
+                        {verified.jev.jevHash === jev.jevHash ? "✓ Paridad Jev: el servidor recalculó la misma probabilidad por diagnóstico" : "⚠ Paridad Jev: el servidor calculó otra probabilidad"}
+                        {verified.mode === "llm" ? " · el LLM recibió las respuestas y la probabilidad de Jev como evidencia." : ""}
                       </p>
                     )}
                   </>
@@ -905,8 +935,8 @@ export function GuidedFlow() {
                 </>
               ) : (
                 <>
-                  {jev && <JevDecideCard jev={jev} />}
                   {jev && <JevGraph jev={jev} prev={jevPrev} />}
+                  {jev && consulted && <JevDecideCard jev={jev} />}
                   {jevHistory.length > 0 && <JevEvolution history={jevHistory} />}
             {!consulted && logs[0] && <ExplanationCard log={logs[0]} title="Con solo el caso base, el motor ya podó:" />}
             {consulted && lastLog && <ExplanationCard log={lastLog} title={"Qué pasó en este paso: " + lastLog.title} />}

@@ -83,8 +83,8 @@ const HOW_TO: readonly {
 const BENCH_HEAD = [
   "Versión",
   "Urgencias detectadas",
-  "Falsas alarmas",
-  "Top-1 dx",
+  "Falsas alarmas (3 no urgentes)",
+  "Top-1 dx (3 no urgentes)",
   "Latencia",
   "Costo/caso",
 ] as const;

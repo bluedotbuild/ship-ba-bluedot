@@ -64,3 +64,4 @@ export {
 export { mergeRuleAndModelFacts, type FactConflict, type MergeResult } from "./merge";
 export { PEDIATRIC_REPLAY_CASES, generatePediatricReplayCases, type ReplayCase, type ReplayCategory } from "./replay/cases";
 export { runProtocolReplay, type ReplayOutcome, type ReplaySummary, type ReplayChange, type ReplayResult } from "./replay/run";
+export * from "./info-gain";

@@ -373,7 +373,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
     assertRevision(state, body.revision);
     const { turn, decision, base } = assertReady(state);
     const result = await generateDiagnosisProposal(
-      { caseId: state.caseId, revision: state.seq, headHash: turn.traceHash, decision, base },
+      { caseId: state.caseId, revision: state.seq, headHash: turn.traceHash, decision, base, bankAnswers: body.bankAnswers ?? [] },
       { model: diagnosisModel },
     );
     store.proposals.set(result.proposalHash, result.proposal);
@@ -391,6 +391,8 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
       differentials: result.proposal.differentials,
       treatments: result.proposal.treatments,
       plans: result.proposal.plans,
+      ruleOut: result.proposal.ruleOut,
+      jev: result.proposal.jev,
       dosing: result.proposal.dosing,
       disclaimer: result.proposal.disclaimer,
       proposal: result.proposal,

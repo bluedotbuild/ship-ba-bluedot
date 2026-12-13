@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BranchSchema, FactSlotIdSchema, IsoSchema, PatientBaseSchema, SlotObservationSchema, slotValueIssue } from "@upa/contracts";
+import { JEV_QUESTION_BANK } from "@upa/triage-core";
 
 /** Límites duros de la API (anti-abuso). El presupuesto de turnos del protocolo es 8: 24 deja margen para confirmaciones. */
 export const MAX_AUDIT_TURNS = 24;
@@ -129,11 +130,17 @@ export const ConsultRequestSchema = z
   });
 export type ConsultRequestBody = z.infer<typeof ConsultRequestSchema>;
 
+/** Respuestas al banco de preguntas de Jev (no son hechos del protocolo: no entran al decisionHash). */
+export const BankAnswersSchema = z
+  .array(z.object({ questionId: z.enum(JEV_QUESTION_BANK.map((q) => q.id) as [string, ...string[]]), answer: z.enum(["yes", "no", "unsure"]), source: z.enum(["relato", "pregunta"]) }))
+  .max(32);
+
 export const DiagnoseRequestSchema = z.object({
   caseId: CaseIdSchema,
   revision: z.number().int().min(1),
   auditTrail: AuditTrailSchema.min(1),
   headSeal: Hex64.optional(),
+  bankAnswers: BankAnswersSchema.optional(),
 });
 export type DiagnoseRequestBody = z.infer<typeof DiagnoseRequestSchema>;
 

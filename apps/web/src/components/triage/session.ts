@@ -173,7 +173,7 @@ export function markOnlineLost(session: Session, reason: string): Session {
  * 1,5–4 s y el server le da hasta 6 s al extractor (y 15 s al diagnóstico) antes de su propio fallback
  * determinístico: el cliente espera ese presupuesto + margen de transporte para no perder la respuesta del server.
  */
-export const ONLINE_TIMEOUTS_MS = { consult: 8000, diagnose: 18000, sign: 6000 } as const;
+export const ONLINE_TIMEOUTS_MS = { consult: 8000, diagnose: 14000, sign: 6000 } as const;
 export const ONLINE_TIMEOUT_MS = ONLINE_TIMEOUTS_MS.consult;
 
 export type OnlineCallResult<T> =
@@ -358,8 +358,8 @@ export async function applyServerTurn(session: Session, response: unknown, meta:
 }
 
 /** Body exacto de DiagnoseRequestSchema. */
-export function buildDiagnoseBody(link: OnlineLink): DiagnoseRequestBody {
-  return { caseId: link.caseId, revision: link.revision, auditTrail: link.auditTrail as DiagnoseRequestBody["auditTrail"], headSeal: link.headSeal };
+export function buildDiagnoseBody(link: OnlineLink, bankAnswers?: DiagnoseRequestBody["bankAnswers"]): DiagnoseRequestBody {
+  return { caseId: link.caseId, revision: link.revision, auditTrail: link.auditTrail as DiagnoseRequestBody["auditTrail"], headSeal: link.headSeal, ...(bankAnswers ? { bankAnswers: [...bankAnswers] } : {}) };
 }
 
 const DiagnoseResponseShape = z.object({
@@ -401,8 +401,8 @@ export function verifyProposal(link: OnlineLink, data: unknown): { ok: true; dat
 }
 
 /** POST /api/diagnose: diferenciales + planes + dosis determinísticas del server, atados a (revision, headHash). */
-export async function diagnoseOnline(link: OnlineLink): Promise<OnlineCallResult<DiagnoseResponse>> {
-  const res = await postJson<DiagnoseResponse>("/api/diagnose", buildDiagnoseBody(link), ONLINE_TIMEOUTS_MS.diagnose);
+export async function diagnoseOnline(link: OnlineLink, bankAnswers?: DiagnoseRequestBody["bankAnswers"]): Promise<OnlineCallResult<DiagnoseResponse>> {
+  const res = await postJson<DiagnoseResponse>("/api/diagnose", buildDiagnoseBody(link, bankAnswers), ONLINE_TIMEOUTS_MS.diagnose);
   if (!res.ok) return res;
   const v = verifyProposal(link, res.data);
   return v.ok ? { ...res, data: v.data } : { ok: false, status: 200, code: null, reason: v.reason, message: null };

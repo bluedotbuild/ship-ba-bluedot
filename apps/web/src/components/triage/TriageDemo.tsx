@@ -27,7 +27,7 @@ export default function TriageDemo() {
   const [caseId, setCaseId] = useState<DemoCaseId>("lucas");
   const [nonce, setNonce] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
-  const [mode, setMode] = useState<Mode>("offline");
+  const [mode, setMode] = useState<Mode>("online");
   const [tab, setTab] = useState<Tab>("consulta");
   const [renderer, setRenderer] = useState<Renderer>("svg");
   const [busy, setBusy] = useState(false);

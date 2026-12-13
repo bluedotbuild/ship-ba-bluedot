@@ -410,6 +410,31 @@ export async function DemoIndex() {
             </pre>
           </details>
         </div>
+        <div className="rounded-2xl border-2 border-brand bg-brand-tint p-4">
+          <p className="font-display text-xl text-ink">
+            <span aria-hidden="true">🧩 </span>Harness (panel LLM)
+          </p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+            {[
+              "Detectó 8 de 8 urgencias (casos sintéticos)",
+              "Veto de urgencias por reglas, independiente del LLM",
+              "Traé tu LLM: el panel orquesta cualquier modelo",
+            ].map((t) => (
+              <li
+                key={t}
+                className="flex min-w-0 gap-2 rounded-xl border border-line bg-white p-3 text-sm font-semibold text-ink"
+              >
+                <span aria-hidden="true" className="font-bold text-brand-deep">
+                  ✓
+                </span>
+                <span className="min-w-0">{t}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink-soft">
+            Su rerun de diagnóstico está en curso.
+          </p>
+        </div>
         <ul
           aria-label="Lo que muestran los números"
           className="grid gap-2 sm:grid-cols-2"
@@ -430,15 +455,6 @@ export async function DemoIndex() {
         </ul>
         {DX_TABLE_READY && (
           <div className="flex flex-col gap-3">
-            <p className="flex min-w-0 gap-2 rounded-xl border border-line bg-brand-tint p-3 text-sm text-ink">
-              <span aria-hidden="true" className="font-bold text-brand-deep">
-                ✓
-              </span>
-              <span className="min-w-0">
-                <b>Jev:</b> 18/20 correctos y 0 falsas urgencias, en ms y a
-                costo cero.
-              </span>
-            </p>
             <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">

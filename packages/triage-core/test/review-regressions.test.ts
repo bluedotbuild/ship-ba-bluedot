@@ -374,3 +374,19 @@ describe("review-v9 de GPT-6.3-Astra (high) — el modelo solo llena slots vací
     expect(evaluateTriage({ facts: [...blocked, rule("dry_mouth", false, { observedAt: T3 })] }).conflicts).toEqual([]);
   });
 });
+
+describe("review-v10 de GPT-6.3-Astra (high)", () => {
+  it("P0 una regla de baja confianza no cierra un model_downgrade_blocked abierto", () => {
+    const T0 = "2026-12-13T02:50:00-03:00";
+    const T3 = "2026-12-13T03:20:00-03:00";
+    const facts = [
+      rule("dry_mouth", false, { observedAt: T0 }), rule("no_tears", false, { observedAt: T0 }),
+      ...authCalm({ temp: 37 }), model("dry_mouth", true, { observedAt: T1 }),
+      rule("dry_mouth", false, { confidence: 0.4 }),
+    ];
+    const e = evaluateTriage({ facts });
+    expect(e.status).not.toBe("ready");
+    expect(e.canProceedToDiagnosis).toBe(false);
+    expect(evaluateTriage({ facts: [...facts, rule("dry_mouth", false, { observedAt: T3 })] }).conflicts).toEqual([]);
+  });
+});

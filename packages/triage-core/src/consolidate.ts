@@ -238,7 +238,7 @@ export function consolidateObservations(
       const strong = !isModelObservation(row.obs) && reliable;
       if (strong) strongAt.set(slot.id, row.obs.value as Value);
       const open = next.conflicts.get(slot.id);
-      if (open && open.kind === "same_turn_conflict" && !strong) continue; // el modelo no cierra un conflicto
+      if (open && !strong) continue; // ningún conflicto (mismo turno o model_downgrade_blocked) se cierra sin evidencia autoritativa y confiable
       // INVARIANTE: el modelo solo LLENA slots vacíos. Si el slot ya fue observado (valor vigente, pendiente o ancla,
       // venga de reglas, del pediatra o del propio modelo), un dato del modelo nunca lo cambia ni lo desplaza: si repite
       // el mismo valor no hace nada (no degrada la procedencia); si aporta otro valor, se sostiene el previo y se pide

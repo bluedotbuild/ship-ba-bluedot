@@ -6,7 +6,104 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Sistema visual único (mismos tokens y componentes que /harness, sin importar sus archivos). */
+@theme {
+  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --color-paper: #f6f4ef;
+  --color-card: #fffdf9;
+  --color-ink: #1f2a33;
+  --color-ink-soft: #4b5862;
+  --color-ink-mute: #7d8890;
+  --color-line: #e4e0d6;
+  --color-line-soft: #eeebe3;
+  --color-brand: #0e7c86;
+  --color-brand-deep: #0a5d65;
+  --color-brand-tint: #e3f2f3;
+  --color-alert: #c8322b;
+  --color-alert-deep: #a1231d;
+  --color-alert-tint: #fdecea;
+  --color-warn: #b7791f;
+  --color-warn-tint: #fbf3e4;
+  --color-ok: #2f7d4f;
+  --color-ok-tint: #e9f5ee;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-paper);
+    background-image: radial-gradient(1200px 600px at 100% -10%, #e5f1ef 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #f3ece0 0%, transparent 55%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+}
+
+@layer components {
+  .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 1rem; box-shadow: 0 1px 0 rgba(31, 42, 51, 0.03), 0 8px 24px -16px rgba(31, 42, 51, 0.18); }
+  .eyebrow { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-ink-mute); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.75rem; padding: 0.6rem 1.1rem; min-height: 2.75rem; font-weight: 600; font-size: 0.95rem; transition: background-color 150ms, border-color 150ms, transform 100ms, box-shadow 150ms; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--color-brand); color: white; box-shadow: 0 6px 16px -8px rgba(14, 124, 134, 0.7); }
+  .btn-primary:hover { background: var(--color-brand-deep); }
+  .btn-ghost { background: white; color: var(--color-ink); border: 1px solid var(--color-line); }
+  .btn-ghost:hover { border-color: var(--color-brand); color: var(--color-brand-deep); }
+}
+
+/* /graph y /jev: el acento índigo y los grises pasan a la paleta de marca (sin capa: gana sobre cualquier tema importado). Los estados siguen con ícono + texto. */
+html:root {
+  --color-indigo-50: #eef7f7;
+  --color-indigo-100: #e3f2f3;
+  --color-indigo-200: #c4e3e5;
+  --color-indigo-300: #94cdd1;
+  --color-indigo-500: #13909b;
+  --color-indigo-600: #0e7c86;
+  --color-indigo-700: #0c6d76;
+  --color-indigo-800: #0a5d65;
+  --color-indigo-900: #084b52;
+  --color-indigo-950: #063a40;
+  --color-slate-50: #faf8f3;
+  --color-slate-100: #f1eee6;
+  --color-slate-200: #e4e0d6;
+  --color-slate-300: #d6d1c4;
+  --color-slate-400: #a9b0b5;
+  --color-slate-500: #7d8890;
+  --color-slate-600: #5d6a73;
+  --color-slate-700: #4b5862;
+  --color-slate-800: #2f3b44;
+  --color-slate-900: #1f2a33;
+  --color-slate-950: #151d24;
+}
+
+/* ui-generativa (SpecView en /jev) trae su propia paleta en :root: la llevamos a la de /harness. html:root gana por especificidad. */
+html:root {
+  --paper: #f6f4ef;
+  --ink: #1f2a33;
+  --ink-soft: #4b5862;
+  --action: #0e7c86;
+  --action-soft: #e3f2f3;
+  --alert: #c8322b;
+  --alert-soft: #fdecea;
+  --line: #e4e0d6;
+  --card: #fffdf9;
+  --popover: #fffdf9;
+  --muted: #eeebe3;
+  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --background: #f6f4ef;
+  --foreground: #1f2a33;
+}
+html body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  background-image: radial-gradient(1200px 600px at 100% -10%, #e5f1ef 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #f3ece0 0%, transparent 55%);
+  background-attachment: fixed;
 }

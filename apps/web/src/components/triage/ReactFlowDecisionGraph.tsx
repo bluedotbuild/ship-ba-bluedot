@@ -102,6 +102,7 @@ export default function ReactFlowDecisionGraph({ model, selectedId, onSelect }: 
         onNodeClick={(_, n) => onSelect(n.id)}
         nodesDraggable={false}
         nodesConnectable={false}
+        nodesFocusable={false}
         edgesFocusable={false}
         fitView
         fitViewOptions={{ padding: 0.06 }}

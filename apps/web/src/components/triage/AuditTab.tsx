@@ -39,10 +39,9 @@ function demoDifferentials(session: Session): DemoDifferential[] {
   ];
 }
 
-/** "500,0" o "500.5" → número; vacío → 0; cualquier otra cosa → NaN (dosing.ts la bloquea como invalid_prior_dose). */
+/** "500,0" o "500.5" → número; vacío u otra cosa → NaN (dosing.ts lo bloquea como invalid_prior_dose: hay que cargar 0 explícito). */
 function parseLocaleNumber(raw: string): number {
   const s = raw.trim().replace(",", ".");
-  if (s === "") return 0;
   return /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
 }
 
@@ -400,7 +399,7 @@ export function AuditTab({ session, onGoConsult }: { session: Session; onGoConsu
                 ⚠ {signature.message}
               </p>
             )}
-            {invalidInputs && <p className="text-xs font-semibold text-orange-900">⚠ Corregí los datos de dosis previas (número de mg y tomas enteras) para poder firmar.</p>}
+            {invalidInputs && <p className="text-xs font-semibold text-orange-900">⚠ Completá las dosis previas de las últimas 24 h (0 si no recibió; mg y tomas enteras) para poder firmar.</p>}
             {signature?.kind === "signed" && !signatureValid && (
               <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">
                 ⚠ Firma invalidada: la propuesta o el caso cambiaron después de firmar (proposalHash {signature.proposalHash.slice(0, 12)} ≠ {proposalHash ? proposalHash.slice(0, 12) : "—"}, rev {signature.revision} → {state.seq}). Hay que volver a firmar.

@@ -35,8 +35,10 @@ const BOOL_PATTERNS: readonly BoolPattern[] = [
   { slot: "fluid_refusal", neg: [], pos: [/no quiere tomar (?:nada|agua|liquidos?)/, /rechaza (?:los )?liquidos/, /no puede tomar/] },
 ];
 
-/** Negación inmediatamente antes del signo, dentro de la MISMA cláusula. */
-const NEGATION_BEFORE = /\b(?:no|nunca|tampoco|ni|sin)\s+(?:\S+\s+){0,2}$/;
+/** Negación pegada al signo («no convulsionó», «sin petequias»): dato confiable. */
+const NEGATION_ADJACENT = /\b(?:no|nunca|tampoco|ni|sin)\s+$/;
+/** Negación a 1–2 palabras («no tuvo convulsiones»): puede negar otra cosa → solo con confirmación. «sin» nunca se estira. */
+const NEGATION_NEAR = /\b(?:no|nunca|tampoco|ni)\s+(?:\S+\s+){1,2}$/;
 /** Límite de cláusula: puntuación o conectores adversativos/copulativos. */
 const CLAUSE_BREAK = /[.;,:!?]|\b(?:pero|aunque|y|e|o|ahora|despues)\b/g;
 
@@ -49,7 +51,13 @@ function clauseStart(t: string, index: number): number {
   return start;
 }
 
-const isNegated = (t: string, index: number) => NEGATION_BEFORE.test(t.slice(clauseStart(t, index), index));
+/** "adjacent" | "near" | null, siempre dentro de la misma cláusula. */
+function negationOf(t: string, index: number): "adjacent" | "near" | null {
+  const before = t.slice(clauseStart(t, index), index);
+  if (NEGATION_ADJACENT.test(before)) return "adjacent";
+  if (NEGATION_NEAR.test(before)) return "near";
+  return null;
+}
 
 function quoteOf(t: string, index: number, length: number): string {
   return t.slice(Math.max(0, index), Math.min(t.length, index + length)).trim();
@@ -67,13 +75,16 @@ export function extractFactsEs(text: string): ObservationDraft[] {
   const numeric = new Map<FactSlotId, ObservationDraft[]>();
   const addNum = (d: ObservationDraft) => numeric.set(d.slot, [...(numeric.get(d.slot) ?? []), d]);
 
-  // Frecuencia respiratoria: "36 respiraciones (por minuto)", "52 rpm", "12 respiraciones en 15 segundos" → 48 rpm.
-  for (const m of t.matchAll(/(\d{1,3})\s*(?:respiraciones|resp\b|rpm|veces)(?:\s*(?:por minuto|x minuto|\/min))?(?:\s*en\s*(\d{1,2})\s*(?:segundos|seg|s)\b)?/g)) {
+  // Frecuencia respiratoria: "52 rpm", "36 respiraciones por minuto", "12 respiraciones en/cada 15 segundos" → 48 rpm.
+  // "veces" solo cuenta con ventana explícita (nunca "tosió 20 veces"); una cuenta sin ventana entra con confirmación.
+  const RR = /(\d{1,3})\s*(?:respiraciones|resp\b|rpm|veces(?=\s*(?:por minuto|x minuto|\/min|(?:en|cada)\s*\d)))(\s*(?:por minuto|x minuto|\/min))?(?:\s*(?:en|cada)\s*(\d{1,2})\s*(?:segundos|seg|s)\b)?/g;
+  for (const m of t.matchAll(RR)) {
     const n = Number(m[1]);
-    const windowS = m[2] ? Number(m[2]) : null;
-    const v = windowS ? Math.round((n * 60) / windowS) : n;
+    const windowS = m[3] ? Number(m[3]) : null;
     if (windowS !== null && windowS <= 0) continue;
-    if (v >= 0 && v <= 140) addNum({ slot: "respiratory_rate", value: v, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" });
+    const v = windowS ? Math.round((n * 60) / windowS) : n;
+    const explicitRate = /rpm/.test(m[0]) || Boolean(m[2]) || windowS !== null;
+    if (v >= 0 && v <= 140) addNum({ slot: "respiratory_rate", value: v, confidence: explicitRate ? 0.9 : AMBIGUOUS_CONFIDENCE, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" });
     consumed.push([m.index, m.index + m[0].length]);
   }
   // Horas sin orinar: "10 horas sin hacer pis", "no hace pis hace 9 h".
@@ -107,16 +118,18 @@ export function extractFactsEs(text: string): ObservationDraft[] {
   for (const p of BOOL_PATTERNS) {
     let positive: ObservationDraft | null = null;
     let negative: ObservationDraft | null = null;
-    for (const r of p.pos) {
-      for (const m of t.matchAll(new RegExp(r.source, "g"))) {
-        const q = quoteOf(t, m.index, m[0].length);
-        if (isNegated(t, m.index)) negative ??= { slot: p.slot, value: false, confidence: 0.9, quote: "no " + q, source: "parent_text" };
-        else positive ??= { slot: p.slot, value: true, confidence: 0.9, quote: q, source: "parent_text" };
-      }
-    }
+    // Frases de negación explícitas («sin tiraje», «no tiene tiraje») primero: son las más confiables.
     for (const r of p.neg) {
       const m = t.match(r);
       if (m && m.index !== undefined) negative ??= { slot: p.slot, value: false, confidence: 0.9, quote: quoteOf(t, m.index, m[0].length), source: "parent_text" };
+    }
+    for (const r of p.pos) {
+      for (const m of t.matchAll(new RegExp(r.source, "g"))) {
+        const q = quoteOf(t, m.index, m[0].length);
+        const neg = negationOf(t, m.index);
+        if (neg === null) positive ??= { slot: p.slot, value: true, confidence: 0.9, quote: q, source: "parent_text" };
+        else negative ??= { slot: p.slot, value: false, confidence: neg === "adjacent" ? 0.9 : AMBIGUOUS_CONFIDENCE, quote: "no " + q, source: "parent_text" };
+      }
     }
     // Seguridad: la afirmación de un signo de alarma nunca la tapa una negación. Si hay ambas → confirmación.
     if (positive) out.set(p.slot, negative ? { ...positive, confidence: AMBIGUOUS_CONFIDENCE, quote: "contradictorio: «" + positive.quote + "» / «" + negative.quote + "»" } : positive);

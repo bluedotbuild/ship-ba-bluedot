@@ -1,0 +1,24 @@
+{
+  "name": "@upa/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contrato TypeScript + Zod entre el frontend (Fede) y el backend (Miguel) de Upa para Ship BA 2026.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./fixtures": "./src/fixtures/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

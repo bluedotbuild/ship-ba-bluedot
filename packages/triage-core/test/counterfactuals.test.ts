@@ -8,32 +8,42 @@ describe("evaluateWithCounterfactuals", () => {
     const r = evaluateWithCounterfactuals({ base: LUCAS_BASE, facts: [LUCAS_FACT_TEMP, LUCAS_FACT_RR] });
     expect(r.flippableSlots.map((f) => f.slot)).toEqual(["intercostal_retractions"]);
     const f = r.flippableSlots[0]!;
-    expect(f).toMatchObject({ ruleId: "RESP_RETRACTIONS", toBranch: "B_URGENT", adverseValue: true, decisive: true, required: true });
+    expect(f).toMatchObject({ ruleId: "RESP_RETRACTIONS", toBranch: "B_URGENT", adverseValue: true, state: "decisive", required: true });
     expect(f.explanation).toBe("Si \u0060intercostal_retractions = true\u0060, escala a \u0060B_URGENT\u0060 por regla \u0060RESP_RETRACTIONS\u0060");
-    expect(r.isComplete).toBe(false);
-    // Las señales de reporte espontáneo quedan podadas con razón, no bloquean.
-    const seizure = r.prunedSlots.find((p) => p.slot === "seizure")!;
-    expect(seizure).toMatchObject({ reason: "not_screened", ruleId: "SEIZURE_ACTIVE_OR_RECENT" });
+    expect(r.isTerminal).toBe(false);
+    // Las señales de reporte espontáneo son «No interrogadas» (nunca «descartadas») y no bloquean.
+    const seizure = r.notAskedSlots.find((p) => p.slot === "seizure")!;
+    expect(seizure).toMatchObject({ state: "not_asked", notAskedReason: "not_screened", ruleId: "SEIZURE_ACTIVE_OR_RECENT" });
+    expect(seizure.explanation).toContain("No interrogado");
+    expect(r.notAskedSlots).toHaveLength(13);
+    expect(r.prunedSlots.some((p) => p.slot === "seizure")).toBe(false);
   });
 
   it("ordena por prioridad clínica y explica umbrales numéricos y dependencias", () => {
     const r = evaluateWithCounterfactuals({ facts: [obs("age_months", 8)] });
     const ids = r.flippableSlots.map((f) => f.slot);
-    expect(ids).toEqual(["intercostal_retractions", "respiratory_rate"]);
+    // FR primero: bradipnea/apnea (prioridad 3) es más grave que el tiraje; también puede disparar taquipnea < 12 m.
+    expect(ids).toEqual(["respiratory_rate", "intercostal_retractions"]);
     const rr = r.flippableSlots.find((f) => f.slot === "respiratory_rate")!;
-    expect(rr.explanation).toBe("Si \u0060respiratory_rate ≥ 60\u0060, escala a \u0060B_URGENT\u0060 por regla \u0060RESP_TACHYPNEA_UNDER_12M\u0060");
-    // A los 8 meses la temperatura no puede activar FEVER_NEONATAL: podada, pero sigue siendo requerida.
-    const temp = r.prunedSlots.find((p) => p.slot === "temperature_c")!;
-    expect(temp).toMatchObject({ reason: "cannot_flip", required: true });
-    expect(temp.explanation).toContain("FEVER_NEONATAL descartada por age_months = 8");
+    expect(rr).toMatchObject({ state: "decisive", ruleId: "RESP_BRADYPNEA_OR_APNEA", adverseValue: 10 });
+    expect(rr.ruleIds).toEqual(["RESP_BRADYPNEA_OR_APNEA", "RESP_TACHYPNEA_UNDER_12M"]);
+    expect(rr.explanation).toBe("Si \u0060respiratory_rate ≤ 10\u0060, escala a \u0060B_URGENT\u0060 por regla \u0060RESP_BRADYPNEA_OR_APNEA\u0060");
+    // A los 8 meses la temperatura no puede activar FEVER_NEONATAL, pero es requerida: NUNCA se poda.
+    const temp = r.counterfactuals.find((p) => p.slot === "temperature_c")!;
+    expect(temp).toMatchObject({ state: "required_missing", required: true });
+    expect(temp.explanation).toContain("FEVER_NEONATAL");
+    expect(r.prunedSlots.some((p) => p.slot === "temperature_c")).toBe(false);
+    expect(r.decisionGraph.nodes.find((n) => n.id === "slot:temperature_c")?.status).toBe("required_missing");
     expect(r.missingRequired).toContain("temperature_c");
   });
 
-  it("sin edad, la FR depende de la banda: no es decisiva y lo dice", () => {
+  it("sin edad: la taquipnea depende de la banda (conditional), pero la bradipnea es decisiva a cualquier edad", () => {
     const r = evaluateWithCounterfactuals({ facts: [obs("temperature_c", 38.5)] });
     const rr = r.flippableSlots.find((f) => f.slot === "respiratory_rate")!;
-    expect(rr.decisive).toBe(false);
-    expect(rr.alsoNeeds).toEqual(["age_months"]);
+    expect(rr.state).toBe("decisive");
+    expect(rr.ruleId).toBe("RESP_BRADYPNEA_OR_APNEA");
+    expect(rr.ruleIds).toContain("RESP_TACHYPNEA_UNDER_12M");
+    expect(r.decisionGraph.nodes.find((n) => n.id === "rule:RESP_TACHYPNEA_UNDER_12M")?.status).toBe("conditional");
     expect(r.flippableSlots.find((f) => f.slot === "age_months")?.ruleId).toBe("FEVER_NEONATAL");
   });
 
@@ -41,14 +51,17 @@ describe("evaluateWithCounterfactuals", () => {
     const r = evaluateWithCounterfactuals({ facts: [obs("age_months", 8), obs("seizure", true)] });
     expect(r.verdict.status).toBe("tripped");
     expect(r.flippableSlots).toEqual([]);
-    expect(r.prunedSlots.length).toBeGreaterThan(0);
-    expect(r.prunedSlots.every((p) => p.reason === "breaker_tripped")).toBe(true);
-    expect(r.isComplete).toBe(true);
+    expect(r.prunedSlots).toEqual([]);
+    expect(r.notAskedSlots.length).toBeGreaterThan(0);
+    expect(r.notAskedSlots.every((p) => p.notAskedReason === "breaker_tripped")).toBe(true);
+    expect(r.isTerminal).toBe(true);
+    expect(r.canProceedToDiagnosis).toBe(false);
   });
 
-  it("isComplete solo con requeridos completos y flippableSlots vacío", () => {
+  it("canProceedToDiagnosis solo con ready + C_READY_FOR_DX + requeridos completos + sin conflictos", () => {
     const done = evaluateWithCounterfactuals({ facts: calmInfant() });
-    expect(done.isComplete).toBe(true);
+    expect(done.isTerminal).toBe(true);
+    expect(done.canProceedToDiagnosis).toBe(true);
     expect(done.flippableSlots).toEqual([]);
     expect(done.completeness.isComplete).toBe(true);
   });
@@ -65,20 +78,21 @@ describe("evaluateWithCounterfactuals", () => {
     expect(r.verdict.potentialRuleId).toBe("RESP_CYANOSIS");
     expect(r.flippableSlots[0]?.slot).toBe("cyanosis");
     expect(r.flippableSlots[0]?.explanation).toContain("confianza 0.55");
-    expect(r.isComplete).toBe(false);
+    expect(r.isTerminal).toBe(false);
   });
 
-  it("decisionGraph serializable con estados triggered / evaluated_clear / flippable / pruned", () => {
+  it("decisionGraph serializable con estados triggered / evaluated_clear / decisive / not_asked / open", () => {
     const r = evaluateWithCounterfactuals({ base: LUCAS_BASE, facts: [LUCAS_FACT_TEMP, LUCAS_FACT_RR] });
     const g = JSON.parse(JSON.stringify(r.decisionGraph)) as typeof r.decisionGraph;
     expect(g).toEqual(r.decisionGraph);
     const node = (id: string) => g.nodes.find((n) => n.id === id)!;
-    expect(node("slot:intercostal_retractions").status).toBe("flippable");
-    expect(node("rule:RESP_RETRACTIONS").status).toBe("flippable");
+    expect(node("slot:intercostal_retractions").status).toBe("decisive");
+    expect(node("rule:RESP_RETRACTIONS").status).toBe("decisive");
     expect(node("slot:respiratory_rate").status).toBe("evaluated_clear");
     expect(node("rule:RESP_TACHYPNEA_UNDER_12M").status).toBe("evaluated_clear");
-    expect(node("rule:SEIZURE_ACTIVE_OR_RECENT").status).toBe("pruned");
-    expect(node("verdict").status).toBe("flippable");
+    expect(node("rule:SEIZURE_ACTIVE_OR_RECENT").status).toBe("not_asked");
+    expect(node("slot:seizure").status).toBe("not_asked");
+    expect(node("verdict").status).toBe("open");
     for (const e of g.edges) {
       expect(g.nodes.some((n) => n.id === e.from)).toBe(true);
       expect(g.nodes.some((n) => n.id === e.to)).toBe(true);

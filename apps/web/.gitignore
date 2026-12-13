@@ -5,5 +5,7 @@ next-env.d.ts
 
 # Copiados de ui-generativa en dev/build (scripts/copy-ui-assets.mjs)
 /public/pictograms/
+# Build de @upa/harness copiado en dev/build (scripts/copy-ui-assets.mjs)
+/public/harness/
 # Logs locales del chat de /ui (en Vercel van a la consola)
 /logs/

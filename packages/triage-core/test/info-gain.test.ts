@@ -134,3 +134,26 @@ describe("Jev · política de decisión", () => {
     expect(extractBankAnswersFromText("no tiene tos").find((a) => a.questionId === "q-tos")?.answer).toBe("no");
   });
 });
+
+describe("extractor de relato · regresiones Astra #14", () => {
+  const get = (t: string) => Object.fromEntries(extractBankAnswersFromText(t).map((a) => [a.questionId, a.answer]));
+  it("la negación de otra cosa no niega el síntoma", () => {
+    expect(get("No puede dormir por la tos")["q-tos"]).toBe("yes");
+    expect(get("No para de tocarse la oreja")["q-oido"]).toBe("yes");
+    expect(get("No tiene tos")["q-tos"]).toBe("no");
+    expect(get("sin mocos")["q-mocos"]).toBe("no");
+  });
+  it("el jardín como lugar o «primera vez» no convierten al paciente en contacto", () => {
+    expect(get("Mi hijo tiene tos desde que empezó el jardín")["q-tos"]).toBe("yes");
+    expect(get("Por primera vez tiene tos")["q-tos"]).toBe("yes");
+    const c = get("El hermano está resfriado, el bebé tiene tos");
+    expect(c["q-contactos"]).toBe("yes");
+    expect(c["q-tos"]).toBe("yes");
+    expect(get("En el jardín hay muchos resfriados")["q-contactos"]).toBe("yes");
+  });
+  it("decimales y el infinitivo de toser", () => {
+    expect(get("tiene 38,5 desde ayer y tose mucho")["q-dias-fiebre"]).toBe("no");
+    expect(get("tiene 38.5 desde ayer")["q-dias-fiebre"]).toBe("no");
+    expect(get("Empezó a toser anoche")["q-tos"]).toBe("yes");
+  });
+});

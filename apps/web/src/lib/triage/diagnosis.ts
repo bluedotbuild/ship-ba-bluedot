@@ -258,7 +258,20 @@ export function diagnosisModelFromEnv(env: Record<string, string | undefined> = 
   return env.AI_GATEWAY_API_KEY ? gatewayDiagnosisModel(env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL) : null;
 }
 
+/**
+ * El LLM no puede indicar medicamentos ni dosis, ni siquiera en texto libre: si aparece uno, se descarta toda su salida
+ * y se usa el generador determinístico (la indicación sale del catálogo cerrado + calculatePediatricDose).
+ */
+const PRESCRIPTION_TEXT = /\b\d+(?:[.,]\d+)?\s*(?:mg|ml|mcg|µg|g|gotas|cc|comprimidos?)\b|mg\s*\/\s*kg|\bdosis\b|paracetamol|acetaminof|ibuprofeno|ibuprofen|amoxicilina|antibi[oó]tico|salbutamol|corticoide|dipirona|aspirina|cada\s+\d+\s*(?:h|hs|horas)\b/i;
+
+export function containsPrescription(text: string): boolean {
+  return PRESCRIPTION_TEXT.test(text);
+}
+
 function sanitizeModel(out: DiagnosisModelOutput, facts: Facts): { differentials: ProposedDifferential[]; rejected: number } {
+  if (out.differentials.some((d) => containsPrescription(d.label) || containsPrescription(d.reasoning))) {
+    throw new Error("el modelo incluyó medicación o dosis en texto libre: se descarta su salida");
+  }
   let rejected = 0;
   const cite = (slots: readonly string[]): FactSlotId[] => {
     const ok: FactSlotId[] = [];

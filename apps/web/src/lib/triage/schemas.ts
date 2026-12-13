@@ -23,9 +23,12 @@ export type PatientBaseInput = z.infer<typeof PatientBaseInputSchema>;
 
 const SlotValue = z.union([z.number().finite(), z.boolean()]);
 
+/** Slots que el padre responde. age_months queda afuera: la edad sale solo de birthDate (patientBase). */
+export const AnswerableSlotSchema = FactSlotIdSchema.exclude(["age_months"]);
+
 const slotAnswer = <K extends string>(kind: K) =>
   z
-    .object({ kind: z.literal(kind), slot: FactSlotIdSchema, value: SlotValue })
+    .object({ kind: z.literal(kind), slot: AnswerableSlotSchema, value: SlotValue })
     .superRefine((v, ctx) => {
       const issue = slotValueIssue(v.slot, v.value);
       if (issue) ctx.addIssue({ code: "custom", message: issue, path: ["value"] });
@@ -42,6 +45,8 @@ export const TurnInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), text: ShortText(MAX_TEXT_CHARS) }),
   slotAnswer("widget"),
   slotAnswer("confirm"),
+  /** "No sé": no aporta evidencia; el slot sigue abierto. */
+  z.object({ kind: z.literal("unsure"), slot: AnswerableSlotSchema }),
   z.object({
     kind: z.literal("tap_counter"),
     slot: z.literal("respiratory_rate"),

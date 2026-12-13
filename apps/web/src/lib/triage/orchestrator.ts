@@ -29,7 +29,7 @@ import {
 import { TriageHttpError } from "./errors";
 import { extractFacts, modelExtractorFromEnv, type ModelExtractor } from "./extractor";
 import { planNextQuestion, triagePhase } from "./question-planner";
-import type { ConsultRequestBody, DiagnoseRequestBody, PatientBaseInput, SignRequestBody } from "./schemas";
+import { MAX_AUDIT_TURNS, type ConsultRequestBody, type DiagnoseRequestBody, type PatientBaseInput, type SignRequestBody } from "./schemas";
 import { sealerFromEnv, type Sealer } from "./seal";
 
 /**
@@ -65,6 +65,24 @@ class LruMap<V> {
 export class CaseStore {
   readonly cases = new LruMap<CaseState>(MAX_CASES);
   readonly proposals = new LruMap<DiagnosisProposal>(MAX_CASES);
+  private readonly locks = new Map<string, Promise<unknown>>();
+
+  /**
+   * Serializa las operaciones de un mismo caso en esta instancia: dos requests con la misma revisión no pueden
+   * avanzar en paralelo (el segundo ve la revisión nueva y recibe 409). Entre instancias, la garantía la da la
+   * cadena: dos forks con el mismo head son auditables, pero solo el que la UI siga queda vigente.
+   */
+  async withLock<T>(caseId: string, fn: () => Promise<T>): Promise<T> {
+    const previous = this.locks.get(caseId) ?? Promise.resolve();
+    const run = previous.catch(() => undefined).then(fn);
+    const tail = run.catch(() => undefined);
+    this.locks.set(caseId, tail);
+    try {
+      return await run;
+    } finally {
+      if (this.locks.get(caseId) === tail) this.locks.delete(caseId);
+    }
+  }
 }
 
 // ───────────────────────── servicio ─────────────────────────
@@ -224,6 +242,10 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
 
   function assertReady(state: CaseState): { turn: AuditTurn; decision: DecisionPayloadV2; base: PatientBase } {
     const { turn, decision } = lastDecision(state);
+    const consolidatedAge = decision.normalizedFacts.find((f) => f.slot === "age_months")?.value;
+    if (state.base && consolidatedAge !== state.base.ageMonths) {
+      throw new TriageHttpError(409, "case_not_ready", "La edad que evaluó el motor no coincide con la del perfil base.", { consolidatedAge, baseAgeMonths: state.base.ageMonths });
+    }
     if (!decision.canProceedToDiagnosis || decision.status !== "ready" || decision.branch !== "C_READY_FOR_DX" || !state.base) {
       throw new TriageHttpError(409, "case_not_ready", "El motor no habilitó el diagnóstico (estado: " + decision.status + ").", {
         status: decision.status,
@@ -239,11 +261,18 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
   }
 
   async function consult(body: ConsultRequestBody) {
+    return body.caseId ? store.withLock(body.caseId, () => consultTurn(body)) : consultTurn(body);
+  }
+
+  async function consultTurn(body: ConsultRequestBody) {
     const t0 = now();
     let state: CaseState;
     if (body.caseId) {
       state = await loadCase(body.caseId, body.auditTrail, body.headSeal);
       assertRevision(state, body.revision);
+      if (state.seq >= MAX_AUDIT_TURNS) {
+        throw new TriageHttpError(409, "case_not_ready", "El caso llegó al máximo de " + MAX_AUDIT_TURNS + " turnos: queda para revisión manual del pediatra.");
+      }
     } else {
       if (body.auditTrail?.length) throw new TriageHttpError(400, "invalid_request", "auditTrail requiere caseId.");
       if (body.revision !== undefined && body.revision !== 0) throw new TriageHttpError(409, "stale_revision", "Un caso nuevo arranca en la revisión 0.");
@@ -295,6 +324,14 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
       turnId,
       observedAt,
       phase: triagePhase(result.evaluation),
+      /** Por qué no hay nextQuestion (null mientras se sigue preguntando). */
+      stopReason: nextQuestion
+        ? null
+        : result.evaluation.status === "tripped"
+          ? ("tripped" as const)
+          : result.evaluation.canProceedToDiagnosis
+            ? ("ready_for_dx" as const)
+            : ("manual_review" as const),
       extractorMode: extraction.mode,
       extraction: {
         ruleFacts: extraction.ruleFacts.length,
@@ -323,6 +360,10 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
   }
 
   async function diagnose(body: DiagnoseRequestBody) {
+    return store.withLock(body.caseId, () => diagnoseCase(body));
+  }
+
+  async function diagnoseCase(body: DiagnoseRequestBody) {
     const state = await loadCase(body.caseId, body.auditTrail, body.headSeal);
     if (state.headHash !== body.auditTrail[body.auditTrail.length - 1]!.traceHash) {
       throw new TriageHttpError(409, "stale_revision", "El auditTrail no termina en el head vigente del caso.", { serverHeadHash: state.headHash });

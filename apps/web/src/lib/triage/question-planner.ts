@@ -68,7 +68,7 @@ export type AnswerChannel = "widget" | "confirm" | "tap_counter";
 export interface QuestionOption {
   readonly id: string;
   readonly label: string;
-  /** null = "No sé" (no aporta evidencia: el slot sigue abierto). */
+  /** null = "No sé": se responde con turnInput { kind: "unsure", slot } (no aporta evidencia: el slot sigue abierto). */
   readonly value: boolean | null;
 }
 
@@ -120,6 +120,10 @@ const YES_NO_UNSURE: readonly QuestionOption[] = [
   { id: "no", label: "No", value: false },
   { id: "unsure", label: "No sé", value: null },
 ];
+
+const RESPIRATORY_WINDOW_SECONDS = 30;
+/** La pregunta sigue la duración real del widget (el protocolo pide 1 minuto a mano; el timer cuenta 30 s y escala). */
+const RESPIRATORY_TIMER_QUESTION = "Con el bebé tranquilo, tocá el botón cada vez que respira durante " + RESPIRATORY_WINDOW_SECONDS + " segundos. Upa calcula el resto.";
 
 const RESPIRATORY_STEPS: readonly TutorialStep[] = [
   { title: "Esperá que esté tranquilo", body: "Mejor dormido o en brazos, sin llorar, con el pecho a la vista." },
@@ -186,7 +190,8 @@ function presentation(slot: FactSlotId, reason: QuestionReason, protocol: Triage
     case "respiratory_rate":
       if (reason === "confirm_conflict") break;
       return {
-        widget: { kind: "respiratory_timer", windowSeconds: 30, normalMaxRpm: tachypneaThreshold(protocol, ageMonths), steps: [...RESPIRATORY_STEPS] },
+        // normalMaxRpm es el máximo NORMAL (inclusivo): el corte de taquipnea del protocolo es ">= umbral".
+        widget: { kind: "respiratory_timer", windowSeconds: RESPIRATORY_WINDOW_SECONDS, normalMaxRpm: tachypneaThreshold(protocol, ageMonths) - 1, steps: [...RESPIRATORY_STEPS] },
         answerWith: "tap_counter",
         unit: "rpm",
         range: { min: domain.min, max: domain.max, step: 1 },
@@ -323,7 +328,7 @@ export function planNextQuestion(evaluation: CounterfactualEvaluation, options: 
     phase: phase === "INFO_GAIN" ? ("INFO_GAIN" as const) : ("SAFETY_GATE" as const),
     slot: target.slot,
     reason: target.reason,
-    questionText: questionText(target.reason, slotDef.question, slotDef.label, target.impact.heldValue),
+    questionText: view.answerWith === "tap_counter" ? RESPIRATORY_TIMER_QUESTION : questionText(target.reason, slotDef.question, slotDef.label, target.impact.heldValue),
     helpText: HELP[target.slot] ?? "Si no estás seguro, elegí «No sé»: el pediatra lo va a tener en cuenta.",
     widgetKind: widget.kind,
     widget,

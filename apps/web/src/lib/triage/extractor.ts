@@ -112,7 +112,8 @@ const BOOLEAN_LEXICON: readonly BooleanLexeme[] = [
 
 const NEGATORS = new Set(["no", "sin", "nunca", "ni", "tampoco", "niega", "descarto", "descartamos"]);
 const UNCERTAIN = /\b(?:no se si|no estoy segur[oa]|capaz que|puede ser que|creo que|me parece que)\b/;
-const CLAUSE_BREAK = /[.;!?\n]|,\s*pero\b|\bpero\b/g;
+/** La coma corta la cláusula: "no tiene fiebre, se le hunden las costillas" NO niega el tiraje. */
+const CLAUSE_BREAK = /[.,;:!?\n]|\bpero\b|\by\s+(?:ahora|encima|ademas)\b/g;
 
 /** Texto de la cláusula previa al match (hasta el último corte de oración o "pero"). */
 function clauseBefore(folded: string, index: number): string {
@@ -122,12 +123,14 @@ function clauseBefore(folded: string, index: number): string {
   return before.slice(cut);
 }
 
-function polarity(folded: string, index: number): { negated: boolean; uncertain: boolean } {
+function polarity(folded: string, index: number): { negated: boolean; uncertain: boolean; scopeStart: number } {
   const clause = clauseBefore(folded, index);
   const uncertain = UNCERTAIN.test(clause);
-  const words = clause.trim().split(/[^a-zñ]+/).filter(Boolean).slice(-3);
+  const words = clause.trim().split(/[^a-z]+/).filter(Boolean).slice(-3);
   const negated = !uncertain && words.some((w) => NEGATORS.has(w));
-  return { negated, uncertain };
+  // La cita incluye la negación / duda: el pediatra ve de dónde salió la polaridad.
+  const scopeStart = negated || uncertain ? index - clause.trimStart().length : index;
+  return { negated, uncertain, scopeStart };
 }
 
 interface Draft {
@@ -138,14 +141,37 @@ interface Draft {
   readonly end: number;
 }
 
-const URINE = /\bpis\b|orin\w*|pañal|panal|\bmoj\w*/;
-const RR_AFTER = /^\s*(?:respiraciones|respiros|resp\b|rpm\b|veces)(?:\s*(?:por|x|al|en un|\/)\s*(?:minuto|min)\b)?/;
+/** Horas sin orinar: solo con relación temporal explícita con la ausencia de pis (nunca por proximidad). */
+const URINE_VERB = "(?:hace pis|hizo pis|orina\\w*|orino|moja\\w* (?:el )?panal|mojo (?:el )?panal)";
+const HOURS = "(\\d{1,3})\\s*(?:horas|hs|h)\\b";
+const HOURS_WITHOUT_URINE: readonly RegExp[] = [
+  new RegExp(HOURS + "\\s*sin\\s*(?:hacer pis|orinar|mojar (?:el )?panal)", "g"),
+  new RegExp("hace\\s*" + HOURS + "\\s*que\\s*no\\s*" + URINE_VERB, "g"),
+  new RegExp("no\\s*" + URINE_VERB + "\\s*(?:desde\\s*)?(?:hace\\s*)?" + HOURS, "g"),
+  new RegExp("(?:panal|panales) sec[oa]s?\\s*(?:desde\\s*)?(?:hace\\s*)?" + HOURS, "g"),
+];
+
+function hoursDrafts(folded: string): Draft[] {
+  const out: Draft[] = [];
+  for (const re of HOURS_WITHOUT_URINE) {
+    for (const m of folded.matchAll(re)) {
+      const value = Number(m[1]);
+      if (slotValueIssue("hours_without_urine", value) !== null) continue;
+      const start = m.index ?? 0;
+      out.push({ slot: "hours_without_urine", value, confidence: CONF_EXPLICIT_NUMBER, start, end: start + m[0].length });
+    }
+  }
+  return out;
+}
+const RR_AFTER = /^\s*(?:respiraciones|respiros|resp\b|rpm\b)(?:\s*(?:por|x|al|en un|\/)\s*(?:minuto|min)\b)?/;
+/** "veces" solo es FR con contexto respiratorio explícito en la misma cláusula ("vomitó 3 veces" no es FR). */
+const VECES_AFTER = /^\s*veces(?:\s*(?:por|x|al|en un|\/)\s*(?:minuto|min)\b)?/;
+const RESP_CONTEXT = /respir/;
 const RR_BEFORE = /(?:respira|frecuencia respiratoria|\bfr)\s*(?:de|a|en|:)?\s*$/;
 const TEMP_UNIT_AFTER = /^\s*(?:°|º|grados|c\b)/;
 const TEMP_BEFORE = /(?:fiebre|temperatura|termometro|marco|marca|febril|\btiene|\btuvo|volo|levanto)\s*(?:de|en|:)?\s*$/;
 const NOT_TEMP_AFTER = /^\s*(?:respir|resp\b|rpm|veces|hora|hs\b|h\b|mes|dia|kg|kilo|minut|segund|años|anos)/;
 const WINDOW_SECONDS = /^\s*(?:respiraciones|respiros|veces)?\s*en\s*(\d{1,2})\s*(?:segundos|seg\b|s\b)/;
-const HOURS_AFTER = /^\s*(?:horas|hs|h)\b/;
 
 function parseNumber(raw: string): number {
   return Number(raw.replace(",", "."));
@@ -159,22 +185,19 @@ function numericDrafts(folded: string): Draft[] {
     const value = parseNumber(m[0]);
     const after = folded.slice(end, end + 40);
     const before = folded.slice(Math.max(0, start - 30), start);
-    const sentence = folded.slice(Math.max(0, start - 60), Math.min(folded.length, end + 60));
 
     const win = WINDOW_SECONDS.exec(after);
-    if ((RR_AFTER.test(after) || RR_BEFORE.test(before)) && Number.isInteger(value)) {
+    const clause = clauseBefore(folded, start) + folded.slice(start, Math.min(folded.length, end + 40)).split(/[.,;:!?\n]/)[0];
+    const rrTail = RR_AFTER.exec(after) ?? (RR_BEFORE.test(before) || RESP_CONTEXT.test(clause) ? VECES_AFTER.exec(after) : null);
+    if ((rrTail || RR_BEFORE.test(before)) && Number.isInteger(value)) {
       const seconds = win ? Number(win[1]) : 60;
       if (seconds >= 10 && seconds <= 60) {
         const rpm = Math.round((value * 60) / seconds);
         if (slotValueIssue("respiratory_rate", rpm) === null) {
-          const tail = win ? win[0].length : (RR_AFTER.exec(after)?.[0].length ?? 0);
+          const tail = win ? win[0].length : (rrTail?.[0].length ?? 0);
           out.push({ slot: "respiratory_rate", value: rpm, confidence: CONF_EXPLICIT_NUMBER, start, end: end + tail });
         }
       }
-      continue;
-    }
-    if (HOURS_AFTER.test(after) && URINE.test(sentence) && slotValueIssue("hours_without_urine", value) === null) {
-      out.push({ slot: "hours_without_urine", value, confidence: CONF_EXPLICIT_NUMBER, start, end: end + (HOURS_AFTER.exec(after)?.[0].length ?? 0) });
       continue;
     }
     const hasDecimal = /[.,]/.test(m[0]);
@@ -194,12 +217,12 @@ function booleanDrafts(folded: string): Draft[] {
   for (const lex of BOOLEAN_LEXICON) {
     for (const m of folded.matchAll(lex.pattern)) {
       const start = m.index ?? 0;
-      const { negated, uncertain } = polarity(folded, start);
+      const { negated, uncertain, scopeStart } = polarity(folded, start);
       // Negar una frase tranquilizadora ("no come bien") es ambiguo: no se infiere nada.
       if (negated && !lex.value) continue;
       const value = negated ? !lex.value : lex.value;
       const confidence = uncertain ? CONF_UNCERTAIN : (lex.confidence ?? CONF_EXPLICIT_SIGN);
-      out.push({ slot: lex.slot, value, confidence, start, end: start + m[0].length });
+      out.push({ slot: lex.slot, value, confidence, start: scopeStart, end: start + m[0].length });
     }
   }
   return out;
@@ -213,7 +236,7 @@ function booleanDrafts(folded: string): Draft[] {
 export function extractDeterministicFacts(text: string, ctx: ExtractionContext): SlotObservation[] {
   const nfc = text.normalize("NFC");
   const folded = fold(nfc);
-  const drafts = [...numericDrafts(folded), ...booleanDrafts(folded)].sort((a, b) => a.start - b.start || (a.slot < b.slot ? -1 : 1));
+  const drafts = [...numericDrafts(folded), ...hoursDrafts(folded), ...booleanDrafts(folded)].sort((a, b) => a.start - b.start || (a.slot < b.slot ? -1 : 1));
   const kept = new Map<string, Draft>();
   for (const d of drafts) {
     const key = d.slot + "=" + String(d.value);
@@ -257,7 +280,7 @@ export function measureRespiratoryRate(tapTimestampsMs: readonly number[], windo
 /** Menos de 3 respiraciones contadas en la ventana: medición dudosa → confirmación antes de aceptar. */
 const MIN_RELIABLE_TAPS = 3;
 
-function structuredFacts(input: Exclude<TurnInputRequest, { kind: "text" }>, ctx: ExtractionContext): { facts: SlotObservation[]; tap: TapMeasurement | null } {
+function structuredFacts(input: Exclude<TurnInputRequest, { kind: "text" } | { kind: "unsure" }>, ctx: ExtractionContext): { facts: SlotObservation[]; tap: TapMeasurement | null } {
   const stamp = { observedAt: ctx.observedAt, turnId: ctx.turnId, accepted: false, extractedBy: "deterministic" as const, source: "measured_widget" as const };
   if (input.kind === "tap_counter") {
     const tap = measureRespiratoryRate(input.tapTimestampsMs, input.windowSeconds, input.reportedRpm);
@@ -336,8 +359,13 @@ export function modelExtractorFromEnv(env: Record<string, string | undefined> = 
 }
 
 const DEFAULT_MODEL_TIMEOUT_MS = 6000;
-/** Un dato del modelo nunca entra como "seguro": su confianza se acota. */
-const MODEL_CONFIDENCE_CAP = 0.9;
+/**
+ * Un dato del modelo nunca se acepta solo: su confianza queda por debajo del umbral del motor (0,75), así todo slot
+ * crítico que complete el LLM pasa por confirmación del padre (SAFETY_GATE) antes de contar como evidencia.
+ */
+export const MODEL_CONFIDENCE_CAP = 0.7;
+/** La edad sale solo del perfil base (birthDate): ni el LLM ni un widget la pisan. */
+const BASE_ONLY_SLOTS = new Set<FactSlotId>(["age_months"]);
 
 async function runModel(extractor: ModelExtractor, text: string, ctx: ExtractionContext, timeoutMs: number) {
   const controller = new AbortController();
@@ -355,7 +383,7 @@ async function runModel(extractor: ModelExtractor, text: string, ctx: Extraction
   }
 }
 
-function modelObservations(drafts: readonly ModelFactDraft[], text: string, ctx: ExtractionContext): { facts: SlotObservation[]; rejected: number } {
+function modelObservations(drafts: readonly ModelFactDraft[], text: string, ctx: ExtractionContext, ruleSlots: ReadonlySet<FactSlotId>): { facts: SlotObservation[]; rejected: number } {
   const folded = fold(text.normalize("NFC"));
   const facts: SlotObservation[] = [];
   const seen = new Set<string>();
@@ -365,7 +393,12 @@ function modelObservations(drafts: readonly ModelFactDraft[], text: string, ctx:
     const quote = typeof d.quote === "string" ? d.quote.trim() : "";
     const key = String(d.slot) + "=" + String(d.value);
     // Anti-alucinación: la cita tiene que existir en el texto del padre; valor dentro del dominio fisiológico.
-    if (!parsedSlot.success || slotValueIssue(parsedSlot.data, d.value) !== null || !quote || !folded.includes(fold(quote.normalize("NFC"))) || seen.has(key)) {
+    // Las reglas mandan: el modelo solo completa slots que el parser no extrajo en este turno (nunca contradice ni
+    // "confirma" una alarma determinística, así activar el LLM jamás baja un escalamiento a confirming).
+    if (
+      !parsedSlot.success || BASE_ONLY_SLOTS.has(parsedSlot.data) || ruleSlots.has(parsedSlot.data) ||
+      slotValueIssue(parsedSlot.data, d.value) !== null || !quote || !folded.includes(fold(quote.normalize("NFC"))) || seen.has(key)
+    ) {
       rejected++;
       return;
     }
@@ -389,6 +422,10 @@ function modelObservations(drafts: readonly ModelFactDraft[], text: string, ctx:
 
 /** Punto de entrada: una entrada del padre → hechos sellados para reduceTurn. */
 export async function extractFacts(input: TurnInputRequest, ctx: ExtractionContext, options: ExtractorOptions = {}): Promise<ExtractionResult> {
+  if (input.kind === "unsure") {
+    // "No sé": no hay evidencia; el slot sigue abierto y el turno consume presupuesto (al agotarse → revisión manual).
+    return { mode: "widget", ruleFacts: [], modelFacts: [], rejectedModelFacts: 0, modelError: null, tapMeasurement: null };
+  }
   if (input.kind !== "text") {
     const { facts, tap } = structuredFacts(input, ctx);
     return { mode: "widget", ruleFacts: facts, modelFacts: [], rejectedModelFacts: 0, modelError: null, tapMeasurement: tap };
@@ -398,7 +435,8 @@ export async function extractFacts(input: TurnInputRequest, ctx: ExtractionConte
   if (!extractor) return { mode: "deterministic", ruleFacts, modelFacts: [], rejectedModelFacts: 0, modelError: null, tapMeasurement: null };
   try {
     const drafts = await runModel(extractor, input.text, ctx, options.modelTimeoutMs ?? DEFAULT_MODEL_TIMEOUT_MS);
-    const { facts, rejected } = modelObservations(Array.isArray(drafts) ? drafts : [], input.text, ctx);
+    const ruleSlots = new Set(ruleFacts.map((f) => f.slot));
+    const { facts, rejected } = modelObservations(Array.isArray(drafts) ? drafts : [], input.text, ctx, ruleSlots);
     return { mode: "hybrid", ruleFacts, modelFacts: facts, rejectedModelFacts: rejected, modelError: null, tapMeasurement: null };
   } catch (e) {
     return {

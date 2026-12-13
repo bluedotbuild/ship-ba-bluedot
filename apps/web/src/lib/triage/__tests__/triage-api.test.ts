@@ -88,13 +88,14 @@ describe("extractor híbrido", () => {
 
   it("el LLM suma por el canal del modelo; citas inventadas se descartan; si falla o tarda, fallback transparente", async () => {
     const llm: ModelExtractor = async () => [
-      { slot: "temperature_c", value: 38.2, quote: "tiene 38,2", confidence: 0.99 },
-      { slot: "seizure", value: true, quote: "convulsionó", confidence: 0.9 },
+      { slot: "temperature_c", value: 39, quote: "tiene 38,2", confidence: 0.99 }, // slot ya extraído por reglas → se descarta
+      { slot: "seizure", value: true, quote: "convulsionó", confidence: 0.9 }, // cita inexistente → se descarta
+      { slot: "cyanosis", value: false, quote: "Tose desde ayer", confidence: 0.99 },
     ];
     const ok = await extractFacts({ kind: "text", text: LUCAS_TEXT }, ctx, { modelExtractor: llm });
     expect(ok.mode).toBe("hybrid");
-    expect(ok.modelFacts).toMatchObject([{ slot: "temperature_c", extractedBy: "frontier", confidence: 0.9 }]);
-    expect(ok.rejectedModelFacts).toBe(1);
+    expect(ok.modelFacts).toMatchObject([{ slot: "cyanosis", extractedBy: "frontier", confidence: 0.7 }]);
+    expect(ok.rejectedModelFacts).toBe(2);
 
     const failing = await extractFacts({ kind: "text", text: LUCAS_TEXT }, ctx, { modelExtractor: async () => { throw new Error("gateway caído"); } });
     expect(failing).toMatchObject({ mode: "deterministic_fallback", modelError: "gateway caído", modelFacts: [] });

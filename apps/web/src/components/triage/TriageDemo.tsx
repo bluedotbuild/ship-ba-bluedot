@@ -121,7 +121,7 @@ export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-slate-900 sm:text-xl">Upa · Motor Neuro-Simbólico de Triage Pediátrico</h1>
-            <p className="text-xs text-slate-600">La IA pregunta. El protocolo decide. El pediatra firma. · Casos sintéticos · Protocolo borrador pendiente de firma clínica</p>
+            <p className="text-xs text-slate-600">Traé tu LLM. Upa pone el protocolo, la urgencia y la firma. · Casos sintéticos · Protocolo borrador pendiente de firma clínica</p>
           </div>
           <div className={(tab === "guiada" || tab === "replay" ? "hidden" : "flex") + " flex-wrap items-center gap-2"}>
             <label className="flex items-center gap-1 text-sm font-semibold text-slate-800">

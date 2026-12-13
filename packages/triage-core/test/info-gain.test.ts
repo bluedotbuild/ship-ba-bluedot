@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import {
+  JEV_IG_STOP_BITS,
+  JEV_MAX_BANK_QUESTIONS,
+  JEV_QUESTION_BANK,
+  JEV_TABLE_HASH,
+  expectedInformationGain,
+  extractBankAnswersFromText,
+  jevDecide,
+  jevPosterior,
+  type JevAnswer,
+  type JevBankAnswer,
+  type JevInput,
+} from "../src/info-gain";
+
+const ready = (ageMonths: number, temp: number, bankAnswers: JevBankAnswer[] = []): JevInput => ({
+  ageMonths,
+  status: "ready",
+  triggeredRuleIds: [],
+  canProceedToDiagnosis: true,
+  needsManualReview: false,
+  safetySlots: [],
+  missingRequired: [],
+  facts: [
+    { slot: "age_months", value: ageMonths },
+    { slot: "temperature_c", value: temp },
+    { slot: "respiratory_rate", value: 36 },
+    { slot: "intercostal_retractions", value: false },
+  ],
+  bankAnswers,
+});
+
+/** Simula el loop: Jev pregunta, el «padre» responde según un guion; devuelve la secuencia [pregunta, bits]. */
+export function simulate(relato: string, truth: Record<string, JevAnswer>, ageMonths = 8, temp = 38.5) {
+  const answers: JevBankAnswer[] = extractBankAnswersFromText(relato);
+  const steps: { q: string; bits: number }[] = [];
+  for (let i = 0; i < 12; i++) {
+    const d = jevDecide(ready(ageMonths, temp, answers));
+    if (d.action !== "ask") return { steps, final: d };
+    steps.push({ q: d.questionId!, bits: d.candidates[0]!.bits });
+    answers.push({ questionId: d.questionId!, answer: truth[d.questionId!] ?? "no", source: "pregunta" });
+  }
+  throw new Error("no cortó");
+}
+
+describe("Jev · política de decisión", () => {
+  it("es determinística y reproducible (mismo input → mismo jevHash)", () => {
+    const a = jevDecide(ready(8, 38.5));
+    const b = jevDecide(structuredClone(ready(8, 38.5)));
+    expect(a.jevHash).toBe(b.jevHash);
+    expect(a.jevHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JEV_TABLE_HASH).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("una regla roja del motor siempre es urgent (Jev no la puede anular ni bajar)", () => {
+    const d = jevDecide({ ...ready(1, 38.3), status: "tripped", triggeredRuleIds: ["FEVER_NEONATAL"], canProceedToDiagnosis: false, safetySlots: ["intercostal_retractions"] });
+    expect(d.action).toBe("urgent");
+    expect(d.stopReason).toBe("tripped");
+    expect(d.reason).toContain("FEVER_NEONATAL");
+  });
+
+  it("stop está prohibido con un slot de seguridad abierto: fuerza la pregunta de seguridad", () => {
+    // Aunque la posterior esté re-confiada (otitis casi segura), el dato decisivo va primero.
+    const answers: JevBankAnswer[] = [{ questionId: "q-oido", answer: "yes", source: "relato" }];
+    const d = jevDecide({ ...ready(8, 38.5, answers), status: "collecting", canProceedToDiagnosis: false, safetySlots: ["intercostal_retractions"], facts: [{ slot: "age_months", value: 8 }, { slot: "temperature_c", value: 38.5 }] });
+    expect(d.action).toBe("ask");
+    expect(d.forced).toBe("safety");
+    expect(d.coreSlot).toBe("intercostal_retractions");
+  });
+
+  it("stop está prohibido con un obligatorio abierto", () => {
+    const base = ready(30, 38.5, extractBankAnswersFromText("le tironea la oreja, tiene mocos y tos, hace 4 días"));
+    const d = jevDecide({ ...base, canProceedToDiagnosis: false, status: "collecting", missingRequired: ["temperature_c"], facts: base.facts.filter((f) => f.slot !== "temperature_c") });
+    expect(d.action).toBe("ask");
+    expect(d.coreSlot).toBe("temperature_c");
+  });
+
+  it("elige la pregunta de mayor IG con desempate estable por id", () => {
+    const d = jevDecide(ready(8, 38.5));
+    const p = jevPosterior(8, ready(8, 38.5).facts, []);
+    const open = JEV_QUESTION_BANK.filter((q) => !q.coreSlot);
+    const gains = open.map((q) => ({ id: q.id, ig: expectedInformationGain(p, q) })).sort((a, b) => b.ig - a.ig || (a.id < b.id ? -1 : 1));
+    expect(d.questionId).toBe(gains[0]!.id);
+    expect(d.candidates.map((c) => c.questionId)).toEqual(gains.slice(0, 3).map((g) => g.id));
+  });
+
+  it("la secuencia de preguntas varía según el relato", () => {
+    const lucas = simulate("Tiene fiebre y tos desde ayer", { "q-mocos": "yes", "q-contactos": "yes", "q-silbido": "no" });
+    const oreja = simulate("Tiene fiebre y le tironea la oreja", { "q-mocos": "yes", "q-tos": "no" });
+    expect(lucas.steps.map((s) => s.q)).not.toEqual(oreja.steps.map((s) => s.q));
+    expect(oreja.final.posterior[0]!.id).toBe("dx-otitis-media");
+    // Para el reporte: secuencias con bits.
+    console.log("LUCAS", JSON.stringify(lucas.steps), lucas.final.stopReason, lucas.final.posterior.slice(0, 3).map((p) => p.id + ":" + p.probability));
+    console.log("OREJA", JSON.stringify(oreja.steps), oreja.final.stopReason, oreja.final.posterior.slice(0, 3).map((p) => p.id + ":" + p.probability));
+  });
+
+  it("corta por umbral (IG < 0,1 bits, top ≥ 70 % o tope de preguntas) y lo explica", () => {
+    for (const relato of ["Tiene fiebre y tos", "le tironea la oreja", "silbido en el pecho y mocos", "el pis tiene olor fuerte"]) {
+      const { steps, final } = simulate(relato, {});
+      expect(final.action).toBe("stop");
+      expect(steps.length).toBeLessThanOrEqual(JEV_MAX_BANK_QUESTIONS);
+      expect(["low_information", "confident", "question_cap", "no_questions"]).toContain(final.stopReason);
+      expect(final.reason).toMatch(/Deja de preguntar/);
+      if (final.stopReason === "low_information") expect(final.candidates[0]!.bits).toBeLessThan(JEV_IG_STOP_BITS);
+    }
+  });
+
+  it("el extractor del relato detecta oído y silbido en rioplatense", () => {
+    expect(extractBankAnswersFromText("se tironea la oreja todo el día").map((a) => a.questionId)).toContain("q-oido");
+    expect(extractBankAnswersFromText("le escucho un silbido en el pecho").map((a) => a.questionId)).toContain("q-silbido");
+    expect(extractBankAnswersFromText("no tiene tos").find((a) => a.questionId === "q-tos")?.answer).toBe("no");
+  });
+});

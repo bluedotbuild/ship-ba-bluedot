@@ -114,7 +114,17 @@ describe("P1: concurrencia, edad y texto libre del LLM", () => {
     const model: DiagnosisModel = { id: "test", run: async () => ({ rankedDifferentialIds: ["dx-ivas", "dx-otitis-media"] }) };
     const r = await generateDiagnosisProposal(await readyTurn(), { model });
     expect(r.proposal.mode).toBe("llm");
-    expect(r.proposal.differentials.map((d) => d.id)).toEqual(["dx-ivas", "dx-otitis-media", "dx-neumonia", "dx-itu"]);
+    // Exactamente 3 para Pablo: los 2 del LLM + el siguiente por la posterior de Jev.
+    expect(r.proposal.differentials).toHaveLength(3);
+    expect(r.proposal.differentials.map((d) => d.id).slice(0, 2)).toEqual(["dx-ivas", "dx-otitis-media"]);
+    expect(r.proposal.plans.map((p) => p.diagnosisId)).toEqual(r.proposal.differentials.map((d) => d.id));
+    // Los mustNotMiss nunca se pierden: si quedan fuera del top 3, van «a descartar» (no seleccionables).
+    for (const id of ["dx-neumonia", "dx-itu"]) {
+      const inTop = r.proposal.differentials.some((d) => d.id === id);
+      const inRuleOut = r.proposal.ruleOut.some((d) => d.id === id);
+      expect(inTop !== inRuleOut).toBe(true);
+    }
+    expect(r.proposal.jev.tableHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("un id fuera del catálogo (ej. una indicación inventada) invalida la salida → fallback determinístico", async () => {

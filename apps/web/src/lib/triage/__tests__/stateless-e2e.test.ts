@@ -43,17 +43,23 @@ describe("flujo real stateless en Vercel: consult → consult → diagnose → s
     expect(t2.status).toBe(200);
     expect(t2.json.phase).toBe("READY_FOR_DX");
 
-    const dx = await call(coldInstance({ diagnosisModel: llm }), "diagnose", { caseId: t1.json.caseId, revision: 2, auditTrail: t2.json.auditTrail, headSeal: t2.json.headSeal });
+    const dx = await call(coldInstance({ diagnosisModel: llm }), "diagnose", { caseId: t1.json.caseId, revision: 2, auditTrail: t2.json.auditTrail, headSeal: t2.json.headSeal, bankAnswers: [{ questionId: "q-silbido", answer: "yes", source: "pregunta" }] });
     expect(dx.status).toBe(200);
     expect(dx.json.mode).toBe("llm");
     expect(dx.json.differentials[0]).toMatchObject({ id: "dx-bronquiolitis-leve", level: "alta" });
-    // Los mustNotMiss se agregan aunque el LLM no los elija, sin nivel inventado.
-    expect(dx.json.differentials.find((d: { id: string }) => d.id === "dx-neumonia")).toMatchObject({ mustNotMiss: true, level: null });
+    // Top 3 exacto; los mustNotMiss que el LLM no eligió quedan «a descartar», sin nivel inventado.
+    expect(dx.json.differentials).toHaveLength(3);
+    const neumonia = dx.json.differentials.find((d: { id: string }) => d.id === "dx-neumonia");
+    if (neumonia) expect(neumonia).toMatchObject({ mustNotMiss: true });
+    else expect(dx.json.ruleOut.map((r: { id: string }) => r.id)).toContain("dx-neumonia");
+    // La evidencia del banco de Jev viaja en la propuesta (y por lo tanto en el proposalHash que se firma).
+    expect(dx.json.jev.bankAnswers).toEqual([{ questionId: "q-silbido", answer: "yes", source: "pregunta" }]);
     // Un plan por diagnóstico, siempre con un tratamiento del catálogo aplicable.
     const txIds = dx.json.treatments.map((x: { id: string }) => x.id);
     expect(dx.json.plans.map((p: { diagnosisId: string }) => p.diagnosisId)).toEqual(dx.json.differentials.map((d: { id: string }) => d.id));
     for (const p of dx.json.plans) expect(txIds).toContain(p.treatmentId);
-    expect(dx.json.plans.find((p: { diagnosisId: string }) => p.diagnosisId === "dx-neumonia").treatmentId).toBe("tx-control-presencial");
+    const neumoniaPlan = dx.json.plans.find((p: { diagnosisId: string }) => p.diagnosisId === "dx-neumonia");
+    if (neumoniaPlan) expect(neumoniaPlan.treatmentId).toBe("tx-control-presencial");
     expect(dx.json.plans.find((p: { diagnosisId: string }) => p.diagnosisId === "dx-bronquiolitis-leve").treatmentId).toBe("tx-paracetamol");
 
     const plan = dx.json.plans[0];

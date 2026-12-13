@@ -44,8 +44,18 @@ export function planNextQuestion(evaluation: CounterfactualEvaluation, skipped: 
   if (evaluation.isTerminal || evaluation.needsManualReview) return null;
   const skip = new Set(skipped);
   const flip = evaluation.flippableSlots.find((f) => !skip.has(f.slot));
-  const slotId = flip?.slot ?? evaluation.missingRequired.find((s) => !skip.has(s));
+  return specFor(evaluation, flip?.slot ?? evaluation.missingRequired.find((s) => !skip.has(s)) ?? null);
+}
+
+/** Spec de un slot puntual (lo usa Jev cuando la pregunta de más bits es un dato del protocolo, ej. temperatura). */
+export function planQuestionForSlot(evaluation: CounterfactualEvaluation, slotId: FactSlotId): QuestionSpec | null {
+  if (evaluation.isTerminal || evaluation.needsManualReview) return null;
+  return specFor(evaluation, slotId);
+}
+
+function specFor(evaluation: CounterfactualEvaluation, slotId: FactSlotId | null): QuestionSpec | null {
   if (!slotId) return null;
+  const flip = evaluation.flippableSlots.find((f) => f.slot === slotId);
   const slot = PEDIATRIC_PROTOCOL.slots.find((s) => s.id === slotId);
   if (!slot) return null;
   const base = { slot: slot.id, label: slot.label, prompt: slot.question, unit: slot.unit, ...controlFor(slot) };

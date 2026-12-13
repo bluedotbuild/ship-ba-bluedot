@@ -12,8 +12,8 @@
  */
 import { Check, CircleHelp, MessageCircle, RotateCcw, Timer, TriangleAlert, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from './ui/button'
+import { cn } from '../lib/utils'
 import { feedback } from '../app/feedback'
 import { FEATURES } from '../config/features'
 import { speak, ttsAvailable } from '../app/tts'

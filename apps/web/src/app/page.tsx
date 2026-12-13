@@ -58,6 +58,25 @@ export default function Home() {
         </ul>
       </section>
 
+      <section aria-labelledby="prototipos" className="flex flex-col gap-3">
+        <h2 id="prototipos" className="text-xl font-semibold">
+          Prototipos
+        </h2>
+        <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-300 bg-white">
+          <li className="flex flex-col gap-1 px-4 py-3">
+            <a className="font-semibold text-blue-800 underline underline-offset-2" href="/ui">
+              UI generativa: chat de triage
+            </a>
+            <p className="text-sm text-slate-600">
+              Una pregunta a la vez; la pantalla se arma en vivo con componentes validados.{" "}
+              <a className="font-semibold text-blue-800 underline underline-offset-2" href="/ui?galeria">
+                Ver la galería de componentes
+              </a>
+            </p>
+          </li>
+        </ul>
+      </section>
+
       <p className="text-sm text-slate-700">
         Verificación rápida:{" "}
         <a className="font-semibold text-blue-800 underline underline-offset-2" href={API.health.path}>

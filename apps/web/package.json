@@ -3,14 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/copy-ui-assets.mjs && next dev",
+    "build": "node scripts/copy-ui-assets.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@upa/contracts": "workspace:*",
     "@upa/triage-core": "workspace:*",
+    "@upa/ui-generativa": "workspace:*",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

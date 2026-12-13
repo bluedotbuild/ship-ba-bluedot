@@ -62,6 +62,16 @@ export default function Home() {
         <h2 id="prototipos" className="text-xl font-semibold">
           Prototipos
         </h2>
+        <a
+          href="/triage"
+          className="flex items-center justify-between gap-3 rounded-xl border-2 border-indigo-800 bg-indigo-50 px-4 py-3 text-indigo-950 hover:bg-indigo-100"
+        >
+          <span className="flex flex-col">
+            <span className="text-lg font-bold">Demo Split-Screen de triage →</span>
+            <span className="text-sm">Grafo de preguntas y poda en vivo, auditoría SHA-256, firma de Pablo y replay de 200 casos.</span>
+          </span>
+          <span aria-hidden="true" className="text-2xl">◎</span>
+        </a>
         <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-300 bg-white">
           <li className="flex flex-col gap-1 px-4 py-3">
             <a className="font-semibold text-blue-800 underline underline-offset-2" href="/ui">

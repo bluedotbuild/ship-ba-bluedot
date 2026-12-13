@@ -62,7 +62,7 @@ const PRESETS: readonly Preset[] = [
   {
     id: "pitch",
     title: "★ Demo de pitch · Mía 14m fiebre",
-    draft: { childName: "Mía", age: "14", ageUnit: "meses", weightKg: "10", conditions: "", allergies: "ninguna", consultText: "Tiene 38,7 de fiebre desde ayer y está muy molesta" },
+    draft: { childName: "Mía", age: "14", ageUnit: "meses", weightKg: "10", conditions: "", allergies: "ninguna", consultText: "Tiene 38,7 de fiebre desde ayer, respira 30 veces por minuto y está muy molesta" },
   },
   ...DEMO_CASES.filter((c) => c.id !== "clean").map((c) => ({ id: c.id, title: c.title, draft: fromDemo(c) })),
   {

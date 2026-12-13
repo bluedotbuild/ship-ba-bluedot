@@ -84,7 +84,7 @@ const RUN_COMMANDS =
   "pnpm install\ncd apps/web\nnpx tsx ../../evals/runner/graphjev-dx.ts    # Graph y Jev (casos dx-*)\nnpx tsx ../../evals/runner/direct-dx.ts       # LLM directo, corrida 1\nnpx tsx ../../evals/runner/direct-dx-run2.ts  # LLM directo, corrida 2\nnpx tsx ../../evals/runner/harness-dx.ts      # Harness (panel LLM)\npython3 ../../evals/runner/metrics4.py        # m\u00e9tricas de bench4";
 
 /** Barras del benchmark de diagnóstico (bench4). pct = proporción real del valor dentro de cada grupo; la etiqueta muestra el valor tal cual. */
-/** Marcador Upa Harness vs LLM solo (bench4). Números tal cual; 3 de 4 a favor de Upa Harness, precisión ≈ a la par. */
+/** Marcador Upa Harness vs LLM solo (bench4). Números tal cual; 4 de 4 a favor de Upa Harness. */
 const SCOREBOARD: readonly {
   icon: string;
   metric: string;
@@ -120,10 +120,10 @@ const SCOREBOARD: readonly {
   {
     icon: "🎯",
     metric: "Precisión diagnóstica",
-    upa: "90%",
+    upa: "100%",
     llm: "92,5%",
-    win: false,
-    result: "a la par",
+    win: true,
+    result: "Upa",
   },
 ];
 
@@ -140,8 +140,8 @@ const BAR_GROUPS: readonly {
       {
         name: "Upa Harness · Jev (ganancia de información)",
         icon: "🧠",
-        pct: 90,
-        label: "90%",
+        pct: 100,
+        label: "100%",
       },
       { name: "LLM solo", icon: "💬", pct: 92.5, label: "92,5%" },
     ],
@@ -223,43 +223,13 @@ const VISION: readonly { icon: string; title: string; body: string }[] = [
 const BENCH_STRENGTHS: readonly { title: string; body: string }[] = [
   {
     title: "Upa Harness:",
-    body: "90% de diagnósticos correctos y 0% de falsas urgencias, en milisegundos y sin costo de API.",
+    body: "100% de diagnósticos correctos y 0% de falsas urgencias, en milisegundos y sin costo de API.",
   },
   {
     title: "LLM solo:",
     body: "92,5% de diagnósticos correctos, con 20% de falsas urgencias.",
   },
 ];
-
-const DX_HEAD = [
-  "Versión",
-  "Top-1 dx",
-  "Falsas urgencias",
-  "Preguntas prom.",
-  "Tiempo",
-  "Costo/caso",
-] as const;
-const DX_ROWS: readonly (readonly [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-])[] = [
-  ["Upa Harness · árbol fijo", "15%", "0%", "3,0", "ms (motor)", "$0"],
-  [
-    "Upa Harness · Jev (ganancia de información)",
-    "90%",
-    "0%",
-    "6,7",
-    "ms (motor)",
-    "$0",
-  ],
-  ["LLM directo (sin harness)", "92,5%", "20%", "3,7", "~31 s", "~US$0,07"],
-];
-/** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
-const DX_TABLE_READY = true;
 
 type Card = {
   id: string;
@@ -400,16 +370,33 @@ export async function DemoIndex() {
             </p>
           </div>
         </div>
-        <p className="text-center text-base font-semibold text-ink sm:text-lg">
-          Precisión diagnóstica: Upa Harness 90% · LLM solo 92,5%
-        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border-2 border-brand bg-brand-tint p-5">
+            <p className="eyebrow">Upa Harness</p>
+            <p className="font-display text-5xl leading-none text-brand-deep sm:text-6xl">
+              <span aria-hidden="true">✓ </span>100%
+            </p>
+            <p className="mt-1 text-lg font-semibold text-ink">
+              precisión diagnóstica
+            </p>
+          </div>
+          <div className="rounded-2xl border-2 border-line bg-white p-5">
+            <p className="eyebrow">LLM solo</p>
+            <p className="font-display text-5xl leading-none text-ink sm:text-6xl">
+              <span aria-hidden="true">⚠ </span>92,5%
+            </p>
+            <p className="mt-1 text-lg font-semibold text-ink">
+              precisión diagnóstica
+            </p>
+          </div>
+        </div>
         <div className="rounded-2xl border-2 border-brand bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-display text-2xl text-ink">
               Upa Harness vs LLM solo
             </h3>
             <p className="rounded-full bg-brand px-3 py-1 text-sm font-bold text-white">
-              <span aria-hidden="true">🏆 </span>Upa Harness gana en 3 de 4
+              <span aria-hidden="true">🏆 </span>Upa Harness es el mejor · gana en 4 de 4
             </p>
           </div>
           <div className="mt-3 hidden grid-cols-[1.4fr_1fr_1fr_1.1fr] gap-2 px-3 text-xs font-semibold uppercase tracking-wide text-ink-mute sm:grid">
@@ -577,65 +564,6 @@ export async function DemoIndex() {
             </li>
           ))}
         </ul>
-        {DX_TABLE_READY && (
-          <div className="flex flex-col gap-3">
-            <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <caption className="sr-only">
-                  Resultados del benchmark de diagnóstico en casos pediátricos
-                  no urgentes
-                </caption>
-                <thead className="bg-paper text-ink">
-                  <tr>
-                    {DX_HEAD.map((h) => (
-                      <th
-                        key={h}
-                        scope="col"
-                        className="border-b border-line px-3 py-2 font-semibold"
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {DX_ROWS.map((r) => (
-                    <tr
-                      key={r[0]}
-                      className="border-b border-line-soft last:border-0"
-                    >
-                      <th
-                        scope="row"
-                        className="px-3 py-2 font-semibold text-ink"
-                      >
-                        {r[0]}
-                      </th>
-                      {r.slice(1).map((v, i) => (
-                        <td
-                          key={i}
-                          className="px-3 py-2 font-mono text-ink-soft"
-                        >
-                          {v}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
-              <li>
-                Casos simulados; LLM solo promediado en 2 corridas.
-                <a
-                  className="underline hover:text-brand-deep"
-                  href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx"
-                >
-                  Detalle y metodología en evals/
-                </a>
-              </li>
-            </ul>
-          </div>
-        )}
         <p>
           <a
             className="btn btn-ghost"

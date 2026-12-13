@@ -32,6 +32,29 @@ Guía para agentes que trabajan con este repo o con https://shipba.bluedot.build
 - Next.js 16 en Vercel, monorepo pnpm: apps/web, packages/triage-core (motor determinístico, reglas de urgencia, info-gain de Jev), packages/contracts, ui-generativa (componentes de UI generativa), harness (variante Harness, Vite).
 - LLM vía Vercel AI Gateway. Sellos HMAC y SHA-256 para auditoría.
 
+## Cómo probarlo
+
+Demo con casos sintéticos en https://shipba.bluedot.build. No reemplaza la consulta con un profesional.
+
+1. Abrí /graph. El caso «Tos con respiración rápida, 2 años (mismo caso que Harness)» ya está elegido. Tocá «Enviar relato».
+   Resultado esperado: El grafo marca lo que entendió del relato y pide la frecuencia respiratoria.
+2. En /graph respondé: frecuencia respiratoria 32 (escribila y «Enviar»), tiraje «No», temperatura 38,2.
+   Resultado esperado: Las ramas se podan en vivo y aparece «✓ Triage completo · Listo para diagnóstico y firma». Siempre las mismas preguntas, en el mismo orden.
+3. Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).
+   Resultado esperado: A la derecha, «Jev en vivo» muestra el % de cada diagnóstico y la pregunta que eligió (★) con cuántos bits aporta.
+4. Respondé las preguntas de seguridad (32, «No», 38,2) y las de Jev. Después tocá «Nuevo caso» y repetí el mismo caso respondiendo distinto (por ejemplo, silbido en el pecho «Sí» en vez de «No»).
+   Resultado esperado: La siguiente pregunta cambia según la respuesta y los % se recalculan con ▲/▼.
+5. Cuando Jev corta, pasá a la vista médico: elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».
+   Resultado esperado: Top 3 con %, tratamiento y firma sellada; a la izquierda la familia ve «Pablo te envió el plan».
+6. Abrí /harness, elegí la viñeta «Tos con respiración rápida, 2 años», motor Panel y modo Manual, y respondé.
+   Resultado esperado: Primero el chequeo de seguridad; después el LLM propone cada pregunta y a la derecha se ve qué pensó cada rol y cómo evoluciona el diferencial.
+7. Urgencia: en /graph y en /jev elegí «Bebé 2m fiebre neonatal» y enviá el relato precargado.
+   Resultado esperado: Veto de urgencia en el primer turno (fiebre en menor de 3 meses): el caso se cierra y no sigue preguntando.
+8. Abrí /api/health.
+   Resultado esperado: JSON con "ok": true y la versión del contrato.
+9. Código y guía para agentes: github.com/bluedotbuild/ship-ba-bluedot (AGENTS.md) y /llms.txt.
+   Resultado esperado: Variantes, rutas, API y stack explicados en texto plano.
+
 ## Benchmark
 
 - Resultados en curso: Graph vs Jev vs Harness. No hay cifras publicadas todavía.

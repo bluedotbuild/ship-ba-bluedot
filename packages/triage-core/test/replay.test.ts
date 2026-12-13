@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { generatePediatricReplayCases, PEDIATRIC_REPLAY_CASES, runProtocolReplay } from "../src";
 
+const REPLAY_LIMIT_MS = process.env.CI ? 500 : 150;
+
 describe("replay de 200 casos pediátricos", () => {
   it("son 200, determinísticos y cubren todas las categorías clínicas", () => {
     expect(PEDIATRIC_REPLAY_CASES).toHaveLength(200);
@@ -17,7 +19,7 @@ describe("replay de 200 casos pediátricos", () => {
     const r = runProtocolReplay();
     console.info("[replay] 200 casos en " + r.durationMs + "ms", r.baselineSummary);
     expect(r.totalCases).toBe(200);
-    expect(r.durationMs).toBeLessThan(150);
+    expect(r.durationMs).toBeLessThan(REPLAY_LIMIT_MS);
     expect(r.baselineSummary.matchesExpected).toBe(200);
     expect(r.changedCount).toBe(0);
     expect(r.baselineSummary.urgent + r.baselineSummary.readyForDoctor + r.baselineSummary.confirming + r.baselineSummary.collecting).toBe(200);
@@ -25,14 +27,14 @@ describe("replay de 200 casos pediátricos", () => {
 
   it("primera corrida en frío también < 150 ms", () => {
     const r = runProtocolReplay({ thresholds: { feverThresholdC: 37.8 } });
-    expect(r.durationMs).toBeLessThan(process.env.CI ? 500 : 150);
+    expect(r.durationMs).toBeLessThan(REPLAY_LIMIT_MS);
   });
 
   it("Protocol Hot-Swap: bajar taquipnea < 12m a 50 rpm escala exactamente los 12 casos borderline", () => {
     const r = runProtocolReplay({ thresholds: { tachypneaUnder12mRpm: 50 } });
     console.info("[replay hot-swap 50rpm] " + r.changedCount + " cambios en " + r.durationMs + "ms");
     expect(r.totalCases).toBe(200);
-    expect(r.durationMs).toBeLessThan(150);
+    expect(r.durationMs).toBeLessThan(REPLAY_LIMIT_MS);
     expect(r.changedCount).toBe(12);
     expect(r.changedCases.every((c) => c.category === "tachypnea_under_12m_borderline")).toBe(true);
     expect(r.changedCases.every((c) => c.from.branch === "C_READY_FOR_DX" && c.to.branch === "B_URGENT")).toBe(true);

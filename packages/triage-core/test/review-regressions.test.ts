@@ -294,3 +294,17 @@ describe("review-v6 de GPT-6.3-Astra (high)", () => {
   });
 });
 
+
+describe("review-v7 de GPT-6.3-Astra (high)", () => {
+  it("P0 el modelo tampoco puede bajar su propio dato previo y podar una pregunta decisiva", () => {
+    const facts = [...authCalm({ temp: 37 }), model("dry_mouth", true, { observedAt: T1 }), rule("no_tears", true, { confidence: 0.4 })];
+    expect(evaluateTriage({ facts }).status).toBe("confirming");
+    const e2 = evaluateTriage({ facts: [...facts, model("dry_mouth", false)] });
+    expect(e2.status).not.toBe("ready");
+    expect(e2.canProceedToDiagnosis).toBe(false);
+    // Una confirmación autoritativa sí lo resuelve.
+    const ok = evaluateTriage({ facts: [...facts, model("dry_mouth", false), rule("dry_mouth", false, { observedAt: "2026-12-13T03:20:00-03:00" })] });
+    expect(ok.conflicts).toEqual([]);
+  });
+});
+

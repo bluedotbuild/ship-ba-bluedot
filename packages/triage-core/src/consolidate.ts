@@ -259,10 +259,11 @@ export function consolidateObservations(
       if (open && open.kind === "same_turn_conflict" && !strong) continue; // el modelo no cierra un conflicto
       // El modelo no puede BAJAR el peligro de un valor autoritativo vigente (ni de una regla potencial: sacaría
       // preguntas decisivas del grafo). Se sostiene el valor autoritativo y se pide confirmación.
-      // Se compara contra el último valor AUTORITATIVO anclado (un duplicado del modelo no le quita la procedencia).
+      // Se compara contra el valor anclado: el último autoritativo (un duplicado del modelo no le quita la procedencia)
+      // o, si nunca hubo uno, el último del modelo. Ni siquiera el modelo puede bajar su propio dato sin confirmación.
       const prev = anchored.get(slot.id);
       if (
-        isModelObservation(row.obs) && prev && !isModelObservation(prev.obs) && prev.obs.value !== row.obs.value &&
+        isModelObservation(row.obs) && prev && prev.obs.value !== row.obs.value &&
         lowersRisk(rules, slot.id, prev.obs.value as Value, row.obs.value as Value)
       ) {
         next.conflicts.set(slot.id, {
@@ -272,8 +273,8 @@ export function consolidateObservations(
           values: [prev.obs.value as Value, row.obs.value as Value].sort(compareValues),
           heldValue: prev.obs.value as Value,
           explanation:
-            "El modelo informó " + tick(slot.id + " = " + String(row.obs.value)) + ", que baja el riesgo frente al dato autoritativo " +
-            tick(String(prev.obs.value)) + ": se sostiene el dato autoritativo hasta confirmación de reglas, medición o pediatra.",
+            "El modelo informó " + tick(slot.id + " = " + String(row.obs.value)) + ", que baja el riesgo frente al dato previo " +
+            tick(String(prev.obs.value)) + ": se sostiene el dato previo hasta confirmación de reglas, medición o pediatra.",
         });
         continue;
       }

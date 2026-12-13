@@ -7,7 +7,8 @@ export const PatientBaseSchema = z.object({
   birthDate: IsoSchema,
   /** Derivado de birthDate. */
   ageMonths: z.number().int().min(0).max(216),
-  weightKg: z.number().positive().max(150),
+  /** Rango fisiológico realista: 0,5..150 kg. */
+  weightKg: z.number().min(0.5).max(150),
   conditions: z.array(z.string()),
   allergies: z.array(z.string()),
 });

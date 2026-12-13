@@ -182,7 +182,7 @@ const verdictTripped: TriageVerdict = {
   status: "tripped",
   branch: "B_URGENT",
   engineState: "URGENT_ESCALATION",
-  triggeredRuleId: "intercostal_retractions",
+  triggeredRuleId: "RESP_RETRACTIONS",
   triggeredReason: "Tiraje intercostal en un bebé de 8 meses",
   urgentGuidance:
     "Lucas necesita ir ahora a una guardia. Mantenelo sentado, abrigado y no le des nada por boca hasta que lo vea un médico.",
@@ -241,7 +241,8 @@ const answerMeasure: TurnAnswer = {
 export const LUCAS_TREATMENT: TreatmentPlan = {
   id: "plan-lucas-001",
   summary: "Cuadro compatible con bronquiolitis leve: manejo en casa con control a las 6 h.",
-  meds: [{ name: "Paracetamol", doseMgPerKg: 15, doseMg: 127.5, everyHours: 6, days: 2 }],
+  // doseMg = calculatePediatricDose("paracetamol", 8,5 kg) de @upa/triage-core: 127,5 mg redondeado HACIA ABAJO a 1 mg.
+  meds: [{ name: "Paracetamol", doseMgPerKg: 15, doseMg: 127, everyHours: 6, days: 2 }],
   homeCare: ["Lavados nasales con suero fisiológico antes de comer", "Ofrecer el pecho o la mamadera en tomas más chicas y frecuentes"],
   returnPrecautions: ["Si se le hunden las costillas al respirar", "Si rechaza las tomas o está muy dormido"],
   followUp: { checkInsAtHours: [6], watchSlots: ["intercostal_retractions", "respiratory_rate", "feeding_refusal_or_lethargy"] },
@@ -427,7 +428,7 @@ export const LUCAS_STATES = [
 
 const pager = (state: PagerAlert["state"]): StreamEvent => ({
   type: "pager",
-  data: { pagerEventId: LUCAS_PAGER_EVENT_ID, ruleId: "intercostal_retractions", state },
+  data: { pagerEventId: LUCAS_PAGER_EVENT_ID, ruleId: "RESP_RETRACTIONS", state },
 });
 
 /** Secuencia SSE del caso completo, en el orden en que la emitiría el backend. */

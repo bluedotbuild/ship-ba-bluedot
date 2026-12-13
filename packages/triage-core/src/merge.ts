@@ -16,57 +16,75 @@ export interface MergeResult {
   readonly fromModel: number;
   /** Hechos del modelo que repetían exactamente uno de reglas (mismo slot, turno y valor). */
   readonly duplicates: number;
-  /** Mismo slot y turno con valores distintos: se conservan los dos y el motor decide por recencia/confianza. */
+  /** Mismo slot y turno con valores distintos: se conservan los dos y el motor exige confirmación (nunca elige por orden). */
   readonly conflicts: FactConflict[];
 }
 
 const keyOf = (o: SlotObservation) => o.slot + "|" + o.turnId;
 
 /**
- * Fix del bug de Codex en upa-jev: antes, si el LLM (nube o WebLLM) devolvía algo, se descartaba
- * el extractor por reglas. Ahora se SUMAN. Un duplicado exacto del modelo no se agrega dos veces
- * (si traía más confianza, el hecho de reglas la toma). Los conflictos se conservan y se reportan.
+ * Suma los hechos del extractor por reglas y del modelo (nube o WebLLM); el modelo nunca borra a las reglas.
+ * - Un duplicado exacto del modelo no se agrega dos veces y NO sube la confianza del hecho de reglas.
+ * - El observedAt de un hecho del modelo en un turno que también tiene hechos de reglas se alinea al de reglas
+ *   (lo asigna el servidor, nunca el LLM), así el motor los ve como simultáneos y detecta el conflicto.
+ * - Los conflictos se conservan y se reportan, ordenados por slot.
  */
 export function mergeRuleAndModelFacts(
   ruleFacts: readonly SlotObservation[],
   modelFacts: readonly SlotObservation[],
 ): MergeResult {
+  // Ids únicos: un id repetido haría depender el resultado del orden del array.
+  const seen = new Set<string>();
+  for (const f of [...ruleFacts, ...modelFacts]) {
+    if (seen.has(f.id)) throw new Error("mergeRuleAndModelFacts: id de observación repetido: " + f.id);
+    seen.add(f.id);
+  }
+  // Un turno = un instante asignado por el servidor. Dos instantes para el mismo turno es un input inconsistente.
+  const turnTime = new Map<string, string>();
+  const checkTurn = (f: SlotObservation, channel: string) => {
+    const t = turnTime.get(f.turnId);
+    if (t !== undefined && Date.parse(t) !== Date.parse(f.observedAt)) {
+      throw new Error("mergeRuleAndModelFacts: el turno " + f.turnId + " tiene más de un observedAt en " + channel + " (" + t + " / " + f.observedAt + ")");
+    }
+    if (t === undefined) turnTime.set(f.turnId, f.observedAt);
+  };
+  ruleFacts.forEach((f) => checkTurn(f, "reglas"));
+  const ruleTurns = new Map(turnTime);
+  const modelTurns = new Map<string, string>();
+  for (const f of modelFacts) {
+    if (ruleTurns.has(f.turnId)) continue; // se alinea al instante de reglas (servidor)
+    const t = modelTurns.get(f.turnId);
+    if (t !== undefined && Date.parse(t) !== Date.parse(f.observedAt)) {
+      throw new Error("mergeRuleAndModelFacts: el turno " + f.turnId + " tiene más de un observedAt en modelo (" + t + " / " + f.observedAt + ")");
+    }
+    if (t === undefined) modelTurns.set(f.turnId, f.observedAt);
+  }
+
   const out: SlotObservation[] = ruleFacts.map((f) => ({ ...f }));
   const ruleByKey = new Map<string, number[]>();
-  out.forEach((f, i) => {
-    const list = ruleByKey.get(keyOf(f)) ?? [];
-    list.push(i);
-    ruleByKey.set(keyOf(f), list);
-  });
-  const ids = new Set(out.map((f) => f.id));
+  out.forEach((f, i) => ruleByKey.set(keyOf(f), [...(ruleByKey.get(keyOf(f)) ?? []), i]));
   let duplicates = 0;
   let fromModel = 0;
   const conflicts: FactConflict[] = [];
 
-  for (const m of modelFacts) {
+  for (const raw of modelFacts) {
+    const serverTime = ruleTurns.get(raw.turnId);
+    // El canal del modelo nunca es autoritativo, declare lo que declare.
+    const m: SlotObservation = {
+      ...raw,
+      observedAt: serverTime ?? raw.observedAt,
+      extractedBy: raw.extractedBy === "deterministic" ? "frontier" : raw.extractedBy,
+    };
     const same = ruleByKey.get(keyOf(m)) ?? [];
-    const dup = same.find((i) => out[i]!.value === m.value);
-    if (dup !== undefined) {
+    if (same.some((i) => out[i]!.value === m.value)) {
       duplicates++;
-      const r = out[dup]!;
-      if (m.confidence > r.confidence) out[dup] = { ...r, confidence: m.confidence };
       continue;
     }
     for (const i of same) {
       const r = out[i]!;
-      conflicts.push({
-        slot: m.slot,
-        turnId: m.turnId,
-        ruleValue: r.value,
-        modelValue: m.value,
-        ruleObservationId: r.id,
-        modelObservationId: m.id,
-      });
+      conflicts.push({ slot: m.slot, turnId: m.turnId, ruleValue: r.value, modelValue: m.value, ruleObservationId: r.id, modelObservationId: m.id });
     }
-    let id = m.id;
-    if (ids.has(id)) id = id + ":model";
-    ids.add(id);
-    out.push({ ...m, id });
+    out.push(m);
     fromModel++;
   }
 
@@ -80,6 +98,6 @@ export function mergeRuleAndModelFacts(
     fromRules: ruleFacts.length,
     fromModel,
     duplicates,
-    conflicts,
+    conflicts: conflicts.sort((a, b) => (a.slot < b.slot ? -1 : a.slot > b.slot ? 1 : a.modelObservationId < b.modelObservationId ? -1 : 1)),
   };
 }

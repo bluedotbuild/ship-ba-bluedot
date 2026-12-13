@@ -1,4 +1,4 @@
-import type { FactSlotId, ProtocolRef } from "@upa/contracts";
+import { slotValueIssue, type FactSlotId, type ProtocolRef } from "@upa/contracts";
 import { canonicalJson } from "./canonical";
 import { slotsInCondition } from "./conditions";
 import { sha256Hex } from "./sha256";
@@ -23,6 +23,7 @@ export const DEFAULT_THRESHOLDS: ProtocolThresholds = Object.freeze({
   tachypnea12to60mRpm: 40,
   tachypneaFrom60mRpm: 30,
   anuriaHours: 8,
+  bradypneaRpm: 10,
 });
 
 const SLOTS: readonly ProtocolSlot[] = [
@@ -64,6 +65,12 @@ function buildRules(t: ProtocolThresholds): ProtocolRule[] {
       when: isTrue("seizure"),
     },
     { id: "RESP_CYANOSIS", reason: "Color azulado en labios, lengua o piel.", citation: AIEPI + "; " + NICE_RED + " (piel/labios azules)", when: isTrue("cyanosis") },
+    {
+      id: "RESP_BRADYPNEA_OR_APNEA",
+      reason: "Frecuencia respiratoria de " + t.bradypneaRpm + " rpm o menos (respira muy lento o hace pausas / apnea).",
+      citation: "NICE NG9 1.2.1 (apnea = derivación inmediata); borrador Upa: FR ≤ " + t.bradypneaRpm + " rpm a cualquier edad, pendiente de firma",
+      when: { type: "comparison", slot: "respiratory_rate", op: "lte", value: t.bradypneaRpm },
+    },
     {
       id: "NEURO_LETHARGY_OR_FEEDING_REFUSAL",
       reason: "Rechaza el alimento o está letárgico (cuesta despertarlo).",
@@ -130,6 +137,16 @@ export function buildPediatricProtocol(overrides: Partial<ProtocolThresholds> = 
     }
   }
   if (thresholds.neonatalAgeMonths > 12) throw new Error("neonatalAgeMonths no puede superar 12");
+  // Umbrales dentro del dominio fisiológico de contracts: nunca un contrafactual imposible (ej. 169 h sin orinar).
+  const inRange = (key: keyof ProtocolThresholds, slot: FactSlotId) => {
+    if (slotValueIssue(slot, thresholds[key]) !== null) throw new Error("Umbral fuera de rango fisiológico: " + key + " = " + thresholds[key]);
+  };
+  inRange("feverThresholdC", "temperature_c");
+  inRange("tachypneaUnder12mRpm", "respiratory_rate");
+  inRange("tachypnea12to60mRpm", "respiratory_rate");
+  inRange("tachypneaFrom60mRpm", "respiratory_rate");
+  inRange("anuriaHours", "hours_without_urine");
+  if (thresholds.bradypneaRpm >= thresholds.tachypneaFrom60mRpm) throw new Error("bradypneaRpm debe ser menor que los cortes de taquipnea");
   const version = sameThresholds(thresholds, DEFAULT_THRESHOLDS)
     ? PROTOCOL_BASE_VERSION
     : PROTOCOL_BASE_VERSION + "+hotswap." + sha256Hex(canonicalJson(thresholds)).slice(0, 8);
@@ -143,7 +160,32 @@ export function buildPediatricProtocol(overrides: Partial<ProtocolThresholds> = 
     rules: buildRules(thresholds),
   };
   validateProtocol(protocol);
-  return protocol;
+  return deepFreeze(protocol);
+}
+
+/** Congela recursivamente: un protocolo publicado no se puede mutar después de calcular su SHA-256. */
+export function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object") {
+    for (const key of Object.keys(value)) deepFreeze((value as Record<string, unknown>)[key]);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const verifiedFrozen = new WeakSet<object>();
+
+function isDeepFrozen(value: unknown): boolean {
+  if (!value || typeof value !== "object") return true;
+  if (!Object.isFrozen(value)) return false;
+  return Object.keys(value).every((key) => isDeepFrozen((value as Record<string, unknown>)[key]));
+}
+
+/** true si el protocolo está congelado en profundidad (irreversible: se memoriza). Solo esos se cachean. */
+export function isDeepFrozenProtocol(protocol: TriageProtocol): boolean {
+  if (verifiedFrozen.has(protocol)) return true;
+  const frozen = isDeepFrozen(protocol);
+  if (frozen) verifiedFrozen.add(protocol);
+  return frozen;
 }
 
 /** Validación estructural liviana (sin Zod en el camino caliente). Tira Error si el protocolo se contradice. */
@@ -184,13 +226,15 @@ export const PEDIATRIC_PROTOCOL: TriageProtocol = buildPediatricProtocol();
 
 const shaCache = new WeakMap<TriageProtocol, string>();
 
-/** SHA-256 del JSON canónico del protocolo completo (slots, reglas, umbrales, citas). */
+/**
+ * SHA-256 del JSON canónico del protocolo completo (slots, reglas, umbrales, citas).
+ * Solo se cachea si el protocolo está congelado en profundidad: uno mutable se rehashea siempre (nunca un digest viejo).
+ */
 export function protocolSha256(protocol: TriageProtocol): string {
-  let sha = shaCache.get(protocol);
-  if (!sha) {
-    sha = sha256Hex(canonicalJson(protocol));
-    shaCache.set(protocol, sha);
-  }
+  const cached = shaCache.get(protocol);
+  if (cached) return cached;
+  const sha = sha256Hex(canonicalJson(protocol));
+  if (isDeepFrozenProtocol(protocol)) shaCache.set(protocol, sha);
   return sha;
 }
 

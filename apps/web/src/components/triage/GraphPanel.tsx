@@ -20,17 +20,21 @@ export type Renderer = "svg" | "flow";
 
 /** Paridad Online/Offline + privacidad on-device. Exportado: también se usa en el header de Auditoría. */
 export function TransportBadge({ t, crypto }: { t: Transport; crypto: CryptoBadgeState }) {
-  if (t.mode === "online")
+  if (t.mode === "online") {
+    const p = t.parity;
+    const detail =
+      "decisionHash server " + p.serverDecisionHash + " = motor local en el browser " + p.localDecisionHash +
+      " · cadena traceHash de " + p.chainTurns + " turnos re-verificada (verifyCaseAuditChain" + (p.web === "ok" ? " + WebCrypto" : "") + ")" +
+      (p.modelFacts > 0 ? " · " + p.modelFacts + " hechos extraídos por el LLM del server, re-evaluados localmente" : "") +
+      " · extractor " + t.extractorMode + " · sello " + t.sealMode + " · " + t.latencyMs + " ms";
     return (
-      <span className={"rounded-full border px-2 py-0.5 text-xs font-semibold " + (t.parity === false ? "border-2 border-orange-700 bg-orange-50 text-orange-950" : "border-indigo-700 bg-indigo-50 text-indigo-900")}>
-        ☁ Online (API) ·{" "}
-        {t.parity === true
-          ? "✓ Paridad SHA-256 bit a bit (decisionHash + traceHash server = browser)"
-          : t.parity === false
-            ? "⚠ Paridad rota: el server devolvió otro hash"
-            : "○ paridad no verificable (el server no devolvió decisionHash + traceHash): decide el reduceTurn local"}
+      <span role="status" title={detail} className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-950">
+        <span aria-hidden="true">☁ </span>Online · Paridad SHA-256 <span aria-label="verificada">✓</span> · decisionHash <span className="font-mono">{p.serverDecisionHash.slice(0, 12)}</span>
+        {p.web === "ok" ? " · WebCrypto ✓" : " · WebCrypto no disponible (sha256 puro ✓)"}
+        {p.modelFacts > 0 ? " · " + p.modelFacts + " hechos LLM re-evaluados" : ""}
       </span>
     );
+  }
   if (t.mode === "local" && crypto.kind === "ok")
     return (
       <span className="rounded-full border border-blue-800 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-950">

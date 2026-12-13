@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LUCAS_RETRACTIONS_WIDGET } from "@upa/contracts/fixtures";
+import type { TurnInputRequest } from "@/lib/triage/schemas";
 import type { ObservationDraft } from "./extract-es";
 import type { QuestionSpec } from "./question-spec";
 
 export interface AnswerHandlers {
-  readonly onAnswer: (drafts: ObservationDraft[], title: string) => void;
+  /** wire: turnInput exacto para /api/consult cuando no alcanza con un widget simple (ej. taps del Tap-Timer). */
+  readonly onAnswer: (drafts: ObservationDraft[], title: string, wire?: TurnInputRequest) => void;
   readonly onSkip: (q: QuestionSpec) => void;
   readonly busy: boolean;
 }
@@ -115,7 +117,8 @@ function TapTimer({ q, onAnswer, onSkip, busy }: { q: QuestionSpec } & AnswerHan
     }
     if ((t - startedAt) / 1000 < WINDOW_S) setTaps((xs) => [...xs, Math.round(t - startedAt)]);
   };
-  const submit = (value: number, quote: string) => onAnswer([{ slot: q.slot, value, confidence: 0.95, quote, source: "measured_widget" }], "Frecuencia respiratoria: " + value + " rpm");
+  const submit = (value: number, quote: string, wire?: TurnInputRequest) =>
+    onAnswer([{ slot: q.slot, value, confidence: 0.95, quote, source: "measured_widget" }], "Frecuencia respiratoria: " + value + " rpm", wire);
   const manualN = Number(manual);
 
   return (
@@ -141,7 +144,16 @@ function TapTimer({ q, onAnswer, onSkip, busy }: { q: QuestionSpec } & AnswerHan
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy || !done} onClick={() => submit(rpm, "medido: " + taps.length + " taps en " + WINDOW_S + " s = " + rpm + " rpm")} className={btn + " border-indigo-800 bg-indigo-800 text-white"}>
+        <button type="button" disabled={busy || !done} onClick={() =>
+            // Online: viajan los taps y el server recalcula las rpm (lo que calculó el browser es solo informativo).
+            submit(rpm, "medido: " + taps.length + " taps en " + WINDOW_S + " s = " + rpm + " rpm", {
+              kind: "tap_counter",
+              slot: "respiratory_rate",
+              tapTimestampsMs: taps,
+              windowSeconds: WINDOW_S,
+              reportedRpm: rpm,
+            })
+          } className={btn + " border-indigo-800 bg-indigo-800 text-white"}>
           Usar {rpm} rpm
         </button>
         <button

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PEDIATRIC_PROTOCOL, URGENT_GUIDANCE } from "@upa/triage-core";
 import { extractFactsEs, type ObservationDraft } from "./extract-es";
-import { QuestionCard } from "./QuestionCard";
+import { QuestionCard, type AnswerHandlers } from "./QuestionCard";
 import type { QuestionSpec } from "./question-spec";
 import type { Session } from "./session";
 
@@ -30,7 +30,7 @@ export function ConsultPanel({
   question: QuestionSpec | null;
   busy: boolean;
   onText: (text: string, drafts: ObservationDraft[]) => void;
-  onAnswer: (drafts: ObservationDraft[], title: string) => void;
+  onAnswer: AnswerHandlers["onAnswer"];
   onSkip: (q: QuestionSpec) => void;
   onGoAudit: () => void;
 }) {

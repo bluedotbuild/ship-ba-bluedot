@@ -32,7 +32,7 @@ Demo con casos sintéticos en https://shipba.bluedot.build. No reemplaza la cons
 3. Respondé el chequeo de seguridad y después las preguntas del panel.
 
 - Qué mirar: El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.
-- Resultado esperado: Preguntas propuestas por el LLM turno a turno y, al final, un resumen para el clínico.
+- Resultado esperado: Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico.
 
 Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com/bluedotbuild/ship-ba-bluedot · índice para agentes: /llms.txt
 

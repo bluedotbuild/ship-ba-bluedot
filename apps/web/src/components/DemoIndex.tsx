@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { AgentPromptButton } from "./AgentPromptButton";
 
 /** /harness: si todavía no responde 200 en este dominio, la tarjeta dice «Próximamente» (sin link roto). */
 async function harnessLive(): Promise<boolean> {
@@ -54,7 +55,7 @@ const HOW_TO: readonly { readonly id: string; readonly icon: string; readonly ti
       "Respondé el chequeo de seguridad y después las preguntas del panel."
     ],
     "look": "El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.",
-    "expected": "Preguntas propuestas por el LLM turno a turno y, al final, un resumen para el clínico."
+    "expected": "Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico."
   }
 ];
 
@@ -154,6 +155,7 @@ export async function DemoIndex() {
       <section id="como-probarlo" aria-labelledby="como-probarlo-title" className="card flex flex-col gap-3 p-5">
         <p className="eyebrow">Para jurados</p>
         <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">Cómo probarlo</h2>
+        <AgentPromptButton />
         <div className="grid gap-4 lg:grid-cols-3">
           {HOW_TO.map((g) => (
             <section key={g.id} aria-labelledby={"probar-" + g.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-white p-4">

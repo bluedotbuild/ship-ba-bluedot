@@ -1,4 +1,4 @@
-import type { FactSlotId } from "@upa/contracts";
+import { slotValueIssue, type FactSlotId } from "@upa/contracts";
 import type { ComparisonOp, Condition } from "./types";
 
 export type FactLookup = (slot: FactSlotId) => number | boolean | undefined;
@@ -127,4 +127,85 @@ export function describeSlotCondition(condition: Condition, slot: FactSlotId): s
   };
   walk(condition);
   return parts.join(" y ");
+}
+
+/** Requisito atómico sobre un slot faltante (una comparación o una banda de edad). */
+export interface Requirement {
+  readonly slot: FactSlotId;
+  readonly atom: Condition;
+}
+
+/** Conjunto de requisitos que, cumplidos todos juntos, hacen verdadera la condición. */
+export type RequirementSet = readonly Requirement[];
+
+function atomKind(atom: Condition): "number" | "boolean" {
+  return atom.type === "comparison" && typeof atom.value === "boolean" ? "boolean" : "number";
+}
+
+/** Un valor del slot que satisface todos los átomos dados (o undefined si se contradicen, ej. edad < 3 y ≥ 12). */
+export function satisfyingValue(slot: FactSlotId, atoms: readonly Condition[]): number | boolean | undefined {
+  if (atoms.length === 0) return undefined;
+  const kind = atomKind(atoms[0]!);
+  const candidates: (number | boolean)[] = kind === "boolean" ? [true, false] : [];
+  if (kind === "number") for (const atom of atoms) candidateValues(atom, slot, kind, candidates);
+  // Solo valores fisiológicamente admisibles (dominio de contracts).
+  return candidates.find((value) => slotValueIssue(slot, value) === null && atoms.every((atom) => evalCondition(atom, (s) => (s === slot ? value : undefined)) === true));
+}
+
+function consistent(set: RequirementSet): boolean {
+  const bySlot = new Map<FactSlotId, Condition[]>();
+  for (const r of set) bySlot.set(r.slot, [...(bySlot.get(r.slot) ?? []), r.atom]);
+  for (const [slot, atoms] of bySlot) if (atoms.length > 1 && satisfyingValue(slot, atoms) === undefined) return false;
+  return true;
+}
+
+const reqKey = (r: Requirement) => JSON.stringify([r.slot, r.atom]);
+
+function minimize(sets: RequirementSet[]): RequirementSet[] {
+  const keyed = sets.map((set) => {
+    const keys = [...new Set(set.map(reqKey))].sort();
+    const uniq = keys.map((k) => set.find((r) => reqKey(r) === k)!);
+    return { set: uniq, keys };
+  });
+  keyed.sort((a, b) => a.keys.length - b.keys.length || (a.keys.join("|") < b.keys.join("|") ? -1 : 1));
+  const out: { set: RequirementSet; keys: string[] }[] = [];
+  for (const k of keyed) {
+    if (out.some((o) => o.keys.every((key) => k.keys.includes(key)))) continue; // superset (o igual) de uno ya incluido
+    out.push(k);
+  }
+  return out.map((o) => o.set);
+}
+
+/**
+ * Conjuntos mínimos de requisitos (sobre slots faltantes) que harían verdadera la condición dados los hechos
+ * conocidos. [] = imposible; [[]] = ya es verdadera. Base de los contrafactuales en 3 estados:
+ * un slot es decisive si aparece solo en un conjunto, conditional si aparece acompañado, pruned si no aparece.
+ */
+export function requirementSets(condition: Condition, get: FactLookup): RequirementSet[] {
+  switch (condition.type) {
+    case "comparison":
+    case "age_band": {
+      const r = evalCondition(condition, get);
+      if (r === true) return [[]];
+      if (r === false) return [];
+      return [[{ slot: condition.type === "comparison" ? condition.slot : "age_months", atom: condition }]];
+    }
+    case "all": {
+      let acc: RequirementSet[] = [[]];
+      for (const child of condition.of) {
+        const sets = requirementSets(child, get);
+        if (sets.length === 0) return [];
+        const next: RequirementSet[] = [];
+        for (const a of acc) for (const b of sets) {
+          const merged = [...a, ...b];
+          if (consistent(merged)) next.push(merged);
+        }
+        if (next.length === 0) return [];
+        acc = minimize(next);
+      }
+      return acc;
+    }
+    case "any":
+      return minimize(condition.of.flatMap((child) => requirementSets(child, get)));
+  }
 }

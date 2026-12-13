@@ -20,13 +20,13 @@ describe("mergeRuleAndModelFacts (fix del bug de Codex: el modelo no borra el ex
     expect(mergeRuleAndModelFacts([], rules).facts).toHaveLength(rules.length);
   });
 
-  it("duplicado exacto no se repite y toma la confianza mayor", () => {
+  it("duplicado exacto no se repite y NO sube la confianza del hecho de reglas", () => {
     const r = obs("respiratory_rate", 36, { id: "r", confidence: 0.8, turnId: "t1", extractedBy: "deterministic" });
     const m = obs("respiratory_rate", 36, { id: "m", confidence: 0.93, turnId: "t1", extractedBy: "frontier" });
     const out = mergeRuleAndModelFacts([r], [m]);
     expect(out.facts).toHaveLength(1);
     expect(out.duplicates).toBe(1);
-    expect(out.facts[0]).toMatchObject({ id: "r", confidence: 0.93 });
+    expect(out.facts[0]).toMatchObject({ id: "r", confidence: 0.8 });
   });
 
   it("conflicto en el mismo turno: conserva ambos y lo reporta", () => {
@@ -48,8 +48,13 @@ describe("mergeRuleAndModelFacts (fix del bug de Codex: el modelo no borra el ex
     expect(e.verdict.branch).toBe("B_URGENT");
   });
 
-  it("ids repetidos entre extractores no se pisan", () => {
-    const out = mergeRuleAndModelFacts([obs("temperature_c", 38, { id: "x" })], [obs("respiratory_rate", 40, { id: "x" })]);
-    expect(new Set(out.facts.map((f) => f.id)).size).toBe(2);
+  it("ids repetidos se rechazan (si no, el resultado dependería del orden)", () => {
+    expect(() => mergeRuleAndModelFacts([obs("temperature_c", 38, { id: "x" })], [obs("respiratory_rate", 40, { id: "x" })])).toThrow(/repetido/);
+    expect(() => mergeRuleAndModelFacts([], [obs("respiratory_rate", 30, { id: "d" }), obs("respiratory_rate", 32, { id: "d" })])).toThrow(/repetido/);
+  });
+
+  it("el canal del modelo nunca es determinístico, aunque lo declare", () => {
+    const out = mergeRuleAndModelFacts([], [obs("seizure", false, { id: "m", extractedBy: "deterministic" })]);
+    expect(out.facts[0]!.extractedBy).toBe("frontier");
   });
 });

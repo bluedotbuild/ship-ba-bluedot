@@ -1,3 +1,4 @@
+import type { DecisionPayloadV2 } from "./hash";
 import type {
   Branch,
   Completeness,
@@ -67,6 +68,8 @@ export interface ProtocolThresholds {
   readonly tachypneaFrom60mRpm: number;
   /** Horas sin orinar que cuentan como deshidratación severa (inclusivo). */
   readonly anuriaHours: number;
+  /** Bradipnea / apnea a cualquier edad: <= este valor (rpm, inclusivo). FR = 0 nunca completa un caso como normal. */
+  readonly bradypneaRpm: number;
 }
 
 export interface TriageProtocol {
@@ -103,14 +106,32 @@ export interface NormalizedFact {
   readonly value: number | boolean;
 }
 
-export type SlotResolutionStatus = "accepted" | "pending_confirmation" | "missing";
+export type SlotResolutionStatus = "accepted" | "pending_confirmation" | "conflict" | "missing";
+
+/**
+ * - same_turn_conflict: dos extractores dieron valores distintos en el mismo turno → confirmación obligatoria.
+ * - model_downgrade_blocked: el modelo (o un conflicto) intentó apagar una alerta ya disparada → la alerta se mantiene.
+ */
+export type SlotConflictKind = "same_turn_conflict" | "model_downgrade_blocked";
+
+export interface SlotConflict {
+  readonly slot: FactSlotId;
+  readonly kind: SlotConflictKind;
+  /** Ordenados. */
+  readonly observationIds: readonly string[];
+  /** Valores en disputa, ordenados. */
+  readonly values: readonly (number | boolean)[];
+  /** Valor que el motor sostiene mientras tanto (el más peligroso o la alerta vigente). */
+  readonly heldValue: number | boolean;
+  readonly explanation: string;
+}
 
 export interface SlotResolution {
   readonly slot: FactSlotId;
   readonly status: SlotResolutionStatus;
-  /** La observación más reciente con tipo válido (aceptada o pendiente). */
+  /** Observación vigente (aceptada, pendiente o la sostenida en conflicto). */
   readonly winner: SlotObservation | null;
-  /** Observaciones válidas más viejas que perdieron por recencia. */
+  /** Resto de observaciones válidas del slot (perdieron por recencia, duplicados o veto). Ordenadas. */
   readonly supersededIds: readonly string[];
   /** Observaciones con tipo inválido o de slots que el protocolo no define. */
   readonly rejectedIds: readonly string[];
@@ -118,37 +139,64 @@ export interface SlotResolution {
 
 export type TriageStatus = TriageVerdict["status"];
 
-export interface FlippableSlotInsight {
+/**
+ * Estado contrafactual de un slot faltante:
+ * - decisive: con un valor adverso, este dato solo alcanza para disparar una regla.
+ * - conditional: puede disparar una regla, pero solo junto con otros datos que también faltan (alsoNeeds).
+ * - pruned: ningún valor de este dato puede contribuir a ninguna regla con los datos actuales.
+ * - not_asked: «No interrogado» (señal de reporte espontáneo no pedida, o el breaker ya disparó). Nunca «descartado».
+ * - required_missing: obligatorio por protocolo; no voltea la rama pero sin él no hay cierre.
+ */
+export type CounterfactualState = "decisive" | "conditional" | "pruned" | "not_asked" | "required_missing";
+
+export type NotAskedReason = "not_screened" | "breaker_tripped";
+
+export interface SlotCounterfactual {
   readonly slot: FactSlotId;
-  /** Regla de mayor prioridad que este dato puede activar. */
-  readonly ruleId: string;
+  readonly state: CounterfactualState;
+  readonly required: boolean;
+  /** Regla de mayor prioridad que este dato puede activar (decisive / conditional / not_asked por not_screened). */
+  readonly ruleId: string | null;
   readonly ruleIds: readonly string[];
+  readonly notAskedReason: NotAskedReason | null;
+  /** Valor adverso concreto que dispara la regla (ej. true, 60). */
+  readonly adverseValue: number | boolean | null;
+  /** Condición sobre el slot, ej. "respiratory_rate ≥ 60". */
+  readonly condition: string | null;
+  /** Otros datos faltantes que la regla necesita (solo conditional). */
+  readonly alsoNeeds: readonly FactSlotId[];
+  readonly priority: number | null;
+  readonly explanation: string;
+}
+
+export interface FlippableSlotInsight extends SlotCounterfactual {
+  readonly state: "decisive" | "conditional";
+  readonly ruleId: string;
   readonly toBranch: "B_URGENT";
   readonly priority: number;
-  /** Valor adverso concreto que dispara la regla (ej. true, 60). */
   readonly adverseValue: number | boolean;
-  /** Condición sobre el slot, ej. "respiratory_rate ≥ 60". */
   readonly condition: string;
-  /** true si con ese valor la regla dispara ya; false si además faltan otros datos. */
-  readonly decisive: boolean;
-  readonly alsoNeeds: readonly FactSlotId[];
-  readonly required: boolean;
-  /** Ej. "Si \`intercostal_retractions = true\`, escala a \`B_URGENT\` por regla \`RESP_RETRACTIONS\`". */
-  readonly explanation: string;
 }
 
-export type PruneReason = "breaker_tripped" | "cannot_flip" | "not_screened";
-
-export interface PrunedSlotInsight {
-  readonly slot: FactSlotId;
-  readonly reason: PruneReason;
-  readonly required: boolean;
-  /** Regla que podría activar si se evaluara (solo not_screened). */
-  readonly ruleId: string | null;
-  readonly explanation: string;
+export interface PrunedSlotInsight extends SlotCounterfactual {
+  readonly state: "pruned";
 }
 
-export type GraphStatus = "triggered" | "evaluated_clear" | "flippable" | "pruned";
+export interface NotAskedSlotInsight extends SlotCounterfactual {
+  readonly state: "not_asked";
+  readonly notAskedReason: NotAskedReason;
+}
+
+export type GraphStatus =
+  | "triggered"
+  | "evaluated_clear"
+  | "decisive"
+  | "conditional"
+  | "pruned"
+  | "not_asked"
+  | "required_missing"
+  | "pending_confirmation"
+  | "open";
 
 export interface DecisionGraphNode {
   readonly id: string;
@@ -181,21 +229,38 @@ export interface TriageEvaluation {
   readonly branch: Branch | null;
   readonly triggeredRuleIds: readonly string[];
   readonly normalizedFacts: readonly NormalizedFact[];
+  /** Datos sin aceptar que esperan confirmación (confianza baja o conflicto), ordenados por slot. */
+  readonly pendingFacts: readonly NormalizedFact[];
   /** Mismas observaciones de entrada con accepted recalculado por el motor. */
   readonly observations: readonly SlotObservation[];
   readonly resolutions: readonly SlotResolution[];
+  readonly conflicts: readonly SlotConflict[];
   readonly missingRequired: readonly FactSlotId[];
+  /** En orden de prioridad clínica. */
   readonly flippableSlotIds: readonly FactSlotId[];
-  /** tripped, o requeridos completos sin flippableSlots ni confirmaciones pendientes. */
-  readonly isComplete: boolean;
+  /** El interrogatorio terminó: tripped (urgencia) o ready. */
+  readonly isTerminal: boolean;
+  /**
+   * ÚNICO permiso para pedir diagnóstico al LLM:
+   * status === "ready" && branch === "C_READY_FOR_DX" && completeness.isComplete && conflicts.length === 0.
+   */
+  readonly canProceedToDiagnosis: boolean;
+  /** Se agotó el presupuesto de turnos sin cierre → revisión manual de Pablo. */
+  readonly needsManualReview: boolean;
   /** Completeness del contrato (isComplete = flippable vacío && requeridos llenos). */
   readonly completeness: Completeness;
+  readonly decisionPayload: DecisionPayloadV2;
   readonly decisionHash: string;
 }
 
 export interface CounterfactualEvaluation extends TriageEvaluation {
+  /** Un registro por slot faltante o pendiente, en el orden del protocolo. */
+  readonly counterfactuals: readonly SlotCounterfactual[];
+  /** decisive + conditional y rastreados, en orden de prioridad. */
   readonly flippableSlots: readonly FlippableSlotInsight[];
   readonly prunedSlots: readonly PrunedSlotInsight[];
+  /** «No interrogados»: posibles señales que no se preguntaron. Nunca se presentan como descartadas. */
+  readonly notAskedSlots: readonly NotAskedSlotInsight[];
   readonly decisionGraph: DecisionGraph;
   /** Tiempo real de evaluación completa (consolidación + reglas + contrafactuales + grafo + hash). */
   readonly evaluationMs: number;

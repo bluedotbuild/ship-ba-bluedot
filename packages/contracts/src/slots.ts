@@ -27,6 +27,46 @@ export type FactSlotId = z.infer<typeof FactSlotIdSchema>;
 export const FactValueSchema = z.union([z.number(), z.boolean(), z.string()]);
 export type FactValue = z.infer<typeof FactValueSchema>;
 
+/**
+ * Dominio fisiológico por slot (unidad + rango realista). Un valor fuera de rango NO es evidencia:
+ * el motor lo rechaza (rejectedIds) y el slot sigue faltando. Ej.: respiratory_rate = -1 nunca llega a "ready".
+ */
+export type SlotValueDomain =
+  | { readonly kind: "number"; readonly unit: string; readonly min: number; readonly max: number; readonly integer: boolean }
+  | { readonly kind: "boolean" };
+
+const BOOL: SlotValueDomain = { kind: "boolean" };
+export const SLOT_VALUE_DOMAINS: Readonly<Record<FactSlotId, SlotValueDomain>> = {
+  age_months: { kind: "number", unit: "meses", min: 0, max: 216, integer: false },
+  temperature_c: { kind: "number", unit: "°C", min: 32, max: 44, integer: false },
+  respiratory_rate: { kind: "number", unit: "rpm", min: 0, max: 140, integer: false },
+  hours_without_urine: { kind: "number", unit: "horas", min: 0, max: 168, integer: false },
+  intercostal_retractions: BOOL,
+  nasal_flaring: BOOL,
+  grunting: BOOL,
+  cyanosis: BOOL,
+  feeding_refusal_or_lethargy: BOOL,
+  appearance_abnormal: BOOL,
+  circulation_abnormal: BOOL,
+  dry_mouth: BOOL,
+  no_tears: BOOL,
+  fluid_refusal: BOOL,
+  persistent_vomiting: BOOL,
+  seizure: BOOL,
+  nonblanching_rash: BOOL,
+};
+
+/** null si el valor es válido para el slot; si no, el motivo (en español, para auditoría). Pura e isomórfica. */
+export function slotValueIssue(slot: FactSlotId, value: unknown): string | null {
+  const d = SLOT_VALUE_DOMAINS[slot];
+  if (!d) return "slot desconocido: " + String(slot);
+  if (d.kind === "boolean") return typeof value === "boolean" ? null : slot + " debe ser booleano";
+  if (typeof value !== "number" || !Number.isFinite(value)) return slot + " debe ser un número finito";
+  if (d.integer && !Number.isInteger(value)) return slot + " debe ser entero";
+  if (value < d.min || value > d.max) return slot + " fuera de rango fisiológico (" + d.min + ".." + d.max + " " + d.unit + "): " + value;
+  return null;
+}
+
 export const FACT_SOURCES = ["base_profile", "parent_text", "measured_widget", "followup", "doctor"] as const;
 
 /**
@@ -48,6 +88,9 @@ export const SlotObservationSchema = z.object({
   turnId: NonEmpty,
   /** Lo decide el motor, nunca el LLM. */
   accepted: z.boolean(),
+}).superRefine((o, ctx) => {
+  const issue = slotValueIssue(o.slot, o.value);
+  if (issue) ctx.addIssue({ code: "custom", message: issue, path: ["value"] });
 });
 export type SlotObservation = z.infer<typeof SlotObservationSchema>;
 /** Alias del blueprint (§4). */

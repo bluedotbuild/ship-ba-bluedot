@@ -24,11 +24,10 @@ describe("dato más reciente gana (fix del bug de Codex)", () => {
     expect(e.verdict.status).toBe("tripped");
     expect(e.verdict.branch).toBe("B_URGENT");
     expect(e.verdict.triggeredRuleId).toBe("RESP_RETRACTIONS");
-    const res = e.resolutions.find((r) => r.slot === "intercostal_retractions")!;
-    expect(res.winner?.id).toBe("new");
-    expect(res.supersededIds).toEqual(["old"]);
-    expect(e.observations.find((o) => o.id === "old")?.accepted).toBe(false);
-    expect(e.observations.find((o) => o.id === "new")?.accepted).toBe(true);
+    // Invariante del modelo (review-v9): el modelo solo llena slots vacíos. El "true" nuevo no reemplaza el valor,
+    // pero DISPARA la alerta por latch y deja el desacuerdo a confirmar (model_downgrade_blocked).
+    expect(e.conflicts.map((c) => [c.slot, c.kind])).toEqual([["intercostal_retractions", "model_downgrade_blocked"]]);
+    expect(e.canProceedToDiagnosis).toBe(false);
   });
 
   it("el orden del input no importa: gana el observedAt más reciente", () => {
@@ -39,21 +38,41 @@ describe("dato más reciente gana (fix del bug de Codex)", () => {
     expect(evaluateTriage({ facts: [...rest, older, newer] }).verdict.branch).toBe("B_URGENT");
   });
 
-  it("también mejora: una FR nueva normal reemplaza una taquipnea vieja", () => {
+  it("también mejora: una FR nueva normal MEDIDA reemplaza una taquipnea vieja", () => {
     const facts = [
       ...calmInfant().filter((f) => f.slot !== "respiratory_rate"),
       obs("respiratory_rate", 64, { observedAt: T0 }),
-      obs("respiratory_rate", 44, { observedAt: T6 }),
+      obs("respiratory_rate", 44, { observedAt: T6, source: "measured_widget", extractedBy: "deterministic" }),
     ];
-    expect(evaluateTriage({ facts }).verdict.branch).toBe("C_READY_FOR_DX");
+    const e = evaluateTriage({ facts });
+    expect(e.verdict.branch).toBe("C_READY_FOR_DX");
+    expect(e.conflicts).toEqual([]);
   });
 
-  it("empate de timestamp → gana la mayor confianza", () => {
+  it("veto irrevocable: si solo el MODELO dice que la FR bajó, la alerta disparada se mantiene", () => {
+    const facts = [
+      ...calmInfant().filter((f) => f.slot !== "respiratory_rate"),
+      obs("respiratory_rate", 64, { id: "old", observedAt: T0 }),
+      obs("respiratory_rate", 44, { id: "llm", observedAt: T6, extractedBy: "frontier" }),
+    ];
+    const e = evaluateTriage({ facts });
+    expect(e.verdict.status).toBe("tripped");
+    expect(e.verdict.triggeredRuleId).toBe("RESP_TACHYPNEA_UNDER_12M");
+    expect(e.conflicts).toMatchObject([{ slot: "respiratory_rate", kind: "model_downgrade_blocked", heldValue: 64 }]);
+  });
+
+  it("mismo instante con valores distintos → conflicto que exige confirmación (nunca gana la confianza ni el orden)", () => {
     const rest = calmInfant().filter((f) => f.slot !== "intercostal_retractions");
-    const a = obs("intercostal_retractions", true, { confidence: 0.8, observedAt: T0 });
-    const b = obs("intercostal_retractions", false, { confidence: 0.97, observedAt: T0 });
-    expect(evaluateTriage({ facts: [...rest, a, b] }).verdict.branch).toBe("C_READY_FOR_DX");
-    expect(evaluateTriage({ facts: [...rest, b, a] }).verdict.branch).toBe("C_READY_FOR_DX");
+    const a = obs("intercostal_retractions", true, { id: "a", confidence: 0.8, observedAt: T0 });
+    const b = obs("intercostal_retractions", false, { id: "b", confidence: 0.97, observedAt: T0 });
+    for (const facts of [[...rest, a, b], [...rest, b, a]]) {
+      const e = evaluateTriage({ facts });
+      expect(e.verdict.status).toBe("confirming");
+      expect(e.verdict.branch).toBeNull();
+      expect(e.verdict.potentialRuleId).toBe("RESP_RETRACTIONS");
+      expect(e.conflicts).toMatchObject([{ slot: "intercostal_retractions", kind: "same_turn_conflict", heldValue: true, observationIds: ["a", "b"] }]);
+      expect(e.canProceedToDiagnosis).toBe(false);
+    }
   });
 
   it("si el dato más reciente tiene confianza baja, no se cae al viejo: se confirma", () => {
@@ -67,7 +86,8 @@ describe("dato más reciente gana (fix del bug de Codex)", () => {
     });
     expect(e.verdict.status).toBe("confirming");
     expect(e.verdict.engineState).toBe("AWAITING_CONFIRMATION");
-    expect(e.verdict.potentialRuleId).toBe("RESP_RETRACTIONS");
+    expect(e.conflicts.map((c) => [c.slot, c.kind, c.values])).toEqual([["intercostal_retractions", "model_downgrade_blocked", [false, true]]]);
+    expect(e.canProceedToDiagnosis).toBe(false);
     expect(e.verdict.branch).toBeNull();
   });
 });
@@ -78,7 +98,8 @@ describe("regla explícita de convulsión", () => {
     expect(e.verdict.status).toBe("tripped");
     expect(e.verdict.triggeredRuleId).toBe("SEIZURE_ACTIVE_OR_RECENT");
     expect(e.verdict.urgentGuidance).toBe(URGENT_GUIDANCE);
-    expect(e.isComplete).toBe(true);
+    expect(e.isTerminal).toBe(true);
+    expect(e.canProceedToDiagnosis).toBe(false);
   });
   it("la convulsión tiene la prioridad más alta aunque haya otras banderas", () => {
     const e = evaluateTriage({ facts: [...calmInfant({ retractions: true }), obs("seizure", true)] });
@@ -139,7 +160,8 @@ describe("caso demo Lucas (8 meses) contra el contrato", () => {
     const e = evaluateTriage({ base: LUCAS_BASE, facts: [LUCAS_FACT_TEMP, LUCAS_FACT_RR, LUCAS_FACT_RETRACTIONS_ABSENT], turn: 2 });
     expect(e.verdict).toMatchObject({ status: "ready", branch: "C_READY_FOR_DX", engineState: "READY_FOR_DOCTOR" });
     expect(e.completeness.isComplete).toBe(true);
-    expect(e.isComplete).toBe(true);
+    expect(e.isTerminal).toBe(true);
+    expect(e.canProceedToDiagnosis).toBe(true);
     expect(CompletenessSchema.parse(e.completeness).isComplete).toBe(true);
   });
   it("+6 h: el mismo widget da tiraje → tripped B_URGENT, con pagerEventId", () => {

@@ -55,7 +55,7 @@ describe("demo guiada: poda didáctica y explicación de parada", () => {
 
 
 describe("caso base editable: validación clínica", () => {
-  const base = { childName: "Ana", age: "2,6", ageUnit: "meses" as const, weightKg: "5", conditions: "", allergies: "", consultText: "" };
+  const base = { childName: "Ana", age: "2,6", ageUnit: "meses" as const, weightKg: "5", conditions: "", allergies: "ninguna", consultText: "" };
   it("la edad es en meses cumplidos (2,6 meses sigue siendo < 3: aplica FEVER_NEONATAL)", async () => {
     const { ageMonthsOf, draftError } = await import("../GuidedFlow");
     expect(ageMonthsOf(base)).toBe(2);
@@ -66,5 +66,30 @@ describe("caso base editable: validación clínica", () => {
     const { draftError } = await import("../GuidedFlow");
     const many = Array.from({ length: 21 }, (_, i) => "alergia " + i).join(", ");
     expect(draftError({ ...base, allergies: many })).toMatch(/máximo 20 alergias/);
+  });
+});
+
+describe("demo guiada: entradas del padre", () => {
+  it("cada sugerencia de consulta produce hechos también en el extractor local (fallback)", async () => {
+    const { extractFactsEs } = await import("../extract-es");
+    for (const s of ["Tiene 38,5 de fiebre desde ayer, tos y mocos", "Respira rápido y se le hunden las costillas", "Vomita todo y no hace pis desde la mañana", "Tiene fiebre y le aparecieron petequias en las piernas"]) {
+      expect(extractFactsEs(s).length, s).toBeGreaterThan(0);
+    }
+    expect(extractFactsEs("Tiene fiebre y le aparecieron petequias en las piernas").map((d) => d.slot)).toContain("nonblanching_rash");
+  });
+  it("respuestas cortas se interpretan en el contexto de la pregunta", async () => {
+    const { contextualAnswer } = await import("../GuidedFlow");
+    expect(contextualAnswer({ slot: "intercostal_retractions", control: "retractions_selector" }, "Sí")).toMatchObject({ slot: "intercostal_retractions", value: true });
+    expect(contextualAnswer({ slot: "fluid_refusal", control: "yes_no_unsure" }, "no")).toMatchObject({ value: false });
+    expect(contextualAnswer({ slot: "respiratory_rate", control: "respiratory_rate_timer" }, "36")).toMatchObject({ slot: "respiratory_rate", value: 36 });
+    expect(contextualAnswer({ slot: "temperature_c", control: "temperature" }, "38,4")).toMatchObject({ value: 38.4 });
+    expect(contextualAnswer({ slot: "fluid_refusal", control: "yes_no_unsure" }, "tose mucho")).toBeNull();
+  });
+  it("alergias: vacío = sin dato (bloquea), «ninguna» = ausencia confirmada", async () => {
+    const { allergiesOf, draftError } = await import("../GuidedFlow");
+    expect(allergiesOf("")).toBeNull();
+    expect(allergiesOf("Ninguna")).toEqual([]);
+    expect(allergiesOf("Ibuprofeno, penicilina")).toEqual(["Ibuprofeno", "penicilina"]);
+    expect(draftError({ childName: "Ana", age: "8", ageUnit: "meses", weightKg: "8", conditions: "", allergies: "", consultText: "" })).toMatch(/ninguna/);
   });
 });

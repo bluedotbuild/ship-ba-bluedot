@@ -10,9 +10,9 @@ const START = Date.parse("2026-12-13T03:00:00-03:00");
 const PATIENT = { childName: LUCAS_BASE.childName, birthDate: LUCAS_BASE.birthDate, weightKg: LUCAS_BASE.weightKg, conditions: [], allergies: [] };
 let t = START;
 
-/** Cada llamada = una instancia serverless nueva: store vacío y (sin UPA_AUDIT_SECRET) un sello efímero distinto. */
+/** Cada llamada = una instancia serverless nueva (store vacío) con UPA_AUDIT_SECRET compartido, como en Vercel producción. */
 function coldInstance(extra: Partial<TriageServiceDeps> = {}) {
-  return createTriageService({ clock: () => (t += 30_000), store: new CaseStore(), sealer: sealerFromEnv({ NODE_ENV: "production" }), ...extra });
+  return createTriageService({ clock: () => (t += 30_000), store: new CaseStore(), sealer: sealerFromEnv({ NODE_ENV: "production", UPA_AUDIT_SECRET: "vercel-shared-secret-0123456789" }), ...extra });
 }
 
 async function call(svc: ReturnType<typeof createTriageService>, path: "consult" | "diagnose" | "sign", body: unknown) {
@@ -35,10 +35,10 @@ const llm: DiagnosisModel = {
 };
 
 describe("flujo real stateless en Vercel: consult → consult → diagnose → sign, cada request en otra instancia", () => {
-  it("sin UPA_AUDIT_SECRET re-hidrata por cadena SHA-256 verificada (sin 404 ni 409)", async () => {
+  it("con UPA_AUDIT_SECRET re-hidrata en cada instancia fría (sin 404 ni 409)", async () => {
     const t1 = await call(coldInstance(), "consult", { patientBase: PATIENT, turnInput: { kind: "text", text: "Tose desde ayer, tiene 38,2 y le conté 36 respiraciones por minuto" } });
     expect(t1.status).toBe(200);
-    expect(t1.json.sealMode).toBe("ephemeral");
+    expect(t1.json.sealMode).toBe("configured");
     const t2 = await call(coldInstance(), "consult", { caseId: t1.json.caseId, revision: 1, turnInput: { kind: "widget", slot: "intercostal_retractions", value: false }, auditTrail: t1.json.auditTrail, headSeal: t1.json.headSeal });
     expect(t2.status).toBe(200);
     expect(t2.json.phase).toBe("READY_FOR_DX");
@@ -66,7 +66,16 @@ describe("flujo real stateless en Vercel: consult → consult → diagnose → s
     expect(signed.json).toMatchObject({ verifiedChain: true, selectedDiagnosisId: "dx-bronquiolitis-leve", selectedTreatmentId: "tx-paracetamol" });
   });
 
-  it("una cadena alterada sigue rechazándose aunque no haya secreto", async () => {
+  it("sin UPA_AUDIT_SECRET (sello efímero) un cold start no acepta cadenas que no emitió: 409", async () => {
+    const eph = () => createTriageService({ clock: () => (t += 30_000), store: new CaseStore(), sealer: sealerFromEnv({ NODE_ENV: "production" }) });
+    const t1 = await call(eph(), "consult", { patientBase: PATIENT, turnInput: { kind: "text", text: "Tose desde ayer, tiene 38,2 y le conté 36 respiraciones por minuto" } });
+    expect(t1.json.sealMode).toBe("ephemeral");
+    const r = await call(eph(), "consult", { caseId: t1.json.caseId, revision: 1, turnInput: { kind: "widget", slot: "intercostal_retractions", value: false }, auditTrail: t1.json.auditTrail, headSeal: t1.json.headSeal });
+    expect(r.status).toBe(409);
+    expect(r.json.error.code).toBe("audit_not_anchored");
+  });
+
+  it("una cadena alterada se rechaza aunque traiga un sello válido", async () => {
     const t1 = await call(coldInstance(), "consult", { patientBase: PATIENT, turnInput: { kind: "text", text: "Tose desde ayer, tiene 38,2 y le conté 36 respiraciones por minuto" } });
     const forged = structuredClone(t1.json.auditTrail);
     forged[0].input.ruleFacts[0].value = 36.5;

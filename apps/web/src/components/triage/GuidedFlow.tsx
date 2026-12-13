@@ -53,7 +53,7 @@ const fromDemo = (c: DemoCase): BaseDraft => ({
   ageUnit: "meses",
   weightKg: String(c.weightKg).replace(".", ","),
   conditions: c.conditions.join(", "),
-  allergies: c.allergies.join(", "),
+  allergies: c.allergies.length ? c.allergies.join(", ") : "ninguna",
   consultText: c.consultText,
 });
 
@@ -62,22 +62,44 @@ const PRESETS: readonly Preset[] = [
   {
     id: "rn21d",
     title: "Recién nacido · 21 días",
-    draft: { childName: "Bauti", age: "0", ageUnit: "meses", weightKg: "3,6", conditions: "Nacido a término", allergies: "", consultText: "Está muy dormido y le tomé 38,1 de fiebre" },
+    draft: { childName: "Bauti", age: "0", ageUnit: "meses", weightKg: "3,6", conditions: "Nacido a término", allergies: "ninguna", consultText: "Está muy dormido y le tomé 38,1 de fiebre" },
   },
   {
     id: "sofia4a",
     title: "Sofía · 4 años tos",
-    draft: { childName: "Sofía", age: "4", ageUnit: "años", weightKg: "16", conditions: "", allergies: "", consultText: "Tiene tos y mocos desde hace 2 días, 38,3 de fiebre, juega y come bien" },
+    draft: { childName: "Sofía", age: "4", ageUnit: "años", weightKg: "16", conditions: "", allergies: "ninguna", consultText: "Tiene tos y mocos desde hace 2 días, 38,3 de fiebre, juega y come bien" },
   },
 ];
 
 const EMPTY: BaseDraft = { childName: "", age: "", ageUnit: "meses", weightKg: "", conditions: "", allergies: "", consultText: "" };
 
+const NO_ALLERGIES = /^(ninguna|ningun[ao]s?|no|sin alergias|no tiene|nada)$/i;
+
+/** Alergias explícitas: vacío = sin dato (bloquea empezar), «ninguna» = ausencia confirmada. */
+export function allergiesOf(s: string): string[] | null {
+  const t = s.trim();
+  if (!t) return null;
+  return NO_ALLERGIES.test(t) ? [] : list(t);
+}
+
+/** Respuesta corta con tus palabras, interpretada en el contexto de la pregunta actual («sí», «no», «36»). */
+export function contextualAnswer(q: { slot: string; control: string }, text: string): ObservationDraft | null {
+  const t = text.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[.!¡¿?]/g, "");
+  if (q.slot === "age_months") return null;
+  if (q.control === "yes_no_unsure" || q.control === "retractions_selector") {
+    if (/^(si|sip|sii|si tiene|si se le hunden)$/.test(t)) return { slot: q.slot as ObservationDraft["slot"], value: true, confidence: 0.95, quote: text.trim(), source: "parent_text" };
+    if (/^(no|nop|para nada|no tiene|no se le hunden)$/.test(t)) return { slot: q.slot as ObservationDraft["slot"], value: false, confidence: 0.95, quote: text.trim(), source: "parent_text" };
+    return null;
+  }
+  const m = /^(\d{1,3}(?:[.,]\d)?)\s*(rpm|grados|°c?|horas|hs|h)?$/.exec(t);
+  return m ? { slot: q.slot as ObservationDraft["slot"], value: Number(m[1]!.replace(",", ".")), confidence: 0.95, quote: text.trim(), source: "parent_text" } : null;
+}
+
 const SUGGESTIONS = [
   "Tiene 38,5 de fiebre desde ayer, tos y mocos",
   "Respira rápido y se le hunden las costillas",
   "Vomita todo y no hace pis desde la mañana",
-  "Tiene fiebre y unas manchitas que no se borran",
+  "Tiene fiebre y le aparecieron petequias en las piernas",
 ];
 
 const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -99,6 +121,7 @@ export function draftError(d: BaseDraft): string | null {
     if (items.length > 20) return "Cargá como máximo 20 " + field + " (hay " + items.length + "): no se descarta información clínica en silencio.";
     if (items.some((x) => x.length > 120)) return "Cada ítem de " + field + " puede tener hasta 120 caracteres.";
   }
+  if (allergiesOf(d.allergies) === null) return "Indicá las alergias o escribí «ninguna»: sin ese dato no se pueden proponer dosis.";
   const w = num(d.weightKg);
   if (!Number.isFinite(w) || w < 0.5 || w > 150) return "El peso tiene que estar entre 0,5 y 150 kg.";
   return null;
@@ -112,7 +135,7 @@ function toDemoCase(d: BaseDraft): DemoCase {
     ageMonths: ageMonthsOf(d),
     weightKg: num(d.weightKg),
     conditions: list(d.conditions),
-    allergies: list(d.allergies),
+    allergies: allergiesOf(d.allergies) ?? [],
     consultText: d.consultText,
     script: "",
   };
@@ -232,6 +255,8 @@ export function GuidedFlow() {
   const [signing, setSigning] = useState(false);
   const [renderer, setRenderer] = useState<Renderer>("svg");
   const [crypto, setCrypto] = useState<CryptoBadgeState>({ kind: "pending" });
+  /** Urgencia que el motor local ya detectó mientras se espera al API: se muestra en el acto. */
+  const [localAlert, setLocalAlert] = useState<readonly string[] | null>(null);
   const generation = useRef(0);
 
   const e = session?.result.evaluation ?? null;
@@ -285,6 +310,7 @@ export function GuidedFlow() {
     setError(null);
     try {
       const prepared = prepareTurn(session, drafts, meta.kind);
+      if (prepared.result.evaluation.status === "tripped") setLocalAlert(prepared.result.evaluation.triggeredRuleIds);
       let reason = "respuesta sin formato de API";
       if (session.onlineLost === null && wire) {
         const res = await consultOnline(session, wire);
@@ -308,7 +334,10 @@ export function GuidedFlow() {
     } catch (err) {
       if (gen === generation.current) setError(err instanceof Error ? err.message : String(err));
     } finally {
-      if (gen === generation.current) setBusy(false);
+      if (gen === generation.current) {
+        setBusy(false);
+        setLocalAlert(null);
+      }
     }
   };
 
@@ -389,6 +418,12 @@ export function GuidedFlow() {
         </p>
       )}
 
+      {busy && localAlert && (
+        <p role="alert" className="rounded-xl border-4 border-orange-700 bg-orange-50 p-3 text-base font-bold text-orange-950">
+          ⚠ El motor local ya detectó una urgencia ({localAlert.join(", ")}): {URGENT_GUIDANCE}
+        </p>
+      )}
+
       {!session ? (
         <section aria-labelledby="base-title" className="mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-xl border-2 border-indigo-800 bg-white p-4">
           <h2 id="base-title" className="text-lg font-bold text-slate-900">
@@ -456,7 +491,7 @@ export function GuidedFlow() {
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
               Alergias (separadas por coma)
-              <input value={draft.allergies} onChange={(ev) => setDraft({ ...draft, allergies: ev.target.value })} placeholder="Ninguna conocida" className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+              <input value={draft.allergies} onChange={(ev) => setDraft({ ...draft, allergies: ev.target.value })} placeholder="Escribí «ninguna» o la lista" className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
             </label>
             <div className="flex items-center justify-between gap-2 sm:col-span-2">
               <p className="text-xs text-slate-600">Casos sintéticos para la demo. La edad y el peso definen qué reglas aplican y las dosis por peso.</p>
@@ -496,6 +531,7 @@ export function GuidedFlow() {
                   id="consulta"
                   value={consultText}
                   onChange={(ev) => setConsultText(ev.target.value)}
+                  readOnly={busy}
                   rows={3}
                   maxLength={2000}
                   placeholder="Contalo con tus palabras: ej. tiene 38,5 desde ayer y tose mucho"
@@ -503,7 +539,7 @@ export function GuidedFlow() {
                 />
                 <div className="flex flex-wrap gap-1.5" aria-label="Sugerencias">
                   {SUGGESTIONS.map((s) => (
-                    <button key={s} type="button" onClick={() => setConsultText(s)} className="rounded-full border border-slate-400 bg-slate-50 px-2 py-0.5 text-xs text-slate-800 hover:bg-slate-100">
+                    <button key={s} type="button" disabled={busy} onClick={() => setConsultText(s)} className="rounded-full border border-slate-400 bg-slate-50 px-2 py-0.5 text-xs text-slate-800 hover:bg-slate-100">
                       {s}
                     </button>
                   ))}
@@ -533,6 +569,11 @@ export function GuidedFlow() {
                     const t = freeText.trim();
                     if (!t || busy) return;
                     setFreeText("");
+                    const ctx = contextualAnswer(question, t);
+                    if (ctx) {
+                      void runTurn([ctx], { kind: "answer", title: question.label + ": " + t }, widgetTurnInput([ctx]));
+                      return;
+                    }
                     void runTurn(extractFactsEs(t), { kind: "text", title: "Relato: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
                   }}
                 >

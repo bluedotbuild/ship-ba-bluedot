@@ -179,7 +179,7 @@ const PLAN_TEXT: Readonly<Record<DifferentialId, { readonly care: readonly strin
     presencial: true,
   },
   "dx-otitis-media": {
-    care: ["Analgesia por peso para el dolor", "Evitar que entre agua al oído"],
+    care: ["Consultar antes si el dolor es intenso o supura el oído", "Evitar que entre agua al oído"],
     studies: ["Otoscopia en el control"],
     followUp: "Control en 48–72 h; antes si supura el oído o sigue con fiebre.",
     presencial: false,

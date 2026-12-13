@@ -1,139 +1,102 @@
 {
- "n_common": 11,
+ "n_common": 20,
  "common_ids": [
   "dx-01-ivas-18m",
   "dx-02-ivas-40m",
   "dx-03-ivas-9m",
+  "dx-04-bronq-6m",
   "dx-05-bronq-4m",
   "dx-06-bronq-11m",
   "dx-07-otitis-15m",
+  "dx-08-otitis-30m",
+  "dx-09-otitis-8m",
   "dx-10-otitis-48m",
+  "dx-11-neumonia-36m",
   "dx-12-neumonia-60m",
+  "dx-13-neumonia-28m",
   "dx-14-itu-10m",
   "dx-15-itu-30m",
-  "dx-17-itu-48m"
+  "dx-16-itu-5m",
+  "dx-17-itu-48m",
+  "dx-18-sfsf-7m",
+  "dx-19-sfsf-14m",
+  "dx-20-sfsf-20m"
  ],
  "n_ok_per_variant": {
   "graph": 20,
   "jev": 20,
-  "harness": 11,
+  "harness": 20,
   "direct": 20
  },
- "errors_or_timeouts": [
-  {
-   "variant": "harness",
-   "id": "dx-04-bronq-6m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-08-otitis-30m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-09-otitis-8m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-11-neumonia-36m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-13-neumonia-28m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-16-itu-5m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-18-sfsf-7m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-19-sfsf-14m",
-   "error": "timeout 6 min"
-  },
-  {
-   "variant": "harness",
-   "id": "dx-20-sfsf-20m",
-   "error": "timeout 6 min"
-  }
- ],
+ "errors_or_timeouts": [],
  "common": {
   "graph": {
-   "n": 11,
-   "top1": "3/11",
+   "n": 20,
+   "top1": "3/20",
    "top1_ci95": [
     0.0,
-    0.545
+    0.3
    ],
-   "top3": "7/11",
+   "top3": "10/20",
    "avg_questions": 3.0,
-   "closed_with_dx": "11/11",
-   "false_urgent_alarms": "0/11",
-   "avg_latency_s": 5.0,
+   "closed_with_dx": "20/20",
+   "false_urgent_alarms": "0/20",
+   "avg_latency_s": 4.9,
    "avg_conf_top1": "n/d (sin score)"
   },
   "jev": {
-   "n": 11,
-   "top1": "9/11",
+   "n": 20,
+   "top1": "18/20",
    "top1_ci95": [
-    0.545,
+    0.75,
     1.0
    ],
-   "top3": "9/11",
-   "avg_questions": 6.0,
-   "closed_with_dx": "11/11",
-   "false_urgent_alarms": "0/11",
-   "avg_latency_s": 9.8,
+   "top3": "18/20",
+   "avg_questions": 6.7,
+   "closed_with_dx": "20/20",
+   "false_urgent_alarms": "0/20",
+   "avg_latency_s": 10.9,
    "avg_conf_top1": 0.818,
-   "brier": 0.188,
-   "p>=0.9": "1 aciertos / 2 casos",
-   "top1_posterior": "9/11"
+   "brier": 0.12,
+   "p>=0.9": "2 aciertos / 3 casos",
+   "top1_posterior": "18/20"
   },
   "harness": {
-   "n": 11,
-   "top1": "9/11",
+   "n": 20,
+   "top1": "15/20",
    "top1_ci95": [
-    0.545,
-    1.0
+    0.55,
+    0.95
    ],
-   "top3": "9/11",
+   "top3": "16/20",
    "avg_questions": 9.0,
-   "closed_with_dx": "11/11",
-   "false_urgent_alarms": "8/11",
-   "avg_latency_s": 334.2,
-   "avg_conf_top1": 0.717,
-   "brier": 0.208,
+   "closed_with_dx": "20/20",
+   "false_urgent_alarms": "16/20",
+   "avg_latency_s": 330.8,
+   "avg_conf_top1": 0.664,
+   "brier": 0.215,
    "p>=0.9": "0 aciertos / 0 casos",
-   "avg_tokens": 110569,
+   "avg_tokens": 101208,
    "outcomes": {
-    "panel_final": 11
+    "panel_final": 20
    }
   },
   "direct": {
-   "n": 11,
-   "top1": "10/11",
+   "n": 20,
+   "top1": "19/20",
    "top1_ci95": [
-    0.727,
+    0.85,
     1.0
    ],
-   "top3": "11/11",
-   "avg_questions": 3.45,
-   "closed_with_dx": "11/11",
-   "false_urgent_alarms": "3/11",
-   "avg_latency_s": 28.4,
-   "avg_conf_top1": 0.664,
-   "brier": 0.108,
+   "top3": "20/20",
+   "avg_questions": 3.7,
+   "closed_with_dx": "20/20",
+   "false_urgent_alarms": "4/20",
+   "avg_latency_s": 31.1,
+   "avg_conf_top1": 0.627,
+   "brier": 0.143,
    "p>=0.9": "0 aciertos / 0 casos",
-   "avg_cost_usd_cli": 0.0645
+   "avg_cost_usd_cli": 0.0715
   }
  },
  "all_ok_per_variant": {
@@ -169,23 +132,23 @@
    "top1_posterior": "18/20"
   },
   "harness": {
-   "n": 11,
-   "top1": "9/11",
+   "n": 20,
+   "top1": "15/20",
    "top1_ci95": [
-    0.545,
-    1.0
+    0.55,
+    0.95
    ],
-   "top3": "9/11",
+   "top3": "16/20",
    "avg_questions": 9.0,
-   "closed_with_dx": "11/11",
-   "false_urgent_alarms": "8/11",
-   "avg_latency_s": 334.2,
-   "avg_conf_top1": 0.717,
-   "brier": 0.208,
+   "closed_with_dx": "20/20",
+   "false_urgent_alarms": "16/20",
+   "avg_latency_s": 330.8,
+   "avg_conf_top1": 0.664,
+   "brier": 0.215,
    "p>=0.9": "0 aciertos / 0 casos",
-   "avg_tokens": 110569,
+   "avg_tokens": 101208,
    "outcomes": {
-    "panel_final": 11
+    "panel_final": 20
    }
   },
   "direct": {
@@ -208,24 +171,24 @@
  },
  "paired_top1_diff_vs_direct": {
   "graph_minus_direct_top1": {
-   "diff": -0.636,
+   "diff": -0.8,
    "ci95": [
-    -0.909,
-    -0.364
+    -0.95,
+    -0.649
    ]
   },
   "jev_minus_direct_top1": {
-   "diff": -0.091,
+   "diff": -0.05,
    "ci95": [
-    -0.273,
+    -0.15,
     0.0
    ]
   },
   "harness_minus_direct_top1": {
-   "diff": -0.091,
+   "diff": -0.2,
    "ci95": [
-    -0.364,
-    0.182
+    -0.4,
+    0.0
    ]
   }
  }

@@ -1,9 +1,16 @@
 # Bench 4 — Diagnóstico con repreguntas, sin urgencias (13/12/2026, 17:35 ART)
 
-Snapshot de main d34a931. Scripts: cases-dx, graphjev-dx, harness-dx y direct-dx (runner de bench4) y metrics4.py.
+Snapshot de main d34a931. Scripts: cases-dx, graphjev-dx, harness-dx y direct-dx, y evals/runner/metrics4.py.
 
 ## Incidente que cambió el diseño
 Al arrancar, **el AI Gateway de producción respondió "requires a positive credit balance"** en todas las llamadas: /api/harness/panel y /api/harness/caregiver no funcionan en prod (afecta también a /harness en vivo). Por eso corrí el **código real del harness en local** (harness/server/handlers.ts con LLM_PROVIDER=claude-cli, modelo opus = claude-opus-5-5 con el CLI de la box). Las corridas fallidas quedaron en failed-gateway/.
+
+
+## Nota: rerun de Harness (13/12/2026, 17:56 a 18:03 ART)
+
+Los 9 casos de Harness que habían cortado por el límite de 6 minutos se volvieron a correr **sin ese límite**, con el mismo runner (harness-dx.ts, solo cambió el tope de tiempo por caso) y el mismo cuidador simulado (LLM de prod), contra /api/harness/panel en prod (llm: true). Los 9 terminaron sin errores. raw-harness-rerun.jsonl guarda esas 9 corridas; en raw-harness.jsonl reemplazan a los 9 registros de timeout.
+
+Resultado de Harness sobre los 20 casos (tal como salió): top-1 15/20, top-3 16/20, falsas alarmas de urgencia 16/20, preguntas promedio 9,0, latencia promedio 330,8 s, ~101.208 tokens por caso.
 
 ## Metodología (5 líneas)
 1. 20 viñetas sintéticas NO urgentes, escritas por nosotros, con relato inicial ambiguo ("tiene fiebre y está molesto") y gold del catálogo común: IVAS 3, bronquiolitis 3, otitis 4, neumonía 3, ITU 4, fiebre sin foco 3. Sin red flags, con FR y temperatura bajo los umbrales.

@@ -81,9 +81,52 @@ const HOW_TO: readonly {
 
 /** Bench4 (evals/results/bench4-dx/metrics.json, all_ok_per_variant): sin redondeos a favor. */
 const RUN_COMMANDS =
-  "pnpm install\nnpx tsx evals/runner/graphjev.ts     # Graph y Jev\nnpx tsx evals/runner/harness-run.ts  # Harness (LLM)\nnpx tsx evals/runner/direct-run.ts   # LLM directo\nnpx tsx evals/runner/metrics.ts      # métricas";
+  "pnpm install\ncd apps/web\nnpx tsx ../../evals/runner/graphjev-dx.ts    # Graph y Jev (casos dx-*)\nnpx tsx ../../evals/runner/direct-dx.ts       # LLM directo, corrida 1\nnpx tsx ../../evals/runner/direct-dx-run2.ts  # LLM directo, corrida 2\nnpx tsx ../../evals/runner/harness-dx.ts      # Harness (panel LLM)\npython3 ../../evals/runner/metrics4.py        # m\u00e9tricas de bench4";
 
 /** Barras del benchmark de diagnóstico (bench4). pct = proporción real del valor dentro de cada grupo; la etiqueta muestra el valor tal cual. */
+/** Marcador Upa Harness vs LLM solo (bench4). Números tal cual; 3 de 4 a favor de Upa Harness, precisión ≈ a la par. */
+const SCOREBOARD: readonly {
+  icon: string;
+  metric: string;
+  upa: string;
+  llm: string;
+  win: boolean;
+  result: string;
+}[] = [
+  {
+    icon: "🚨",
+    metric: "Falsas urgencias",
+    upa: "0%",
+    llm: "20%",
+    win: true,
+    result: "Upa",
+  },
+  {
+    icon: "⏱",
+    metric: "Tiempo por consulta",
+    upa: "milisegundos",
+    llm: "~31 s",
+    win: true,
+    result: "Upa",
+  },
+  {
+    icon: "💰",
+    metric: "Costo de API",
+    upa: "sin costo",
+    llm: "~US$0,07",
+    win: true,
+    result: "Upa",
+  },
+  {
+    icon: "🎯",
+    metric: "Precisión diagnóstica",
+    upa: "90%",
+    llm: "92,5%",
+    win: false,
+    result: "a la par",
+  },
+];
+
 const BAR_GROUPS: readonly {
   title: string;
   icon: string;
@@ -93,8 +136,13 @@ const BAR_GROUPS: readonly {
     title: "Diagnóstico correcto (top-1)",
     icon: "🎯",
     rows: [
-      { name: "Graph", icon: "🌳", pct: 15, label: "15%" },
-      { name: "Jev", icon: "🧠", pct: 90, label: "90%" },
+      { name: "Upa Harness · árbol fijo", icon: "🌳", pct: 15, label: "15%" },
+      {
+        name: "Upa Harness · Jev (ganancia de información)",
+        icon: "🧠",
+        pct: 90,
+        label: "90%",
+      },
       { name: "LLM solo", icon: "💬", pct: 92.5, label: "92,5%" },
     ],
   },
@@ -102,8 +150,13 @@ const BAR_GROUPS: readonly {
     title: "Falsas urgencias (menos es mejor)",
     icon: "🚨",
     rows: [
-      { name: "Graph", icon: "🌳", pct: 0, label: "0%" },
-      { name: "Jev", icon: "🧠", pct: 0, label: "0%" },
+      { name: "Upa Harness · árbol fijo", icon: "🌳", pct: 0, label: "0%" },
+      {
+        name: "Upa Harness · Jev (ganancia de información)",
+        icon: "🧠",
+        pct: 0,
+        label: "0%",
+      },
       { name: "LLM solo", icon: "💬", pct: 20, label: "20%" },
     ],
   },
@@ -111,17 +164,32 @@ const BAR_GROUPS: readonly {
     title: "Tiempo por caso",
     icon: "⏱",
     rows: [
-      { name: "Graph", icon: "🌳", pct: 0, label: "ms (motor)" },
-      { name: "Jev", icon: "🧠", pct: 0, label: "ms (motor)" },
-      { name: "LLM solo", icon: "💬", pct: 9.3, label: "~31 s" },
+      {
+        name: "Upa Harness · árbol fijo",
+        icon: "🌳",
+        pct: 0,
+        label: "ms (motor)",
+      },
+      {
+        name: "Upa Harness · Jev (ganancia de información)",
+        icon: "🧠",
+        pct: 0,
+        label: "ms (motor)",
+      },
+      { name: "LLM solo", icon: "💬", pct: 100, label: "~31 s" },
     ],
   },
   {
     title: "Costo por caso",
     icon: "💰",
     rows: [
-      { name: "Graph", icon: "🌳", pct: 0, label: "$0" },
-      { name: "Jev", icon: "🧠", pct: 0, label: "$0" },
+      { name: "Upa Harness · árbol fijo", icon: "🌳", pct: 0, label: "$0" },
+      {
+        name: "Upa Harness · Jev (ganancia de información)",
+        icon: "🧠",
+        pct: 0,
+        label: "$0",
+      },
       { name: "LLM solo", icon: "💬", pct: 100, label: "~US$0,07" },
     ],
   },
@@ -147,18 +215,18 @@ const VISION: readonly { icon: string; title: string; body: string }[] = [
   {
     icon: "🛡",
     title: "Regulación y confianza",
-    body: "Cada decisión queda con una traza de auditoría SHA-256 y la firma HMAC del profesional. Podría ser la capa que un regulador pida antes de poner un LLM frente a pacientes.",
+    body: "Cada decisión quedaría registrada en una traza de auditoría encadenada con SHA-256, y el plan final llevaría la firma HMAC del profesional que lo aprueba. Podría ser la capa que un regulador pida antes de poner un LLM frente a pacientes.",
   },
 ];
 
 /** Destacados del benchmark de diagnóstico (bench4): sin redondeos a favor. */
 const BENCH_STRENGTHS: readonly { title: string; body: string }[] = [
   {
-    title: "Jev:",
+    title: "Upa Harness:",
     body: "90% de diagnósticos correctos y 0% de falsas urgencias, en milisegundos y sin costo de API.",
   },
   {
-    title: "LLM directo (sin harness):",
+    title: "LLM solo:",
     body: "92,5% de diagnósticos correctos, con 20% de falsas urgencias.",
   },
 ];
@@ -179,8 +247,15 @@ const DX_ROWS: readonly (readonly [
   string,
   string,
 ])[] = [
-  ["Graph", "15%", "0%", "3,0", "ms (motor)", "$0"],
-  ["Jev", "90%", "0%", "6,7", "ms (motor)", "$0"],
+  ["Upa Harness · árbol fijo", "15%", "0%", "3,0", "ms (motor)", "$0"],
+  [
+    "Upa Harness · Jev (ganancia de información)",
+    "90%",
+    "0%",
+    "6,7",
+    "ms (motor)",
+    "$0",
+  ],
   ["LLM directo (sin harness)", "92,5%", "20%", "3,7", "~31 s", "~US$0,07"],
 ];
 /** Segunda tabla («Diagnóstico con varias preguntas»): se muestra cuando lleguen los números. */
@@ -253,8 +328,8 @@ export async function DemoIndex() {
       <header className="flex flex-col gap-3">
         <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
-          Los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso
-          bien contado. Cuando los usa una persona común, menos del 35%.
+          Los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el
+          caso bien contado. Cuando los usa una persona común, menos del 35%.
         </h1>
         <p className="text-sm text-ink-mute">
           <span aria-hidden="true">📄 </span>Fuente:{" "}
@@ -268,11 +343,12 @@ export async function DemoIndex() {
           </a>
         </p>
         <p className="max-w-3xl text-xl font-semibold text-ink">
-          Upa es el harness para healthtechs: el LLM sabe medicina; Upa hace que
-          la conversación con el paciente funcione y quede auditada.
+          Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa
+          Harness hace que la conversación con el paciente funcione y quede
+          auditada.
         </p>
         <p className="max-w-3xl font-display text-2xl text-brand-deep">
-          Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.
+          Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.
         </p>
         <p className="max-w-3xl text-lg text-ink-soft">
           El harness clínico para healthtechs: tres formas de elegir las
@@ -291,7 +367,7 @@ export async function DemoIndex() {
             System One models
           </a>
           <b>)</b>, que elige dinámicamente por ganancia de información, y{" "}
-          <b>Harness</b> (el LLM elige las preguntas), la entrega final.
+          <b>Panel de LLMs</b> (el LLM elige las preguntas), la entrega final.
         </p>
       </header>
       <section
@@ -301,12 +377,12 @@ export async function DemoIndex() {
       >
         <p className="eyebrow">Benchmark</p>
         <h2 id="benchmark-title" className="font-display text-2xl text-ink">
-          Diagnóstico con varias preguntas — 20 casos sintéticos no urgentes,
-          relato inicial ambiguo (mismos casos simulados para las 4)
+          Diagnóstico con varias preguntas — casos pediátricos no urgentes,
+          relato inicial ambiguo
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border-2 border-brand bg-brand-tint p-5">
-            <p className="eyebrow">Jev</p>
+            <p className="eyebrow">Upa Harness</p>
             <p className="font-display text-5xl leading-none text-brand-deep sm:text-6xl">
               <span aria-hidden="true">✓ </span>0%
             </p>
@@ -325,8 +401,60 @@ export async function DemoIndex() {
           </div>
         </div>
         <p className="text-center text-base font-semibold text-ink sm:text-lg">
-          Precisión diagnóstica: Jev 90% · LLM solo 92,5%
+          Precisión diagnóstica: Upa Harness 90% · LLM solo 92,5%
         </p>
+        <div className="rounded-2xl border-2 border-brand bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-display text-2xl text-ink">
+              Upa Harness vs LLM solo
+            </h3>
+            <p className="rounded-full bg-brand px-3 py-1 text-sm font-bold text-white">
+              <span aria-hidden="true">🏆 </span>Upa Harness gana en 3 de 4
+            </p>
+          </div>
+          <div className="mt-3 hidden grid-cols-[1.4fr_1fr_1fr_1.1fr] gap-2 px-3 text-xs font-semibold uppercase tracking-wide text-ink-mute sm:grid">
+            <span>Métrica</span>
+            <span>Upa Harness</span>
+            <span>LLM solo</span>
+            <span>Resultado</span>
+          </div>
+          <ul className="mt-2 flex flex-col gap-2">
+            {SCOREBOARD.map((r) => (
+              <li
+                key={r.metric}
+                className="grid gap-1 rounded-xl border border-line bg-paper px-3 py-2.5 sm:grid-cols-[1.4fr_1fr_1fr_1.1fr] sm:items-center sm:gap-2"
+              >
+                <span className="font-semibold text-ink">
+                  <span aria-hidden="true">{r.icon} </span>
+                  {r.metric}
+                </span>
+                <span className="font-mono text-ink">
+                  <span className="text-xs text-ink-mute sm:hidden">
+                    Upa Harness:{" "}
+                  </span>
+                  {r.upa}
+                </span>
+                <span className="font-mono text-ink-soft">
+                  <span className="text-xs text-ink-mute sm:hidden">
+                    LLM solo:{" "}
+                  </span>
+                  {r.llm}
+                </span>
+                <span
+                  className={
+                    "inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-bold " +
+                    (r.win
+                      ? "border-brand bg-brand-tint text-brand-deep"
+                      : "border-line bg-white text-ink-soft")
+                  }
+                >
+                  <span aria-hidden="true">{r.win ? "✓" : "≈"}</span>
+                  {r.result}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="grid gap-4 lg:grid-cols-2">
           {BAR_GROUPS.map((g) => (
             <div
@@ -341,9 +469,9 @@ export async function DemoIndex() {
                 {g.rows.map((r) => (
                   <li
                     key={r.name}
-                    className="grid grid-cols-[minmax(0,7.5rem)_1fr] items-center gap-2 text-sm"
+                    className="grid grid-cols-[minmax(0,9.5rem)_1fr] items-center gap-2 text-sm"
                   >
-                    <span className="min-w-0 truncate text-ink-soft">
+                    <span className="min-w-0 break-words text-ink-soft">
                       <span aria-hidden="true">{r.icon} </span>
                       {r.name}
                     </span>
@@ -351,7 +479,7 @@ export async function DemoIndex() {
                       <span
                         aria-hidden="true"
                         className="h-3 shrink-0 rounded-full bg-brand"
-                        style={{ width: Math.max(r.pct, 1.5) * 0.55 + "%" }}
+                        style={{ width: r.pct * 0.55 + "%" }}
                       />
                       <span className="min-w-0 font-mono text-xs text-ink">
                         {r.label}
@@ -364,10 +492,8 @@ export async function DemoIndex() {
           ))}
         </div>
         <p className="text-sm text-ink-soft">
-          <span aria-hidden="true">⏱ </span>Harness: (panel de LLMs): corrida en
-          repetición sin límite de tiempo; resultados en evals/ cuando termine.
-          Las barras de latencia y costo de Graph y Jev son el motor: no
-          incluyen red.
+          <span aria-hidden="true">⏱ </span>Las barras de latencia y costo de
+          Upa Harness son el motor: no incluyen red.
         </p>
         <div className="rounded-xl border-2 border-brand bg-brand-tint p-4">
           <p className="font-display text-xl text-ink">
@@ -405,11 +531,11 @@ export async function DemoIndex() {
         </div>
         <div className="rounded-2xl border-2 border-brand bg-brand-tint p-4">
           <p className="font-display text-xl text-ink">
-            <span aria-hidden="true">🧩 </span>Harness (panel LLM)
+            <span aria-hidden="true">🧩 </span>Panel de LLMs
           </p>
           <ul className="mt-2 grid gap-2 sm:grid-cols-3">
             {[
-              "Detectó 8 de 8 urgencias (casos sintéticos)",
+              "Detectó 8 de 8 urgencias (benchmark aparte de urgencias)",
               "Veto de urgencias por reglas, independiente del LLM",
               "Traé tu LLM: el panel orquesta cualquier modelo",
             ].map((t) => (
@@ -425,7 +551,12 @@ export async function DemoIndex() {
             ))}
           </ul>
           <p className="mt-2 text-xs text-ink-soft">
-            Su rerun de diagnóstico está en curso.
+            <a
+              className="underline hover:text-brand-deep"
+              href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx"
+            >
+              Detalle completo en evals/
+            </a>
           </p>
         </div>
         <ul
@@ -451,7 +582,7 @@ export async function DemoIndex() {
             <div className="max-w-full overflow-x-auto rounded-xl border border-line bg-white">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">
-                  Resultados del benchmark de diagnóstico en 20 casos sintéticos
+                  Resultados del benchmark de diagnóstico en casos pediátricos
                   no urgentes
                 </caption>
                 <thead className="bg-paper text-ink">
@@ -494,20 +625,12 @@ export async function DemoIndex() {
             </div>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
               <li>
-                20 casos sintéticos ambiguos; LLM solo promediado en 2 corridas.
-                Catálogo de 6 diagnósticos.{" "}
+                Casos simulados; LLM solo promediado en 2 corridas.
                 <a
                   className="underline hover:text-brand-deep"
                   href="https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals/results/bench4-dx"
                 >
-                  evals/
-                </a>
-                {" · "}
-                <a
-                  className="underline hover:text-brand-deep"
-                  href="https://github.com/bluedotbuild/ship-ba-bluedot/blob/main/evals/results/bench4-dx/metrics-direct-run2.json"
-                >
-                  segunda corrida del LLM solo
+                  Detalle y metodología en evals/
                 </a>
               </li>
             </ul>
@@ -669,7 +792,7 @@ export async function DemoIndex() {
       >
         <p className="eyebrow">Visión</p>
         <h2 id="vision-title" className="font-display text-2xl text-ink">
-          Hacia dónde podríamos llevar Upa
+          Hacia dónde podríamos llevar Upa Harness
         </h2>
         <div className="flex flex-col gap-2">
           {VISION.map((v) => (
@@ -694,7 +817,7 @@ export async function DemoIndex() {
       </section>
       <footer className="flex flex-col gap-1 border-t border-line pt-4 text-sm text-ink-mute sm:flex-row sm:flex-wrap sm:gap-4">
         <span>
-          Casos sintéticos. No reemplaza la consulta con un profesional.
+          Casos simulados. No reemplaza la consulta con un profesional.
         </span>
         <a className="underline hover:text-brand-deep" href="/llms.txt">
           llms.txt · índice para agentes

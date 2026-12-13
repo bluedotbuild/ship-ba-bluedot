@@ -15,8 +15,10 @@ import {
   PagerAlertSchema,
   PatientBaseSchema,
   ProviderModeSchema,
+  SLOT_VALUE_DOMAINS,
   SlotObservationSchema,
   StreamEventSchema,
+  slotValueIssue,
   TriageVerdictSchema,
   TurnAnswerSchema,
   type SlotObservation,
@@ -25,6 +27,7 @@ import {
   LUCAS_BASE,
   LUCAS_DECISION,
   LUCAS_DIAGNOSIS,
+  LUCAS_FACT_RR,
   LUCAS_PAGER_EVENT_ID,
   LUCAS_PROTOCOL,
   LUCAS_RETRACTIONS_WIDGET,
@@ -175,7 +178,11 @@ describe("fixture Lucas, 8 meses", () => {
     expect(LUCAS_DIAGNOSIS.rejectedCitations).toBe(0);
     expect(LUCAS_DIAGNOSIS.differentials.some((d) => d.mustNotMiss)).toBe(true);
     for (const med of LUCAS_DECISION.treatment.meds) {
-      expect(med.doseMg).toBeCloseTo(med.doseMgPerKg * LUCAS_BASE.weightKg, 5);
+      // Redondeo determinístico hacia abajo a 1 mg (dosing.ts): nunca supera mg/kg, y pierde menos de 1 mg.
+      const exact = med.doseMgPerKg * LUCAS_BASE.weightKg;
+      expect(med.doseMg).toBeLessThanOrEqual(exact);
+      expect(exact - med.doseMg).toBeLessThan(1);
+      expect(Number.isInteger(med.doseMg)).toBe(true);
     }
     expect(LUCAS_DECISION.revision).toBe(LUCAS_DIAGNOSIS.revision);
   });
@@ -191,7 +198,7 @@ describe("fixture Lucas, 8 meses", () => {
     expect(s.simulatedNowHours).toBe(6);
     expect(s.breaker.status).toBe("tripped");
     expect(s.breaker.branch).toBe("B_URGENT");
-    expect(s.breaker.triggeredRuleId).toBe("intercostal_retractions");
+    expect(s.breaker.triggeredRuleId).toBe("RESP_RETRACTIONS");
     expect(s.breaker.pagerEventId).toBe(LUCAS_PAGER_EVENT_ID);
     expect(s.followUps[0]!.doctorUpdate?.severity).toBe("escalated");
     expect(s.followUps[0]!.verdict).toEqual(s.breaker);
@@ -208,5 +215,44 @@ describe("fixture Lucas, 8 meses", () => {
     expect(w.examples.some((e) => e.present)).toBe(true);
     expect(w.examples.some((e) => !e.present)).toBe(true);
     for (const e of w.examples) expect(e.label.length).toBeGreaterThan(10);
+  });
+});
+
+describe("rangos fisiológicos (PR #3)", () => {
+  const base = { ...LUCAS_FACT_RR };
+  const ok = (slot: string, value: unknown) =>
+    SlotObservationSchema.safeParse({ ...base, slot, value }).success;
+  it("respiratory_rate: 0..140 rpm, rechaza -1 y 141", () => {
+    expect(ok("respiratory_rate", 36)).toBe(true);
+    expect(ok("respiratory_rate", 0)).toBe(true);
+    expect(ok("respiratory_rate", 140)).toBe(true);
+    expect(ok("respiratory_rate", -1)).toBe(false);
+    expect(ok("respiratory_rate", 141)).toBe(false);
+    expect(slotValueIssue("respiratory_rate", -1)).toContain("fuera de rango");
+  });
+  it("temperature_c: 32..44 °C; age_months: 0..216; hours_without_urine: 0..168", () => {
+    expect(ok("temperature_c", 38.2)).toBe(true);
+    expect(ok("temperature_c", 31.9)).toBe(false);
+    expect(ok("temperature_c", 44.1)).toBe(false);
+    expect(ok("age_months", 216)).toBe(true);
+    expect(ok("age_months", 217)).toBe(false);
+    expect(ok("age_months", -1)).toBe(false);
+    expect(ok("hours_without_urine", 169)).toBe(false);
+  });
+  it("tipos por slot: booleanos no aceptan strings ni números; numéricos no aceptan NaN/Infinity", () => {
+    expect(ok("seizure", true)).toBe(true);
+    expect(ok("seizure", "sí")).toBe(false);
+    expect(ok("seizure", 1)).toBe(false);
+    expect(ok("temperature_c", Number.NaN)).toBe(false);
+    expect(ok("temperature_c", Number.POSITIVE_INFINITY)).toBe(false);
+    expect(ok("temperature_c", "38")).toBe(false);
+  });
+  it("weightKg: 0,5..150 kg", () => {
+    expect(PatientBaseSchema.safeParse({ ...LUCAS_BASE, weightKg: 0.5 }).success).toBe(true);
+    expect(PatientBaseSchema.safeParse({ ...LUCAS_BASE, weightKg: 0.4 }).success).toBe(false);
+    expect(PatientBaseSchema.safeParse({ ...LUCAS_BASE, weightKg: 150.1 }).success).toBe(false);
+  });
+  it("todo slot del catálogo tiene dominio declarado", () => {
+    for (const slot of FACT_SLOT_IDS) expect(SLOT_VALUE_DOMAINS[slot], slot).toBeTruthy();
   });
 });

@@ -24,3 +24,4 @@ export {
 export { consolidateObservations, baseAgeObservation } from "./consolidate";
 export { evaluateTriage, evaluateWithCounterfactuals } from "./engine";
 export { computeDecisionHash, decisionHashPayload, type DecisionHashInput } from "./hash";
+export { mergeRuleAndModelFacts, type FactConflict, type MergeResult } from "./merge";

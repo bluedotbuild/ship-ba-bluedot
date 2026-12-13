@@ -1,0 +1,740 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PEDIATRIC_PROTOCOL, URGENT_GUIDANCE, type CounterfactualEvaluation } from "@upa/triage-core";
+import type { TurnInputRequest } from "@/lib/triage/schemas";
+import type { DiagnoseResponse, SignResponse } from "@/lib/triage/orchestrator";
+import { DEMO_CASES, type DemoCase } from "./demo-cases";
+import { explainStop, explainTurn, fmtFact, slotLabel, type TurnExplanation } from "./explain";
+import type { ObservationDraft } from "./extract-es";
+import { GraphPanel, type Renderer } from "./GraphPanel";
+import { QuestionCard } from "./QuestionCard";
+import { planNextQuestion } from "./question-spec";
+import {
+  applyServerTurn,
+  commitTurn,
+  consultOnline,
+  diagnoseOnline,
+  localAlarmMissedByServer,
+  markOnlineLost,
+  prepareTurn,
+  signOnline,
+  startSession,
+  widgetTurnInput,
+  type Session,
+  type TurnMeta,
+} from "./session";
+import { HashPill, type CryptoBadgeState } from "./status-ui";
+import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
+
+const DOCTOR = "Dr. Pablo Alfaro";
+
+const STEPS = ["Caso base", "Consulta", "Preguntas", "Diagnóstico LLM", "Posibles diagnósticos", "Tratamiento"] as const;
+
+interface BaseDraft {
+  childName: string;
+  age: string;
+  ageUnit: "meses" | "años";
+  weightKg: string;
+  conditions: string;
+  allergies: string;
+  consultText: string;
+}
+
+interface Preset {
+  readonly id: string;
+  readonly title: string;
+  readonly draft: BaseDraft;
+}
+
+const fromDemo = (c: DemoCase): BaseDraft => ({
+  childName: c.childName,
+  age: String(c.ageMonths),
+  ageUnit: "meses",
+  weightKg: String(c.weightKg).replace(".", ","),
+  conditions: c.conditions.join(", "),
+  allergies: c.allergies.join(", "),
+  consultText: c.consultText,
+});
+
+const PRESETS: readonly Preset[] = [
+  ...DEMO_CASES.filter((c) => c.id !== "clean").map((c) => ({ id: c.id, title: c.title, draft: fromDemo(c) })),
+  {
+    id: "rn21d",
+    title: "Recién nacido · 21 días",
+    draft: { childName: "Bauti", age: "0", ageUnit: "meses", weightKg: "3,6", conditions: "Nacido a término", allergies: "", consultText: "Está muy dormido y le tomé 38,1 de fiebre" },
+  },
+  {
+    id: "sofia4a",
+    title: "Sofía · 4 años tos",
+    draft: { childName: "Sofía", age: "4", ageUnit: "años", weightKg: "16", conditions: "", allergies: "", consultText: "Tiene tos y mocos desde hace 2 días, 38,3 de fiebre, juega y come bien" },
+  },
+];
+
+const EMPTY: BaseDraft = { childName: "", age: "", ageUnit: "meses", weightKg: "", conditions: "", allergies: "", consultText: "" };
+
+const SUGGESTIONS = [
+  "Tiene 38,5 de fiebre desde ayer, tos y mocos",
+  "Respira rápido y se le hunden las costillas",
+  "Vomita todo y no hace pis desde la mañana",
+  "Tiene fiebre y unas manchitas que no se borran",
+];
+
+const list = (s: string) => s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+const num = (s: string) => Number(s.replace(",", "."));
+
+function ageMonthsOf(d: BaseDraft): number {
+  const v = num(d.age);
+  return Math.round(d.ageUnit === "años" ? v * 12 : v);
+}
+
+function draftError(d: BaseDraft): string | null {
+  if (!d.childName.trim()) return "Falta el nombre.";
+  const a = ageMonthsOf(d);
+  if (d.age.trim() === "" || !Number.isFinite(a) || a < 0 || a > 216) return "La edad tiene que estar entre 0 meses y 18 años.";
+  const w = num(d.weightKg);
+  if (!Number.isFinite(w) || w < 0.5 || w > 150) return "El peso tiene que estar entre 0,5 y 150 kg.";
+  return null;
+}
+
+function toDemoCase(d: BaseDraft): DemoCase {
+  return {
+    id: "clean",
+    title: "Caso de " + d.childName.trim(),
+    childName: d.childName.trim().slice(0, 80),
+    ageMonths: ageMonthsOf(d),
+    weightKg: num(d.weightKg),
+    conditions: list(d.conditions),
+    allergies: list(d.allergies),
+    consultText: d.consultText,
+    script: "",
+  };
+}
+
+const fmtTime = (iso: string) =>
+  new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour12: false, dateStyle: "short", timeStyle: "medium" }).format(new Date(iso)) + " (ART)";
+
+type Dx = { kind: "idle" } | { kind: "loading" } | { kind: "ok"; data: DiagnoseResponse; ms: number } | { kind: "error"; reason: string };
+
+interface StepLog {
+  readonly seq: number;
+  readonly title: string;
+  readonly explanation: TurnExplanation;
+}
+
+const LEVEL_META = {
+  alta: { icon: "▲", text: "Plausibilidad alta", cls: "border-indigo-800 bg-indigo-50 text-indigo-950" },
+  media: { icon: "◆", text: "Plausibilidad media", cls: "border-sky-700 bg-sky-50 text-sky-950" },
+  baja: { icon: "▽", text: "Plausibilidad baja", cls: "border-slate-500 bg-slate-50 text-slate-800" },
+} as const;
+
+function Stepper({ current, done }: { current: number; done: number }) {
+  return (
+    <ol aria-label="Etapas del flujo" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+      {STEPS.map((label, i) => {
+        const state = i < done ? "done" : i === current ? "current" : "todo";
+        return (
+          <li
+            key={label}
+            aria-current={state === "current" ? "step" : undefined}
+            className={
+              "flex items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-sm font-semibold " +
+              (state === "done" ? "border-blue-800 bg-blue-50 text-blue-950" : state === "current" ? "border-indigo-800 bg-indigo-800 text-white" : "border-slate-300 bg-white text-slate-500")
+            }
+          >
+            <span aria-hidden="true">{state === "done" ? "✓" : state === "current" ? "●" : "○"}</span>
+            <span>
+              {i + 1}. {label}
+              <span className="sr-only">{state === "done" ? " (completa)" : state === "current" ? " (actual)" : " (pendiente)"}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ExplanationCard({ log, title }: { log: StepLog; title: string }) {
+  const x = log.explanation;
+  return (
+    <section aria-label={title} className="flex flex-col gap-2 rounded-xl border-2 border-slate-400 bg-white p-3 text-sm">
+      <h3 className="font-bold text-slate-900">
+        <span aria-hidden="true">✎ </span>
+        {title}
+      </h3>
+      {x.newFacts.length > 0 && (
+        <p className="text-slate-800">
+          <b>Datos nuevos:</b> {x.newFacts.join(" · ")}
+        </p>
+      )}
+      {x.discardedRules.length > 0 ? (
+        <div>
+          <p className="font-semibold text-slate-900">
+            <span aria-hidden="true">✕ </span>Ramas podadas en este paso ({x.discardedRules.length}):
+          </p>
+          <ul className="list-disc pl-5 text-slate-700">
+            {x.discardedRules.map((r) => (
+              <li key={r.ruleId}>
+                <b>{r.label}</b>: {r.because}.
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-slate-700">
+          <span aria-hidden="true">✕ </span>En este paso no se podó ninguna rama nueva.
+        </p>
+      )}
+      {x.prunedSlots.length > 0 && (
+        <div>
+          <p className="font-semibold text-slate-900">
+            <span aria-hidden="true">✕ </span>Preguntas que ya no hace falta hacer:
+          </p>
+          <ul className="list-disc pl-5 text-slate-700">
+            {x.prunedSlots.map((p) => (
+              <li key={p.slot}>
+                <b>{p.label}</b>: {p.why}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-slate-800">
+        <span aria-hidden="true">◎ </span>
+        <b>Siguen activas:</b>{" "}
+        {x.activeRules.length ? x.activeRules.map((r) => r.label + (r.state === "decisive" ? " (◎ decisiva)" : " (◐ condicional)")).join(" · ") : "ninguna"}
+        <span className="text-slate-600"> · Total descartadas: {x.totalDiscarded} de {PEDIATRIC_PROTOCOL.rules.length}</span>
+      </p>
+    </section>
+  );
+}
+
+export function GuidedFlow() {
+  const [draft, setDraft] = useState<BaseDraft>(PRESETS[0]!.draft);
+  const [presetId, setPresetId] = useState<string>(PRESETS[0]!.id);
+  const [session, setSession] = useState<Session | null>(null);
+  const [consultText, setConsultText] = useState("");
+  const [freeText, setFreeText] = useState("");
+  const [logs, setLogs] = useState<StepLog[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dx, setDx] = useState<Dx>({ kind: "idle" });
+  const [selectedDx, setSelectedDx] = useState<string | null>(null);
+  const [selectedTx, setSelectedTx] = useState<string | null>(null);
+  const [signature, setSignature] = useState<SignResponse | null>(null);
+  const [signing, setSigning] = useState(false);
+  const [renderer, setRenderer] = useState<Renderer>("svg");
+  const [crypto, setCrypto] = useState<CryptoBadgeState>({ kind: "pending" });
+  const generation = useRef(0);
+
+  const e = session?.result.evaluation ?? null;
+  const question = useMemo(() => (session ? planNextQuestion(session.result.evaluation, session.skipped) : null), [session]);
+  const consulted = !!session && session.log.some((l) => l.kind !== "base");
+  const stop = session && e && consulted ? explainStop(e, question !== null, session.skipped) : null;
+
+  const lastAudit = session?.result.audit;
+  useEffect(() => {
+    if (!lastAudit) return;
+    if (!webCryptoAvailable()) return setCrypto({ kind: "unavailable" });
+    let alive = true;
+    void webVerifyTurn(lastAudit).then((ok) => alive && setCrypto(ok ? { kind: "ok", turns: lastAudit.seq } : { kind: "mismatch" }));
+    return () => {
+      alive = false;
+    };
+  }, [lastAudit]);
+
+  const reset = () => {
+    generation.current++;
+    setSession(null);
+    setLogs([]);
+    setDx({ kind: "idle" });
+    setSelectedDx(null);
+    setSelectedTx(null);
+    setSignature(null);
+    setError(null);
+    setBusy(false);
+    setFreeText("");
+  };
+
+  const startCase = () => {
+    const err = draftError(draft);
+    if (err) return setError(err);
+    reset();
+    const s = startSession(toDemoCase(draft), Date.now());
+    setSession(s);
+    setConsultText(draft.consultText);
+    setLogs([{ seq: 0, title: "Caso base", explanation: explainTurn(null, s.result.evaluation) }]);
+  };
+
+  const record = (prev: CounterfactualEvaluation, next: Session, title: string) =>
+    setLogs((l) => [...l, { seq: next.state.seq, title, explanation: explainTurn(prev, next.result.evaluation) }]);
+
+  const runTurn = async (drafts: ObservationDraft[], meta: TurnMeta, wire: TurnInputRequest | null, skipped?: Session["skipped"]) => {
+    if (!session || busy || session.result.evaluation.status === "tripped") return;
+    const gen = generation.current;
+    const prevEval = session.result.evaluation;
+    setBusy(true);
+    setError(null);
+    try {
+      const prepared = prepareTurn(session, drafts, meta.kind);
+      let reason = "respuesta sin formato de API";
+      if (session.onlineLost === null && wire) {
+        const res = await consultOnline(session, wire);
+        if (gen !== generation.current) return;
+        if (res.ok) {
+          const applied = await applyServerTurn(session, res.data, meta, res.ms, skipped);
+          if (gen !== generation.current) return;
+          const localTrip = applied.ok ? localAlarmMissedByServer(prepared.result.evaluation, applied.session.result.evaluation) : null;
+          if (applied.ok && !localTrip) {
+            setSession(applied.session);
+            record(prevEval, applied.session, meta.title);
+            return;
+          }
+          reason = applied.ok ? "el extractor local detectó una alarma (" + (localTrip ?? []).join(", ") + "): se conserva la urgencia" : applied.reason;
+        } else reason = res.message ? res.reason + " · " + res.message : res.reason;
+      } else if (session.onlineLost) reason = session.onlineLost;
+      // Fallback: el mismo reduceTurn en el browser (nunca se apaga una alerta). El caso sigue local hasta "Nuevo caso".
+      const next = markOnlineLost(commitTurn(session, prepared, drafts, meta, { mode: "fallback", reason }, skipped), reason);
+      setSession(next);
+      record(prevEval, next, meta.title);
+    } catch (err) {
+      if (gen === generation.current) setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      if (gen === generation.current) setBusy(false);
+    }
+  };
+
+  const runDiagnosis = async () => {
+    if (!session?.online || dx.kind === "loading") return;
+    const gen = generation.current;
+    setDx({ kind: "loading" });
+    setSelectedDx(null);
+    setSelectedTx(null);
+    const res = await diagnoseOnline(session.online);
+    if (gen !== generation.current) return;
+    setDx(res.ok ? { kind: "ok", data: res.data, ms: res.ms } : { kind: "error", reason: res.message ? res.reason + " · " + res.message : res.reason });
+  };
+
+  // Al llegar a READY_FOR_DX se consulta al LLM automáticamente (una vez por revisión).
+  const readyRevision = stop?.kind === "ready" && session?.online ? session.online.revision : null;
+  useEffect(() => {
+    if (readyRevision !== null && dx.kind === "idle") void runDiagnosis();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyRevision]);
+
+  const proposal = dx.kind === "ok" ? dx.data : null;
+  const plan = proposal && selectedDx ? proposal.plans.find((p) => p.diagnosisId === selectedDx) ?? null : null;
+  const treatment = proposal ? proposal.treatments.find((t) => t.id === (selectedTx ?? plan?.treatmentId)) ?? null : null;
+
+  const pickDx = (id: string) => {
+    if (signature) return;
+    setSelectedDx(id);
+    setSelectedTx(proposal?.plans.find((p) => p.diagnosisId === id)?.treatmentId ?? null);
+  };
+
+  const send = async () => {
+    if (!session?.online || !proposal || !selectedDx || !treatment || signing) return;
+    setSigning(true);
+    setError(null);
+    const res = await signOnline(session.online, proposal, { selectedDiagnosisId: selectedDx, selectedTreatmentId: treatment.id, clinicianName: DOCTOR });
+    setSigning(false);
+    if (res.ok) setSignature(res.data);
+    else setError("No se pudo enviar el tratamiento: " + res.reason + (res.message ? " · " + res.message : ""));
+  };
+
+  const current = !session ? 0 : !consulted ? 1 : !stop ? 2 : stop.kind !== "ready" ? 2 : dx.kind !== "ok" ? 3 : !selectedDx ? 4 : 5;
+  const done = signature ? 6 : current;
+  const lastLog = logs[logs.length - 1];
+  const transportNote = session?.onlineLost
+    ? "↺ Fallback local: " + session.onlineLost
+    : session?.online
+      ? "☁ Online · API real · sello " + session.online.sealMode + " · paridad SHA-256 ✓"
+      : "☁ Online (API) · esperando el primer turno";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Stepper current={current} done={done} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span role="status" className="rounded-full border-2 border-indigo-800 bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-950">
+          {transportNote}
+        </span>
+        {session && <HashPill label="traceHash" hash={session.state.headHash} />}
+        {session && (
+          <button type="button" onClick={reset} className="rounded-lg border-2 border-slate-500 px-2 py-0.5 font-semibold text-slate-900 hover:bg-slate-100">
+            ↺ Nuevo caso
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">
+          ⚠ {error}
+        </p>
+      )}
+
+      {!session ? (
+        <section aria-labelledby="base-title" className="mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-xl border-2 border-indigo-800 bg-white p-4">
+          <h2 id="base-title" className="text-lg font-bold text-slate-900">
+            1 · ¿A quién atendemos? Caso base
+          </h2>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Casos rápidos">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={presetId === p.id}
+                onClick={() => {
+                  setPresetId(p.id);
+                  setDraft(p.draft);
+                }}
+                className={"rounded-full border-2 px-3 py-1 text-sm font-semibold " + (presetId === p.id ? "border-indigo-800 bg-indigo-800 text-white" : "border-slate-400 bg-white text-slate-800 hover:bg-slate-100")}
+              >
+                {presetId === p.id ? "● " : "○ "}
+                {p.title}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={presetId === "custom"}
+              onClick={() => {
+                setPresetId("custom");
+                setDraft(EMPTY);
+              }}
+              className={"rounded-full border-2 px-3 py-1 text-sm font-semibold " + (presetId === "custom" ? "border-indigo-800 bg-indigo-800 text-white" : "border-slate-400 bg-white text-slate-800 hover:bg-slate-100")}
+            >
+              ✎ Paciente nuevo
+            </button>
+          </div>
+          <form
+            className="grid gap-3 sm:grid-cols-2"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              startCase();
+            }}
+          >
+            <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+              Nombre
+              <input value={draft.childName} onChange={(ev) => setDraft({ ...draft, childName: ev.target.value })} maxLength={80} className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+            </label>
+            <div className="flex gap-2">
+              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold text-slate-900">
+                Edad
+                <input inputMode="decimal" value={draft.age} onChange={(ev) => setDraft({ ...draft, age: ev.target.value })} className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+                Unidad
+                <select value={draft.ageUnit} onChange={(ev) => setDraft({ ...draft, ageUnit: ev.target.value as BaseDraft["ageUnit"] })} className="rounded-lg border-2 border-slate-300 p-2 font-normal">
+                  <option value="meses">meses</option>
+                  <option value="años">años</option>
+                </select>
+              </label>
+              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold text-slate-900">
+                Peso (kg)
+                <input inputMode="decimal" value={draft.weightKg} onChange={(ev) => setDraft({ ...draft, weightKg: ev.target.value })} className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+              Antecedentes (separados por coma)
+              <input value={draft.conditions} onChange={(ev) => setDraft({ ...draft, conditions: ev.target.value })} placeholder="Sin antecedentes" className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
+              Alergias (separadas por coma)
+              <input value={draft.allergies} onChange={(ev) => setDraft({ ...draft, allergies: ev.target.value })} placeholder="Ninguna conocida" className="rounded-lg border-2 border-slate-300 p-2 font-normal" />
+            </label>
+            <div className="flex items-center justify-between gap-2 sm:col-span-2">
+              <p className="text-xs text-slate-600">Casos sintéticos para la demo. La edad y el peso definen qué reglas aplican y las dosis por peso.</p>
+              <button type="submit" className="rounded-lg border-2 border-indigo-800 bg-indigo-800 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-900">
+                Empezar consulta →
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <section aria-label="Flujo guiado" className="flex min-w-0 flex-col gap-3">
+            {session.state.base && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <b className="text-slate-900">{session.state.base.childName}</b>
+                <span>{session.state.base.ageMonths} meses</span>
+                <span>{String(session.state.base.weightKg).replace(".", ",")} kg</span>
+                <span>Alergias: {session.state.base.allergies.length ? session.state.base.allergies.join(", ") : "ninguna conocida"}</span>
+                <span>Antecedentes: {session.state.base.conditions.length ? session.state.base.conditions.join(", ") : "sin antecedentes"}</span>
+              </div>
+            )}
+
+            {!consulted && (
+              <form
+                className="flex flex-col gap-2 rounded-xl border-2 border-indigo-800 bg-white p-4"
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  const t = consultText.trim();
+                  if (!t || busy) return;
+                  void runTurn([], { kind: "text", title: "Consulta: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
+                }}
+              >
+                <label htmlFor="consulta" className="text-lg font-bold text-slate-900">
+                  2 · ¿Qué consulta tenés?
+                </label>
+                <textarea
+                  id="consulta"
+                  value={consultText}
+                  onChange={(ev) => setConsultText(ev.target.value)}
+                  rows={3}
+                  maxLength={2000}
+                  placeholder="Contalo con tus palabras: ej. tiene 38,5 desde ayer y tose mucho"
+                  className="rounded-lg border-2 border-slate-300 p-2 text-sm focus:border-indigo-700 focus:outline-none"
+                />
+                <div className="flex flex-wrap gap-1.5" aria-label="Sugerencias">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s} type="button" onClick={() => setConsultText(s)} className="rounded-full border border-slate-400 bg-slate-50 px-2 py-0.5 text-xs text-slate-800 hover:bg-slate-100">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <button type="submit" disabled={busy || !consultText.trim()} className="self-end rounded-lg border-2 border-indigo-800 bg-indigo-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                  {busy ? "Analizando con el motor + LLM…" : "Enviar consulta →"}
+                </button>
+              </form>
+            )}
+
+            {!consulted && logs[0] && <ExplanationCard log={logs[0]} title="Con solo el caso base, el motor ya podó:" />}
+            {consulted && lastLog && <ExplanationCard log={lastLog} title={"Qué pasó en este paso: " + lastLog.title} />}
+
+            {consulted && !stop && question && (
+              <>
+                <p className="text-sm font-bold text-slate-900">3 · Preguntas del motor (paso {Math.max(1, logs.length - 1)})</p>
+                <QuestionCard
+                  q={question}
+                  busy={busy}
+                  onAnswer={(drafts, title, wire) => void runTurn(drafts, { kind: "answer", title }, wire ?? widgetTurnInput(drafts))}
+                  onSkip={(q) => void runTurn([], { kind: "skip", title: q.label + ": No sé" }, q.slot === "age_months" ? null : { kind: "unsure", slot: q.slot }, [...session.skipped, q.slot])}
+                />
+                <form
+                  className="flex gap-2"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const t = freeText.trim();
+                    if (!t || busy) return;
+                    setFreeText("");
+                    void runTurn([], { kind: "text", title: "Relato: «" + (t.length > 60 ? t.slice(0, 59) + "…" : t) + "»" }, { kind: "text", text: t });
+                  }}
+                >
+                  <input
+                    value={freeText}
+                    onChange={(ev) => setFreeText(ev.target.value)}
+                    maxLength={2000}
+                    aria-label="Responder con tus palabras"
+                    placeholder="…o respondé con tus palabras"
+                    className="min-w-0 flex-1 rounded-lg border-2 border-slate-300 p-2 text-sm"
+                  />
+                  <button type="submit" disabled={busy || !freeText.trim()} className="rounded-lg border-2 border-slate-700 px-3 text-sm font-semibold disabled:opacity-50">
+                    Enviar
+                  </button>
+                </form>
+              </>
+            )}
+
+            {stop && (
+              <section
+                role="status"
+                className={"flex flex-col gap-1 rounded-xl border-4 p-4 " + (stop.kind === "tripped" ? "border-orange-700 bg-orange-50 text-orange-950" : stop.kind === "ready" ? "border-blue-800 bg-blue-50 text-blue-950" : "border-slate-700 bg-slate-100 text-slate-900")}
+              >
+                <p className="text-lg font-bold">
+                  <span aria-hidden="true">{stop.kind === "tripped" ? "⚠ " : stop.kind === "ready" ? "✓ " : "☰ "}</span>
+                  {stop.title}
+                </p>
+                <ul className="list-disc pl-5 text-sm">
+                  {stop.bullets.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+                {stop.kind === "tripped" && <p className="mt-1 font-bold">{URGENT_GUIDANCE}</p>}
+                {stop.kind === "ready" && !session.online && <p className="mt-1 text-sm font-semibold">El caso siguió en modo local (fallback): tocá «Nuevo caso» para consultarlo Online con el LLM.</p>}
+              </section>
+            )}
+
+            {stop?.kind === "ready" && session.online && (
+              <section aria-label="Diagnóstico con LLM" className="flex flex-col gap-3 rounded-xl border-2 border-indigo-800 bg-white p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-slate-900">4 · Diagnósticos posibles</h2>
+                  {proposal && (
+                    <span className={"rounded-full border-2 px-2 py-0.5 text-xs font-semibold " + (proposal.mode === "llm" ? "border-indigo-800 bg-indigo-50 text-indigo-950" : "border-amber-700 bg-amber-50 text-amber-950")}>
+                      {proposal.mode === "llm"
+                        ? "🤖 LLM real · " + (proposal.proposal.model ?? "").replace("gateway:", "") + " vía Vercel AI Gateway"
+                        : "⚙ Fallback determinístico (sin LLM)" + (proposal.modelError ? " · " + proposal.modelError : "")}
+                      {dx.kind === "ok" ? " · " + (dx.ms / 1000).toFixed(1).replace(".", ",") + " s" : ""}
+                    </span>
+                  )}
+                </div>
+                {dx.kind === "loading" && (
+                  <p role="status" className="text-sm font-semibold text-indigo-950">
+                    <span aria-hidden="true">⏳ </span>Analizando el caso con el LLM… (solo recibe hechos verificados por el motor)
+                  </p>
+                )}
+                {dx.kind === "error" && (
+                  <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm text-orange-950">
+                    <span>⚠ No se pudo generar el diagnóstico: {dx.reason}</span>
+                    <button type="button" onClick={() => void runDiagnosis()} className="rounded-lg border-2 border-orange-800 px-2 py-1 font-semibold">
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+                {dx.kind === "idle" && (
+                  <button type="button" onClick={() => void runDiagnosis()} className="self-start rounded-lg border-2 border-indigo-800 bg-indigo-800 px-4 py-2 text-sm font-bold text-white">
+                    Generar diagnóstico con LLM →
+                  </button>
+                )}
+                {proposal && (
+                  <>
+                    <p className="text-xs text-slate-600">5 · Pablo: tocá el diagnóstico que elegís y aparece su tratamiento.</p>
+                    <div className="flex flex-col gap-2" role="radiogroup" aria-label="Diagnósticos posibles">
+                      {proposal.differentials.map((d) => {
+                        const lv = d.level ? LEVEL_META[d.level] : null;
+                        const on = selectedDx === d.id;
+                        return (
+                          <button
+                            key={d.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            disabled={!!signature}
+                            onClick={() => pickDx(d.id)}
+                            className={"flex flex-col gap-1 rounded-xl border-2 p-3 text-left text-sm transition-colors " + (on ? "border-indigo-800 bg-indigo-50 ring-2 ring-indigo-800" : "border-slate-300 bg-white hover:border-indigo-700")}
+                          >
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span aria-hidden="true" className="font-bold">{on ? "●" : "○"}</span>
+                              <b className="text-slate-900">
+                                #{d.rank} {d.label}
+                              </b>
+                              {lv ? (
+                                <span className={"rounded-full border px-2 py-0.5 text-xs font-semibold " + lv.cls}>
+                                  <span aria-hidden="true">{lv.icon} </span>
+                                  {lv.text}
+                                </span>
+                              ) : (
+                                <span className="rounded-full border border-slate-400 px-2 py-0.5 text-xs text-slate-700">Orden #{d.rank} (sin probabilidad calibrada)</span>
+                              )}
+                              {d.mustNotMiss && <span className="rounded-full border border-orange-700 bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-950">⚑ No hay que perderlo</span>}
+                            </span>
+                            <span className="text-slate-700">{d.reasoning}</span>
+                            {(d.supportingSlots.length > 0 || d.againstSlots.length > 0) && (
+                              <span className="text-xs text-slate-600">
+                                {d.supportingSlots.length > 0 && <>＋ A favor: {d.supportingSlots.map(slotLabel).join(", ")} </>}
+                                {d.againstSlots.length > 0 && <>－ En contra: {d.againstSlots.map(slotLabel).join(", ")}</>}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            {proposal && plan && treatment && (
+              <section aria-label="Tratamiento" className="flex flex-col gap-3 rounded-xl border-2 border-blue-800 bg-white p-4 text-sm">
+                <h2 className="text-lg font-bold text-slate-900">6 · Tratamiento para {proposal.differentials.find((d) => d.id === selectedDx)?.label}</h2>
+                <label className="flex flex-col gap-1 font-semibold text-slate-900">
+                  Plan (ajustable por Pablo)
+                  <select value={treatment.id} disabled={!!signature} onChange={(ev) => setSelectedTx(ev.target.value)} className="rounded-lg border-2 border-slate-300 p-2 font-normal">
+                    {proposal.treatments.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.id === plan.treatmentId ? "★ " : ""}
+                        {t.label}
+                        {t.id === plan.treatmentId ? " (sugerido para este diagnóstico)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {treatment.drugs.length > 0 && (
+                  <div>
+                    <p className="font-bold text-slate-900">💊 Medicación (dosis por peso: {String(session.state.base?.weightKg ?? "").replace(".", ",")} kg, cálculo determinístico)</p>
+                    <ul className="list-disc pl-5 text-slate-800">
+                      {treatment.drugs.map((drug) => {
+                        const r = proposal.dosing.find((x) => x.drug === drug)?.result;
+                        if (!r) return null;
+                        return r.ok ? (
+                          <li key={drug}>
+                            <b>{r.name}</b>: {String(r.doseMg).replace(".", ",")} mg por toma cada {r.everyHours} h · máximo {r.dosesPerDay} tomas y {String(r.dailyTotalMg).replace(".", ",")} mg por día.
+                          </li>
+                        ) : (
+                          <li key={drug}>
+                            <b>⊘ {drug}</b>: bloqueado — {r.explanation}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="text-xs text-slate-600">Asume que no recibió dosis en las últimas 24 h: Pablo lo confirma.</p>
+                  </div>
+                )}
+                <div>
+                  <p className="font-bold text-slate-900">🏠 Indicaciones</p>
+                  <ul className="list-disc pl-5 text-slate-800">
+                    {[...plan.specificCare, ...treatment.homeCare.filter((h) => !plan.specificCare.includes(h))].map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                </div>
+                {plan.studies.length > 0 && (
+                  <p className="text-slate-800">
+                    <b>🔎 Estudios / examen:</b> {plan.studies.join(" · ")}
+                  </p>
+                )}
+                <p className="text-slate-800">
+                  <b>📅 Seguimiento:</b> {plan.followUp}
+                </p>
+                <div>
+                  <p className="font-bold text-orange-950">⚠ Volver a la guardia ya si:</p>
+                  <ul className="list-disc pl-5 text-slate-800">
+                    {treatment.returnPrecautions.map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                </div>
+                <p className="text-xs text-slate-600">{proposal.disclaimer}</p>
+                {!signature ? (
+                  <button type="button" onClick={() => void send()} disabled={signing} className="rounded-xl border-2 border-blue-900 bg-blue-900 px-4 py-3 text-base font-bold text-white hover:bg-blue-950 disabled:opacity-60">
+                    {signing ? "Firmando y sellando…" : "✍ Enviar tratamiento (firma de " + DOCTOR + ")"}
+                  </button>
+                ) : (
+                  <div role="status" className="flex flex-col gap-1 rounded-xl border-4 border-blue-800 bg-blue-50 p-3 text-blue-950">
+                    <p className="text-base font-bold">✓ Tratamiento enviado y firmado por {signature.clinicianName}</p>
+                    <p>
+                      {fmtTime(signature.signedAt)} · cadena verificada en el server · {signature.clinicianAuth === "bearer" ? "credencial del pediatra" : "modo demo (sin credencial)"}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <HashPill label="signatureHash" hash={signature.signatureHash} />
+                      <HashPill label="traceHash" hash={signature.headHash} />
+                      <HashPill label="proposalHash" hash={signature.proposalHash} />
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {logs.length > 2 && (
+              <details className="rounded-xl border border-slate-300 bg-white p-3 text-sm">
+                <summary className="cursor-pointer font-bold text-slate-900">Historial paso a paso ({logs.length - 1} turnos)</summary>
+                <div className="mt-2 flex flex-col gap-2">
+                  {logs.slice(1, -1).map((l) => (
+                    <ExplanationCard key={l.seq} log={l} title={"Paso " + l.seq + ": " + l.title} />
+                  ))}
+                </div>
+              </details>
+            )}
+            {consulted && (
+              <p className="text-xs text-slate-600">
+                Hechos del caso: {e?.normalizedFacts.map((f) => slotLabel(f.slot) + " = " + fmtFact(f.slot, f.value)).join(" · ") || "ninguno todavía"}
+              </p>
+            )}
+          </section>
+          <GraphPanel session={session} nextSlot={stop ? null : question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} onlinePending={!session.online && !session.onlineLost} />
+        </div>
+      )}
+    </div>
+  );
+}
+

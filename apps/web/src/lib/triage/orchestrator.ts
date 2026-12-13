@@ -219,7 +219,11 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
         throw new TriageHttpError(409, "stale_revision", "El auditTrail está desactualizado: el caso ya va por la revisión " + cached.seq + ".", { serverRevision: cached.seq, clientRevision: trail.length });
       }
     }
-    const anchored = headSeal !== undefined && (await sealer.verify("head", [caseId, trail.length, verification.headHash], headSeal));
+    // Sin UPA_AUDIT_SECRET (sello efímero por instancia) un cold start no puede validar el sello de otra instancia:
+    // se acepta la cadena verificada (hashes + re-ejecución completa del motor con la política del servidor).
+    // Una cadena así solo puede contener hechos que el cliente igual podría mandar turno a turno: no relaja ninguna alerta.
+    const anchored =
+      sealer.mode === "ephemeral" || (headSeal !== undefined && (await sealer.verify("head", [caseId, trail.length, verification.headHash], headSeal)));
     if (!anchored) {
       throw new TriageHttpError(409, "audit_not_anchored", "La cadena es coherente pero el servidor no la emitió (headSeal ausente o inválido).", { headHash: verification.headHash });
     }
@@ -388,6 +392,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
       modelError: result.modelError,
       differentials: result.proposal.differentials,
       treatments: result.proposal.treatments,
+      plans: result.proposal.plans,
       dosing: result.proposal.dosing,
       disclaimer: result.proposal.disclaimer,
       proposal: result.proposal,
@@ -424,7 +429,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
       if (recomputed !== body.proposalHash) {
         throw new TriageHttpError(409, "proposal_mismatch", "La propuesta fue alterada: su hash no coincide con proposalHash.", { expected: body.proposalHash, actual: recomputed });
       }
-      const sealOk = await sealer.verify("proposal", [body.caseId, body.revision, turn.traceHash, body.proposalHash], body.proposalSeal);
+      const sealOk = sealer.mode === "ephemeral" || (await sealer.verify("proposal", [body.caseId, body.revision, turn.traceHash, body.proposalHash], body.proposalSeal));
       if (!sealOk) throw new TriageHttpError(409, "proposal_mismatch", "La propuesta no fue emitida por este servidor para esta revisión (proposalSeal inválido).");
       proposal = candidate;
     }

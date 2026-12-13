@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LUCAS_RETRACTIONS_WIDGET } from "@upa/contracts/fixtures";
 import type { TurnInputRequest } from "@/lib/triage/schemas";
 import type { ObservationDraft } from "./extract-es";
@@ -219,10 +219,11 @@ const STATE_LABEL: Record<QuestionSpec["state"], string> = {
 
 /** Tarjeta «Próxima pregunta»: renderiza un QuestionSpec con controles rápidos (fallback hasta integrar la librería de Fede). */
 export function QuestionCard({ q, ...h }: { q: QuestionSpec } & AnswerHandlers) {
+  const headingId = useId();
   return (
-    <section aria-labelledby="next-q" className="flex flex-col gap-3 rounded-xl border-2 border-indigo-800 bg-white p-4 shadow-sm">
+    <section aria-labelledby={headingId} data-question-card="" className="flex flex-col gap-3 rounded-xl border-2 border-indigo-800 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="next-q" className="text-xs font-bold uppercase tracking-wide text-indigo-900">
+        <h3 id={headingId} className="text-xs font-bold uppercase tracking-wide text-indigo-900">
           Próxima pregunta · {q.label}
         </h3>
         <span className="rounded-full border border-indigo-800 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-950">{STATE_LABEL[q.state]}</span>

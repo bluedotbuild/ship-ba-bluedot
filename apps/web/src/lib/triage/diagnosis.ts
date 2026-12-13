@@ -32,10 +32,23 @@ export interface ProposedDifferential {
   readonly rank: number;
   /** Ranking estimado, NO calibrado: siempre null en esta versión. */
   readonly probability: null;
+  /** Plausibilidad cualitativa que asignó el LLM (alta/media/baja). null en modo determinístico: nunca se inventa. */
+  readonly level: DifferentialLevel | null;
   readonly reasoning: string;
   readonly supportingSlots: readonly FactSlotId[];
   readonly againstSlots: readonly FactSlotId[];
   readonly mustNotMiss: boolean;
+}
+
+export type DifferentialLevel = "alta" | "media" | "baja";
+
+/** Plan específico por diagnóstico: elige un tratamiento del catálogo cerrado + estudios y seguimiento (lo escribe el código). */
+export interface DiagnosisPlan {
+  readonly diagnosisId: string;
+  readonly treatmentId: string;
+  readonly specificCare: readonly string[];
+  readonly studies: readonly string[];
+  readonly followUp: string;
 }
 
 export interface ProposedTreatment {
@@ -65,6 +78,8 @@ export interface DiagnosisProposal {
   readonly model: string | null;
   readonly differentials: readonly ProposedDifferential[];
   readonly treatments: readonly ProposedTreatment[];
+  /** Un plan por diferencial: al elegir el diagnóstico, la UI salta al tratamiento que le corresponde. */
+  readonly plans: readonly DiagnosisPlan[];
   readonly dosing: readonly DosingEntry[];
   readonly dosingCatalogVersion: string;
   readonly dataGaps: readonly string[];
@@ -128,7 +143,69 @@ function applicableTreatments(facts: Facts, dosing: readonly DosingEntry[]): Pro
   const out = [TREATMENTS["tx-sosten"]!];
   if (febrile && ok.has("paracetamol")) out.push(TREATMENTS["tx-paracetamol"]!);
   if (febrile && ok.has("ibuprofen")) out.push(TREATMENTS["tx-ibuprofeno"]!);
+  out.push({
+    id: "tx-control-presencial",
+    label: "Evaluación presencial con pediatra en menos de 24 h" + (febrile && ok.has("paracetamol") ? " + paracetamol por peso" : ""),
+    drugs: febrile && ok.has("paracetamol") ? ["paracetamol"] : [],
+    homeCare: ["No dar antibióticos sin indicación médica", "Ofrecer líquidos seguido", "Anotar la temperatura y la medicación que recibe"],
+    returnPrecautions: RETURN_PRECAUTIONS,
+  });
   return out;
+}
+
+const PLAN_TEXT: Readonly<Record<DifferentialId, { readonly care: readonly string[]; readonly studies: readonly string[]; readonly followUp: string; readonly presencial: boolean }>> = {
+  "dx-bronquiolitis-leve": {
+    care: ["Lavados nasales antes de cada toma", "Posición semisentada para dormir", "Tomas fraccionadas"],
+    studies: ["Saturometría y auscultación en el control"],
+    followUp: "Control en 24–48 h: la bronquiolitis suele empeorar entre el día 3 y el 5.",
+    presencial: false,
+  },
+  "dx-ivas": {
+    care: ["Lavados nasales", "Hidratación frecuente", "Reposo relativo"],
+    studies: [],
+    followUp: "Control si la fiebre dura más de 48 h o aparece dificultad para respirar.",
+    presencial: false,
+  },
+  "dx-neumonia": {
+    care: ["No automedicar con antibióticos", "Hidratación frecuente"],
+    studies: ["Auscultación pulmonar y saturación de oxígeno", "Radiografía de tórax si el pediatra la indica"],
+    followUp: "Evaluación presencial hoy mismo para auscultar y medir la saturación.",
+    presencial: true,
+  },
+  "dx-itu": {
+    care: ["Ofrecer líquidos seguido", "No dar antibióticos antes de tomar la muestra de orina"],
+    studies: ["Orina completa y urocultivo (muestra estéril)"],
+    followUp: "Evaluación presencial en menos de 24 h para tomar la muestra de orina.",
+    presencial: true,
+  },
+  "dx-otitis-media": {
+    care: ["Analgesia por peso para el dolor", "Evitar que entre agua al oído"],
+    studies: ["Otoscopia en el control"],
+    followUp: "Control en 48–72 h; antes si supura el oído o sigue con fiebre.",
+    presencial: false,
+  },
+  "dx-sindrome-febril-sin-foco": {
+    care: ["Control de temperatura cada 6 h", "Ropa liviana e hidratación"],
+    studies: ["Orina completa si la fiebre sigue más de 48 h sin foco"],
+    followUp: "Control en 24–48 h o antes si aparece un signo de alarma.",
+    presencial: false,
+  },
+};
+
+/** Plan por diferencial, siempre dentro del catálogo cerrado de tratamientos aplicables a este paciente. */
+export function plansFor(differentials: readonly ProposedDifferential[], treatments: readonly ProposedTreatment[], ageMonths: number): DiagnosisPlan[] {
+  const has = (id: string) => treatments.some((t) => t.id === id);
+  const antipyretic = (prefer: readonly string[]) => prefer.find(has) ?? "tx-sosten";
+  return differentials.map((d) => {
+    const text = PLAN_TEXT[d.id as DifferentialId];
+    const presencial = text?.presencial || (d.id === "dx-sindrome-febril-sin-foco" && ageMonths < 3);
+    const treatmentId = presencial
+      ? "tx-control-presencial"
+      : d.id === "dx-otitis-media"
+        ? antipyretic(["tx-ibuprofeno", "tx-paracetamol"])
+        : antipyretic(["tx-paracetamol", "tx-ibuprofeno"]);
+    return { diagnosisId: d.id, treatmentId, specificCare: text?.care ?? [], studies: text?.studies ?? [], followUp: text?.followUp ?? "Control con el pediatra." };
+  });
 }
 
 function computeDosing(base: PatientBase): DosingEntry[] {
@@ -160,7 +237,7 @@ export function candidateDifferentials(facts: Facts, ageMonths: number): Map<Dif
   const noRetractions = facts.get("intercostal_retractions") === false;
   const present = (slots: FactSlotId[]) => slots.filter((s) => facts.has(s));
   const out = new Map<DifferentialId, Omit<ProposedDifferential, "rank">>();
-  const add = (id: DifferentialId, d: Omit<ProposedDifferential, "rank" | "id" | "probability">) => out.set(id, { id, probability: null, ...d });
+  const add = (id: DifferentialId, d: Omit<ProposedDifferential, "rank" | "id" | "probability" | "level">) => out.set(id, { id, probability: null, level: null, ...d });
   if (ageMonths < 24) {
     add("dx-bronquiolitis-leve", {
       label: "Bronquiolitis leve / infección respiratoria baja viral leve",
@@ -235,6 +312,8 @@ export interface DiagnosisModelInput {
 
 export interface DiagnosisModelOutput {
   readonly rankedDifferentialIds: readonly string[];
+  /** Plausibilidad cualitativa por id (opcional; ids fuera de los elegidos se ignoran). */
+  readonly likelihoods?: readonly { readonly id: string; readonly level: DifferentialLevel }[];
 }
 
 export interface DiagnosisModel {
@@ -244,6 +323,7 @@ export interface DiagnosisModel {
 
 const DiagnosisOutputSchema = z.object({
   rankedDifferentialIds: z.array(z.enum(DIFFERENTIAL_IDS)).min(1).max(DIFFERENTIAL_IDS.length),
+  likelihoods: z.array(z.object({ id: z.enum(DIFFERENTIAL_IDS), level: z.enum(["alta", "media", "baja"]) })).max(DIFFERENTIAL_IDS.length).optional(),
 });
 
 export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL): DiagnosisModel {
@@ -254,7 +334,8 @@ export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MOD
         model: modelId,
         system:
           "Sos un asistente de un pediatra. Con los hechos estructurados de un triage, ordená por plausibilidad de 2 a 4 " +
-          "diagnósticos diferenciales eligiendo SOLO ids de la lista de candidatos. No escribas texto libre.",
+          "diagnósticos diferenciales eligiendo SOLO ids de la lista de candidatos, y asigná a cada uno una plausibilidad " +
+          "cualitativa (alta, media o baja) en likelihoods. No escribas texto libre.",
         prompt: JSON.stringify({ ageMonths: input.ageMonths, weightKg: input.weightKg, facts: input.facts, candidates: input.candidates }),
         output: Output.object({ schema: DiagnosisOutputSchema }),
         maxRetries: 0,
@@ -277,7 +358,7 @@ function fromModel(out: DiagnosisModelOutput, candidates: Map<DifferentialId, Om
   for (const id of parsed.rankedDifferentialIds) {
     const d = candidates.get(id);
     if (!d || picked.some((p) => p.id === id)) rejected++;
-    else picked.push(d);
+    else picked.push({ ...d, level: parsed.likelihoods?.find((l) => l.id === id)?.level ?? null });
   }
   // Los mustNotMiss del catálogo nunca se pierden por el ranking del modelo.
   for (const d of candidates.values()) if (d.mustNotMiss && !picked.some((p) => p.id === d.id)) picked.push(d);
@@ -357,6 +438,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
     model,
     differentials,
     treatments,
+    plans: plansFor(differentials, treatments, ctx.base.ageMonths),
     dosing,
     dosingCatalogVersion: DOSING_CATALOG_VERSION,
     dataGaps: DATA_GAPS,

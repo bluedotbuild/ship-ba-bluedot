@@ -33,7 +33,7 @@ export const STATUS_META: Readonly<Record<GraphStatus, StatusMeta>> = {
 /** Orden de la leyenda (los 6 pedidos primero). */
 export const LEGEND_ORDER: readonly GraphStatus[] = ["decisive", "conditional", "pruned", "not_asked", "evaluated_clear", "triggered", "required_missing", "pending_confirmation", "open"];
 
-const RULE_SHORT: Readonly<Record<string, string>> = {
+export const RULE_SHORT: Readonly<Record<string, string>> = {
   SEIZURE_ACTIVE_OR_RECENT: "Convulsión",
   RESP_CYANOSIS: "Cianosis",
   RESP_BRADYPNEA_OR_APNEA: "Bradipnea / apnea",
@@ -102,6 +102,7 @@ export function buildGraphModel(graph: DecisionGraph, evaluation: Counterfactual
   const edges: GEdge[] = [];
   const rows: Record<GNodeKind, number> = { root: 0, slot: 0, rule: 0, verdict: 0 };
   const cf = new Map(evaluation.counterfactuals.map((c) => [c.slot, c]));
+  const prunedRules = new Set<string>();
 
   nodes.push({
     id: "root",
@@ -121,12 +122,24 @@ export function buildGraphModel(graph: DecisionGraph, evaluation: Counterfactual
       nodes.push({ id: n.id, kind: "slot", label: n.label, sublabel: sub, status: n.status, detail: n.detail ?? c?.explanation ?? null, isNext: n.slot === nextSlot, row: rows.slot++ });
       edges.push({ id: "root->" + n.id, from: "root", to: n.id, status: n.value !== null ? (n.status === "triggered" ? "triggered" : "evaluated_clear") : n.status });
     } else if (n.kind === "rule") {
-      nodes.push({ id: n.id, kind: "rule", label: RULE_SHORT[n.label] ?? n.label, sublabel: n.label, status: n.status, detail: n.detail, isNext: false, row: rows.rule++ });
+      // Una regla evaluada que NO se cumple está descartada: se muestra como rama podada (no como "Evaluado OK").
+      const ruledOut = n.status === "evaluated_clear" || n.status === "pruned";
+      if (ruledOut) prunedRules.add(n.id);
+      nodes.push({
+        id: n.id,
+        kind: "rule",
+        label: RULE_SHORT[n.label] ?? n.label,
+        sublabel: n.label,
+        status: ruledOut ? "pruned" : n.status,
+        detail: ruledOut ? "Descartada con los datos del caso. " + (n.detail ?? "") : n.detail,
+        isNext: false,
+        row: rows.rule++,
+      });
     } else {
       nodes.push({ id: n.id, kind: "verdict", label: VERDICT_LABEL[n.label] ?? n.label, sublabel: STATUS_META[n.status].short, status: n.status, detail: "decisionHash " + (n.detail ?? "").slice(0, 16) + "…", isNext: false, row: rows.verdict++ });
     }
   }
-  for (const e of graph.edges) edges.push({ id: e.id, from: e.from, to: e.to, status: e.status });
+  for (const e of graph.edges) edges.push({ id: e.id, from: e.from, to: e.to, status: prunedRules.has(e.to) || prunedRules.has(e.from) ? "pruned" : e.status });
 
   let pruned = 0, active = 0, resolved = 0, notAsked = 0, triggered = 0;
   for (const n of nodes) {

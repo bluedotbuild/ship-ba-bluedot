@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuditTab } from "./AuditTab";
 import { ConsultPanel } from "./ConsultPanel";
+import { GuidedFlow } from "./GuidedFlow";
 import { DEMO_CASES, demoCase, type DemoCaseId } from "./demo-cases";
 import type { ObservationDraft } from "./extract-es";
 import { GraphPanel, TransportBadge, type Renderer } from "./GraphPanel";
@@ -14,13 +15,14 @@ import { HashPill, WebCryptoBadge, type CryptoBadgeState } from "./status-ui";
 import { ReplayTab } from "./ReplayTab";
 import { webCryptoAvailable, webVerifyTurn } from "./webcrypto";
 
-type Tab = "consulta" | "auditoria" | "replay";
+type Tab = "guiada" | "consulta" | "auditoria" | "replay";
 type Mode = "offline" | "online";
 
 const TABS: readonly { id: Tab; label: string }[] = [
-  { id: "consulta", label: "1 · Consulta + Grafo vivo" },
-  { id: "auditoria", label: "2 · Auditoría y Firma de Pablo" },
-  { id: "replay", label: "3 · Replay 200 casos + Hot-Swap" },
+  { id: "guiada", label: "▶ Demo guiada" },
+  { id: "consulta", label: "Avanzado · Consulta + Grafo" },
+  { id: "auditoria", label: "Auditoría y tamper-test" },
+  { id: "replay", label: "CI Clínico · Replay 200 casos" },
 ];
 
 export default function TriageDemo() {
@@ -28,7 +30,7 @@ export default function TriageDemo() {
   const [nonce, setNonce] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [mode, setMode] = useState<Mode>("online");
-  const [tab, setTab] = useState<Tab>("consulta");
+  const [tab, setTab] = useState<Tab>("guiada");
   const [renderer, setRenderer] = useState<Renderer>("svg");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +122,7 @@ export default function TriageDemo() {
             <h1 className="text-lg font-bold text-slate-900 sm:text-xl">Upa · Motor Neuro-Simbólico de Triage Pediátrico</h1>
             <p className="text-xs text-slate-600">La IA pregunta. El protocolo decide. El pediatra firma. · Casos sintéticos · Protocolo borrador pendiente de firma clínica</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={(tab === "guiada" || tab === "replay" ? "hidden" : "flex") + " flex-wrap items-center gap-2"}>
             <label className="flex items-center gap-1 text-sm font-semibold text-slate-800">
               Caso
               <select value={caseId} onChange={(ev) => setCaseId(ev.target.value as DemoCaseId)} className="rounded-lg border-2 border-slate-400 bg-white px-2 py-1 text-sm">
@@ -148,10 +150,12 @@ export default function TriageDemo() {
             </button>
           </div>
         </div>
-        <p className="text-xs text-slate-700">
-          <span aria-hidden="true">▸ </span>
-          {demo.script}
-        </p>
+        {tab !== "guiada" && tab !== "replay" && (
+          <p className="text-xs text-slate-700">
+            <span aria-hidden="true">▸ </span>
+            {demo.script}
+          </p>
+        )}
         <nav aria-label="Vistas" className="flex flex-wrap gap-1" role="tablist">
           {TABS.map((t) => (
             <button
@@ -180,10 +184,10 @@ export default function TriageDemo() {
         <p className="rounded-xl border border-slate-300 bg-white p-6 text-center text-slate-600">Inicializando motor local…</p>
       ) : (
         <>
-          {tab !== "replay" && (
+          {(tab === "consulta" || tab === "auditoria") && (
             <div className="flex flex-wrap items-center gap-2" aria-label="Estado del caso">
               <PhaseBadge evaluation={session.result.evaluation} />
-              {last && <TransportBadge t={last.transport} crypto={crypto} />}
+              {last && <TransportBadge t={last.transport} crypto={crypto} onlinePending={mode === "online" && !session.online && !session.onlineLost} />}
               {!(last?.transport.mode === "local" && crypto.kind === "ok") && <WebCryptoBadge state={crypto} />}
               {tab === "auditoria" && <HashPill label="traceHash" hash={session.state.headHash} />}
             </div>
@@ -202,7 +206,7 @@ export default function TriageDemo() {
                 }
                 onGoAudit={() => setTab("auditoria")}
               />
-              <GraphPanel session={session} nextSlot={question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} />
+              <GraphPanel session={session} nextSlot={question?.slot ?? null} renderer={renderer} onRenderer={setRenderer} crypto={crypto} onlinePending={mode === "online" && !session.online && !session.onlineLost} />
             </div>
           </div>
           <div id="panel-auditoria" role="tabpanel" aria-labelledby="tab-auditoria" hidden={tab !== "auditoria"}>
@@ -210,6 +214,9 @@ export default function TriageDemo() {
           </div>
         </>
       )}
+      <div id="panel-guiada" role="tabpanel" aria-labelledby="tab-guiada" hidden={tab !== "guiada"}>
+        <GuidedFlow />
+      </div>
       <div id="panel-replay" role="tabpanel" aria-labelledby="tab-replay" hidden={tab !== "replay"}>
         <ReplayTab />
       </div>

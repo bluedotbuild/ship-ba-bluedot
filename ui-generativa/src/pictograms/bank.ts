@@ -1,6 +1,7 @@
 /**
  * Banco local de pictogramas aprobados. La única fuente de pictogram_id válidos.
- * Hoy son PLACEHOLDERS (ver manifest.json): reemplazar antes de cualquier piloto.
+ * Definitivos de Health Icons (CC0-1.0), sin cambios (ver manifest.json y
+ * scripts/sync-pictograms.ts). Pendiente: validarlos con el test de comprensión.
  */
 import manifest from './manifest.json'
 import type { Locale } from '../contract/node'
@@ -12,6 +13,7 @@ export type Pictogram = {
   license: string
   source: string
   status: string
+  note?: string
   default_for_codes: string[]
 }
 
@@ -26,4 +28,5 @@ export function defaultPictogramFor(code: string): string | undefined {
   return PICTOGRAMS.find((p) => p.default_for_codes.includes(code))?.id
 }
 
-export const FALLBACK_PICTOGRAM = 'pg.unsure'
+/** Para opciones sin concepto propio: un punto neutro. No "pg.unsure", que significa "no sé". */
+export const FALLBACK_PICTOGRAM = 'pg.option'

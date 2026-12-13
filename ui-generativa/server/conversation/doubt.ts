@@ -5,6 +5,7 @@
  */
 import { streamText } from 'ai'
 import type { LiteracyProfile, Locale, QuestionNode } from '../../src/contract/node'
+import { i18nFor } from '../../src/contract/node'
 import { buildDoubtPrompt, DOUBT_SYSTEM_PROMPT } from '../../src/llm/conversationPrompt'
 import { UI_STRINGS } from '../../src/uiStrings/uiStrings'
 import { validateFreeText } from '../../src/validator/connector'
@@ -23,7 +24,7 @@ export async function runDoubt(opts: {
   const { node, locale, doubt, model, emit } = opts
   const ui = UI_STRINGS[locale]
   // Respaldo aprobado: la pregunta tal cual (texto i18n).
-  const fallback = node.i18n[locale].text
+  const fallback = i18nFor(node, locale).text
   const gate = new WordGate((t) => validateFreeText(t, 'reply', locale, { final: false }))
   let blocked = false
   try {

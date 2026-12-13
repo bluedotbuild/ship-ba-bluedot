@@ -369,6 +369,7 @@ function DemoBar({
   const btn = `min-h-10 rounded-lg border border-slate-600 px-2 text-sm ${FOCUS}`
   return (
     <header className="flex flex-wrap items-center gap-2 bg-ink px-2 py-1.5 text-white">
+      <a href="?" className={`text-sm font-bold text-white underline-offset-4 hover:underline ${FOCUS}`}>Inicio</a>
       <a href="?galeria" className={`text-sm font-bold text-amber-300 underline-offset-4 hover:underline ${FOCUS}`}>Galería</a>
       <select aria-label="Idioma" className={sel} value={settings.locale} onChange={(e) => onChange({ locale: e.target.value as Locale })}>
         <option value="es-AR">Español</option>

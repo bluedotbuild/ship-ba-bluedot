@@ -5,16 +5,17 @@
  */
 import type { ChoiceOptionSpec, ComponentSpec } from '../catalog/components'
 import type { UISpec } from '../catalog/spec'
-import { type LiteracyProfile, type Locale, NUMBER_DEFAULTS, type QuestionNode, UNSURE_CODE } from '../contract/node'
+import { i18nFor, type LiteracyProfile, type Locale, NUMBER_DEFAULTS, type QuestionNode, UNSURE_CODE } from '../contract/node'
 import { FEATURES } from '../config/features'
 import { FALLBACK_PICTOGRAM, defaultPictogramFor } from '../pictograms/bank'
 import { selectComponentFamily } from '../rules/selectComponentFamily'
-import { UI_STRINGS, unitLabel } from '../uiStrings/uiStrings'
+import { UI_STRINGS, unitLabel, unsureLabelFor } from '../uiStrings/uiStrings'
 import { defaultRegionFor } from '../pictograms/bodyRegions'
 
 export type TemplateOptions = {
   /** Variación de presentación permitida (la usa el MockClient para parecerse a un LLM). */
-  layout?: 'list' | 'grid'
+  /** Para PictogramChoice se usa solo si está entre los layouts que permite la familia. */
+  layout?: 'list' | 'grid' | 'scroll'
   reverseOptions?: boolean
   rephrase?: string
 }
@@ -26,7 +27,7 @@ export function buildTemplateComponents(
   opts: TemplateOptions = {},
 ): ComponentSpec[] {
   const family = selectComponentFamily(node, profile)
-  const i18n = node.i18n[locale]
+  const i18n = i18nFor(node, locale)
   const ui = UI_STRINGS[locale]
   const minTarget = profile === 'low' ? 72 : 56
 
@@ -36,7 +37,7 @@ export function buildTemplateComponents(
     pictogram_id: defaultPictogramFor(code) ?? FALLBACK_PICTOGRAM,
     ...(FEATURES.audio ? { audio_text: label } : {}),
   })
-  const unsure = node.allow_unsure ? option(UNSURE_CODE, ui.unsure) : undefined
+  const unsure = node.allow_unsure ? option(UNSURE_CODE, unsureLabelFor(i18n.unsure_label, locale)) : undefined
   const unsureOption = unsure ? { ...unsure, code: UNSURE_CODE } : undefined
   let choices = node.options.map(({ code }) => option(code, i18n.options[code] ?? code))
   if (opts.reverseOptions) choices = [...choices].reverse()
@@ -61,7 +62,7 @@ export function buildTemplateComponents(
       comps.push({
         type: 'PictogramChoice',
         id: 'answer',
-        layout: opts.layout ?? (profile === 'low' ? 'list' : 'grid'),
+        layout: pickLayout(family.layouts, profile, opts.layout),
         options: choices,
         min_target_px: minTarget,
       })
@@ -100,7 +101,7 @@ export function buildTemplateComponents(
       comps.push({
         type: 'MultiChoice',
         id: 'answer',
-        layout: opts.layout ?? (profile === 'low' ? 'list' : 'grid'),
+        layout: opts.layout === 'grid' ? 'grid' : opts.layout === 'list' || profile === 'low' ? 'list' : 'grid',
         options: choices,
         exclusive_codes: node.answer_config?.exclusive_codes ?? [],
         hint_label: ui.multi_hint,
@@ -144,6 +145,38 @@ export function buildTemplateComponents(
         min_target_px: minTarget,
       })
       break
+    case 'RulerScrubber': {
+      const cfg = { ...NUMBER_DEFAULTS, ...node.answer_config }
+      comps.push({
+        type: 'RulerScrubber',
+        id: 'answer',
+        min: cfg.min,
+        max: cfg.max,
+        step: cfg.step,
+        unit_label: unitLabel(locale, 'cm'),
+        ...(unsureOption ? { unsure_option: { ...unsureOption, code: UNSURE_CODE } } : {}),
+        min_target_px: minTarget,
+      })
+      break
+    }
+    case 'AgeInput':
+      comps.push({
+        type: 'AgeInput',
+        id: 'answer',
+        mode: node.answer_config?.age_mode ?? 'years_months',
+        ...(unsureOption ? { unsure_option: { ...unsureOption, code: UNSURE_CODE } } : {}),
+        min_target_px: minTarget,
+      })
+      break
+    case 'FreeText':
+      comps.push({
+        type: 'FreeText',
+        id: 'answer',
+        voice: true,
+        ...(unsureOption ? { unsure_option: { ...unsureOption, code: UNSURE_CODE } } : {}),
+        min_target_px: minTarget,
+      })
+      break
     case 'CountTimer':
       comps.push({
         type: 'CountTimer',
@@ -173,6 +206,13 @@ export function buildTemplateComponents(
     generated: opts.rephrase !== undefined,
   })
   return comps
+}
+
+/** Layout de PictogramChoice: el pedido si la familia lo permite; si no, "list" para low o el primero permitido. */
+function pickLayout(allowed: ('list' | 'grid' | 'scroll')[], profile: LiteracyProfile, wanted?: 'list' | 'grid' | 'scroll') {
+  if (wanted && allowed.includes(wanted)) return wanted
+  if (profile === 'low' && allowed.includes('list')) return 'list'
+  return allowed[0] ?? 'list'
 }
 
 export function buildTemplateSpec(node: QuestionNode, locale: Locale, profile: LiteracyProfile): UISpec {

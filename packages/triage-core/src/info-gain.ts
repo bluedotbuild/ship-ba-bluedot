@@ -20,7 +20,7 @@ import { sha256Hex } from "./sha256";
 export const JEV_POLICY_VERSION = "jev-policy-v1" as const;
 export const JEV_IG_STOP_BITS = 0.1;
 export const JEV_TOP_STOP_PROBABILITY = 0.85;
-export const JEV_MAX_BANK_QUESTIONS = 6;
+export const JEV_MAX_BANK_QUESTIONS = 8;
 /** Debajo de esto una pregunta ya no separa los diagnósticos vivos (✂). */
 export const JEV_QUESTION_PRUNE_BITS = 0.02;
 /** Debajo de esto un diagnóstico queda «descartado» por el cálculo (los «no hay que perderlo» siguen a descartar). */
@@ -77,6 +77,28 @@ export const JEV_QUESTION_BANK: readonly BankQuestion[] = [
   { id: "q-dias-fiebre", short: "Fiebre hace 3 días o más", text: "¿Hace 3 días o más que tiene fiebre?", help: "Contá desde la primera vez que levantó 38 °C o más.", pYes: row(0.12, 0.2, 0.3, 0.55, 0.5, 0.45) },
   { id: "q-pis", short: "Pis con olor fuerte o dolor al orinar", text: "¿El pis tiene olor muy fuerte, o llora o se queja al hacer pis?", help: "En bebés: olor fuerte en el pañal o llanto cuando moja el pañal.", pYes: row(0.04, 0.04, 0.04, 0.04, 0.6, 0.08) },
   { id: "q-contactos", short: "Contacto con resfriados", text: "¿Alguien en casa o en el jardín está resfriado o con tos?", help: "Hermanos, compañeros del jardín o adultos de la casa.", pYes: row(0.65, 0.65, 0.45, 0.4, 0.12, 0.25) },
+  // ── oído ──
+  { id: "q-oido-supura", short: "Le sale líquido del oído", text: "¿Le sale líquido o pus del oído?", help: "Una manchita amarilla o húmeda en la almohada o en la oreja.", pYes: row(0.01, 0.01, 0.25, 0.01, 0.01, 0.01) },
+  { id: "q-llanto-acostar", short: "Llora más al acostarlo", text: "¿Llora más al acostarlo o se despierta llorando de noche?", help: "El dolor de oído empeora acostado.", pYes: row(0.3, 0.3, 0.7, 0.3, 0.2, 0.2) },
+  { id: "q-garganta", short: "Dolor de garganta", text: "¿Le duele la garganta o le cuesta tragar?", help: "En los más chiquitos: rechaza la comida o babea más.", pYes: row(0.4, 0.1, 0.2, 0.15, 0.05, 0.05) },
+  { id: "q-ojos", short: "Ojos rojos o con lagañas", text: "¿Tiene los ojos rojos o con lagañas?", help: "Lagañas amarillas o verdes al despertarse.", pYes: row(0.3, 0.15, 0.35, 0.05, 0.03, 0.05) },
+  // ── respiratorio ──
+  { id: "q-catarro-pecho", short: "Catarro en el pecho", text: "¿Le escuchás ruido de catarro en el pecho, como que «le hierve»?", help: "Un ruido grueso al respirar, distinto del silbido.", pYes: row(0.3, 0.75, 0.3, 0.6, 0.03, 0.03) },
+  { id: "q-agitado-comer", short: "Se agita al comer", text: "¿Se cansa o se agita al tomar la teta o la mamadera?", help: "Hace pausas para respirar o no termina la toma.", pYes: row(0.1, 0.55, 0.15, 0.4, 0.1, 0.1) },
+  { id: "q-tos-noche", short: "Tose más de noche", text: "¿Tose más de noche o al acostarse?", help: "La tos que lo despierta cuenta.", pYes: row(0.45, 0.6, 0.35, 0.4, 0.03, 0.03) },
+  { id: "q-dolor-toser", short: "Dolor de pecho o panza al toser", text: "¿Se queja de dolor en el pecho o en la panza cuando tose?", help: "Se agarra el pecho o llora al toser.", pYes: row(0.05, 0.1, 0.05, 0.45, 0.15, 0.05) },
+  // ── fiebre ──
+  { id: "q-fiebre-alta", short: "Llegó a 39 °C o más", text: "¿En algún momento llegó a 39 °C o más?", help: "Cualquier medición desde que empezó.", pYes: row(0.3, 0.2, 0.45, 0.6, 0.65, 0.6) },
+  { id: "q-escalofrios", short: "Escalofríos", text: "¿Tiene escalofríos o tiembla cuando le sube la fiebre?", help: "Temblores con frío, no convulsiones.", pYes: row(0.2, 0.1, 0.25, 0.45, 0.45, 0.35) },
+  { id: "q-come-menos", short: "Come bastante menos", text: "¿Come o toma bastante menos que siempre?", help: "Menos de la mitad de lo habitual.", pYes: row(0.4, 0.6, 0.55, 0.6, 0.5, 0.4) },
+  { id: "q-vacunas", short: "Vacunas al día", text: "¿Tiene las vacunas al día?", help: "Según la libreta de vacunación.", pYes: row(0.92, 0.9, 0.9, 0.78, 0.9, 0.85) },
+  { id: "q-guarderia", short: "Va al jardín o guardería", text: "¿Va al jardín o a la guardería?", help: "Aunque sea algunas horas por semana.", pYes: row(0.6, 0.6, 0.6, 0.45, 0.4, 0.45) },
+  // ── digestivo / urinario ──
+  { id: "q-vomitos", short: "Vómitos", text: "¿Vomitó una o más veces?", help: "Vómito, no la bocanada de leche después de comer.", pYes: row(0.15, 0.25, 0.25, 0.25, 0.45, 0.25) },
+  { id: "q-diarrea", short: "Diarrea", text: "¿Tiene diarrea?", help: "Más de 3 cacas líquidas en el día.", pYes: row(0.15, 0.1, 0.15, 0.1, 0.25, 0.2) },
+  { id: "q-dolor-panza", short: "Dolor de panza", text: "¿Le duele la panza o llora cuando se la tocás?", help: "Se encoge o llora al cambiarle el pañal.", pYes: row(0.08, 0.05, 0.08, 0.2, 0.45, 0.15) },
+  { id: "q-pis-seguido", short: "Hace pis más seguido", text: "¿Hace pis más seguido o en poquita cantidad?", help: "En bebés: muchos pañales con poquito pis.", pYes: row(0.05, 0.05, 0.05, 0.05, 0.45, 0.08) },
+  { id: "q-itu-previa", short: "Infección urinaria previa", text: "¿Tuvo alguna infección urinaria antes?", help: "Diagnosticada por un médico con análisis de orina.", pYes: row(0.05, 0.05, 0.05, 0.05, 0.35, 0.05) },
 ];
 
 export const JEV_TABLE_STATUS = "borrador generado, pendiente de validación clínica de Pablo" as const;
@@ -341,6 +363,13 @@ const SYMPTOM_PATTERNS: readonly { readonly id: string; readonly re: RegExp }[] 
   { id: "q-silbido", re: /silb\w*|chill\w*\s+(en\s+)?(el\s+)?pecho|sibilan\w*|suena\s+el\s+pecho/i },
   { id: "q-mocos", re: /moco|nariz\s+tapada|congesti[oó]n|resfr[ií]/i },
   { id: "q-tos", re: /\btos(e|iendo|i[oó])?\b/i },
+  { id: "q-oido-supura", re: /(sale|supura|chorrea)\w*\s+(\w+\s+){0,2}(del?\s+)?o[ií]do|pus\s+(en|del?)\s+(el\s+)?o[ií]do/i },
+  { id: "q-garganta", re: /garganta|cuesta\s+tragar/i },
+  { id: "q-ojos", re: /ojos?\s+rojos?|laga[ñn]a|conjuntivitis/i },
+  { id: "q-vomitos", re: /v[oó]mit\w*|vomit\w*/i },
+  { id: "q-diarrea", re: /diarrea|caca\s+l[ií]quida/i },
+  { id: "q-dolor-panza", re: /duele\s+(la\s+)?panza|dolor\s+de\s+panza/i },
+  { id: "q-guarderia", re: /\bva\s+al\s+jard[ií]n|guarder[ií]a/i },
   { id: "q-pis", re: /pis\s+(con\s+)?olor|olor\s+(muy\s+)?(fuerte\s+)?(del?\s+)?(pis|pa[ñn]al)|(arde|duele|llora|queja)\w*\s+(\w+\s+){0,2}(al\s+)?(orinar|hacer\s+pis)/i },
 ];
 /** Cláusulas sobre otras personas (contactos): no se usan como síntomas del paciente. */

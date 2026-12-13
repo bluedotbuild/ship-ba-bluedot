@@ -69,10 +69,13 @@ describe("Jev · política de decisión", () => {
   });
 
   it("stop está prohibido con un obligatorio abierto", () => {
-    const base = ready(30, 38.5, extractBankAnswersFromText("le tironea la oreja, tiene mocos y tos, hace 4 días"));
+    // Tope de preguntas diagnósticas alcanzado: Jev querría cortar, pero la temperatura (obligatoria) falta.
+    const capped = JEV_QUESTION_BANK.filter((q) => !q.coreSlot).slice(0, JEV_MAX_BANK_QUESTIONS).map((q) => ({ questionId: q.id, answer: "no" as const, source: "pregunta" as const }));
+    const base = ready(30, 38.5, capped);
     const d = jevDecide({ ...base, canProceedToDiagnosis: false, status: "collecting", missingRequired: ["temperature_c"], facts: base.facts.filter((f) => f.slot !== "temperature_c") });
     expect(d.action).toBe("ask");
     expect(d.coreSlot).toBe("temperature_c");
+    expect(d.forced).toBe("required");
   });
 
   it("elige la pregunta de mayor IG con desempate estable por id", () => {

@@ -63,8 +63,9 @@ export default async function DemoIndex() {
     <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
         <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">Ship BA 2026 · Blue Dot Build</p>
-        <h1 className="text-3xl font-bold text-slate-950 sm:text-4xl">Upa · triage pediátrico</h1>
-        <p className="text-slate-700">Tres formas de elegir las preguntas de un triage pediátrico. Elegí una para entrar. Casos sintéticos: no reemplaza la consulta con un profesional.</p>
+        <h1 className="text-3xl font-bold text-slate-950 sm:text-4xl">Traé tu LLM. Upa pone el protocolo, la urgencia y la firma.</h1>
+        <p className="text-lg text-slate-700">El harness clínico para healthtechs: tres formas de elegir las preguntas sobre el mismo protocolo, veto de urgencias y firma del pediatra.</p>
+        <p className="text-sm text-slate-600">Elegí una para entrar. Casos sintéticos: no reemplaza la consulta con un profesional.</p>
       </header>
       <ul className="grid gap-4 md:grid-cols-3" aria-label="Demos disponibles">
         {cards.map((c) => (

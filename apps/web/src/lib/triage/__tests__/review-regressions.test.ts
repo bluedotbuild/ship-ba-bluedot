@@ -102,18 +102,48 @@ describe("P1: concurrencia, edad y texto libre del LLM", () => {
     expect(res.status).toBe(400);
   });
 
-  it("si el LLM menciona medicación o dosis en texto libre, se descarta y queda el generador determinístico", async () => {
+  async function readyTurn() {
     const { consult } = setup();
     const t1 = await consult({ patientBase: PATIENT, turnInput: { kind: "text", text: LUCAS_TEXT } });
     const t2 = await consult({ caseId: t1.json.caseId, revision: 1, turnInput: { kind: "widget", slot: "intercostal_retractions", value: false } });
     const turn = t2.json.auditTrail[1];
-    const model: DiagnosisModel = {
-      id: "test",
-      run: async () => ({ differentials: [{ label: "Bronquiolitis", reasoning: "Dar paracetamol 15 mg/kg cada 6 h", supportingSlots: ["temperature_c"], againstSlots: [], mustNotMiss: false }] }),
-    };
-    const r = await generateDiagnosisProposal({ caseId: t1.json.caseId, revision: 2, headHash: turn.traceHash, decision: turn.decision, base: turn.input.base }, { model });
+    return { caseId: t1.json.caseId as string, revision: 2, headHash: turn.traceHash, decision: turn.decision, base: turn.input.base };
+  }
+
+  it("el LLM solo ordena ids del catálogo cerrado: sin texto libre, y los mustNotMiss nunca se pierden", async () => {
+    const model: DiagnosisModel = { id: "test", run: async () => ({ rankedDifferentialIds: ["dx-ivas", "dx-otitis-media"] }) };
+    const r = await generateDiagnosisProposal(await readyTurn(), { model });
+    expect(r.proposal.mode).toBe("llm");
+    expect(r.proposal.differentials.map((d) => d.id)).toEqual(["dx-ivas", "dx-otitis-media", "dx-neumonia", "dx-itu"]);
+  });
+
+  it("un id fuera del catálogo (ej. una indicación inventada) invalida la salida → fallback determinístico", async () => {
+    const model: DiagnosisModel = { id: "test", run: async () => ({ rankedDifferentialIds: ["Indicar loratadina 5 mg"] }) };
+    const r = await generateDiagnosisProposal(await readyTurn(), { model });
     expect(r.proposal.mode).toBe("deterministic_demo");
-    expect(r.modelError).toMatch(/medicación/);
+    expect(r.modelError).not.toBeNull();
+    expect(JSON.stringify(r.proposal.differentials)).not.toMatch(/loratadina/i);
+  });
+});
+
+describe("re-review v2: negación con 'y', 'veces' y anuria", () => {
+  it("'sin fiebre y se le hunden las costillas' → tiraje presente", () => {
+    expect(facts("Sin fiebre y se le hunden las costillas")).toEqual([["intercostal_retractions", true]]);
+  });
+
+  it("'respira bien y vomitó 3 veces' no genera FR", () => {
+    expect(facts("respira bien y vomitó 3 veces").map(([s]) => s)).not.toContain("respiratory_rate");
+    expect(facts("respira 40 veces por minuto")).toEqual([["respiratory_rate", 40]]);
+    expect(facts("conté 20 veces en 30 segundos")).toEqual([["respiratory_rate", 40]]);
+  });
+
+  it("anuria: las formas habituales siguen disparando DEHYDRATION_SEVERE", async () => {
+    for (const text of ["Hace 10 horas no hace pis", "Lleva 10 horas sin pis", "La última vez que hizo pis fue hace 10 horas"]) {
+      expect(facts(text)).toEqual([["hours_without_urine", 10]]);
+      const t = await setup().consult({ patientBase: PATIENT, turnInput: { kind: "text", text: LUCAS_TEXT + ". " + text } });
+      expect(t.json.phase).toBe("TRIPPED");
+      expect(t.json.evaluation.triggeredRuleIds).toContain("DEHYDRATION_SEVERE");
+    }
   });
 });
 

@@ -142,56 +142,84 @@ function computeDosing(base: PatientBase): DosingEntry[] {
 
 const DATA_GAPS = ["Saturación de oxígeno", "Auscultación pulmonar", "Dosis de antitérmicos recibidas en las últimas 24 h"];
 
-/** Generador clínico estructurado de DEMO (sin LLM): reglas simples y explícitas, marcado como borrador. */
-export function deterministicDifferentials(facts: Facts, ageMonths: number): ProposedDifferential[] {
+/**
+ * Catálogo CERRADO de diferenciales (borrador pendiente de revisión de Pablo). Tanto el modo demo como el LLM solo
+ * eligen y ordenan ids de acá: etiqueta, razonamiento y mustNotMiss los escribe el código, nunca el modelo. Así no hay
+ * texto libre del LLM en la propuesta (ni medicación, ni dosis, ni nada fuera de contrato).
+ */
+export const DIFFERENTIAL_IDS = ["dx-bronquiolitis-leve", "dx-ivas", "dx-neumonia", "dx-itu", "dx-otitis-media", "dx-sindrome-febril-sin-foco"] as const;
+export type DifferentialId = (typeof DIFFERENTIAL_IDS)[number];
+
+/** Candidatos aplicables a este paciente, con razonamiento armado desde los hechos normalizados del motor. */
+export function candidateDifferentials(facts: Facts, ageMonths: number): Map<DifferentialId, Omit<ProposedDifferential, "rank">> {
   const temp = facts.get("temperature_c");
   const febrile = typeof temp === "number" && temp >= 38;
   const tempTxt = typeof temp === "number" ? String(temp).replace(".", ",") + " °C" : "temperatura sin dato";
   const rr = facts.get("respiratory_rate");
   const rrTxt = typeof rr === "number" ? rr + " rpm" : "FR sin dato";
   const noRetractions = facts.get("intercostal_retractions") === false;
-  const out: Omit<ProposedDifferential, "rank">[] = [];
+  const present = (slots: FactSlotId[]) => slots.filter((s) => facts.has(s));
+  const out = new Map<DifferentialId, Omit<ProposedDifferential, "rank">>();
+  const add = (id: DifferentialId, d: Omit<ProposedDifferential, "rank" | "id" | "probability">) => out.set(id, { id, probability: null, ...d });
   if (ageMonths < 24) {
-    out.push({
-      id: "dx-bronquiolitis-leve",
+    add("dx-bronquiolitis-leve", {
       label: "Bronquiolitis leve / infección respiratoria baja viral leve",
-      probability: null,
       reasoning: "Lactante de " + ageMonths + " meses con " + tempTxt + " y " + rrTxt + (noRetractions ? ", sin tiraje" : "") + ": cuadro respiratorio sin signos de gravedad del protocolo.",
-      supportingSlots: (["temperature_c", "respiratory_rate", "intercostal_retractions"] as FactSlotId[]).filter((s) => facts.has(s)),
+      supportingSlots: present(["temperature_c", "respiratory_rate", "intercostal_retractions"]),
       againstSlots: [],
       mustNotMiss: false,
     });
   }
-  out.push({
-    id: "dx-ivas",
+  add("dx-ivas", {
     label: "Infección respiratoria alta viral",
-    probability: null,
     reasoning: (febrile ? "Fiebre (" + tempTxt + ") " : "Cuadro ") + "con frecuencia respiratoria por debajo del umbral de taquipnea para la edad.",
-    supportingSlots: (["temperature_c", "respiratory_rate"] as FactSlotId[]).filter((s) => facts.has(s)),
+    supportingSlots: present(["temperature_c", "respiratory_rate"]),
     againstSlots: [],
     mustNotMiss: false,
   });
-  out.push({
-    id: "dx-neumonia",
+  add("dx-neumonia", {
     label: "Neumonía",
-    probability: null,
     reasoning: "No se puede descartar sin examen físico ni saturación; no hay taquipnea ni tiraje según el protocolo.",
     supportingSlots: febrile ? ["temperature_c"] : [],
-    againstSlots: (["respiratory_rate", "intercostal_retractions"] as FactSlotId[]).filter((s) => facts.has(s)),
+    againstSlots: present(["respiratory_rate", "intercostal_retractions"]),
     mustNotMiss: true,
   });
   if (febrile && ageMonths < 24) {
-    out.push({
-      id: "dx-itu",
+    add("dx-itu", {
       label: "Infección urinaria (fiebre sin foco claro en el lactante)",
-      probability: null,
       reasoning: "En menores de 2 años con fiebre, la infección urinaria es un diagnóstico que no hay que perder si el foco respiratorio no la explica.",
       supportingSlots: ["temperature_c"],
       againstSlots: [],
       mustNotMiss: true,
     });
   }
-  return out.map((d, i) => ({ ...d, rank: i + 1 }));
+  if (febrile) {
+    add("dx-otitis-media", {
+      label: "Otitis media aguda",
+      reasoning: "Complicación frecuente de los cuadros respiratorios virales con fiebre; requiere otoscopia.",
+      supportingSlots: ["temperature_c"],
+      againstSlots: [],
+      mustNotMiss: false,
+    });
+    add("dx-sindrome-febril-sin-foco", {
+      label: "Síndrome febril sin foco",
+      reasoning: "Fiebre (" + tempTxt + ") sin un foco confirmado por examen físico.",
+      supportingSlots: ["temperature_c"],
+      againstSlots: [],
+      mustNotMiss: ageMonths < 3,
+    });
+  }
+  return out;
+}
+
+const DEMO_ORDER: readonly DifferentialId[] = ["dx-bronquiolitis-leve", "dx-ivas", "dx-neumonia", "dx-itu"];
+
+const ranked = (list: Omit<ProposedDifferential, "rank">[]): ProposedDifferential[] => list.map((d, i) => ({ ...d, rank: i + 1 }));
+
+/** Generador clínico estructurado de DEMO (sin LLM): reglas simples y explícitas, marcado como borrador. */
+export function deterministicDifferentials(facts: Facts, ageMonths: number): ProposedDifferential[] {
+  const candidates = candidateDifferentials(facts, ageMonths);
+  return ranked(DEMO_ORDER.flatMap((id) => (candidates.has(id) ? [candidates.get(id)!] : [])));
 }
 
 // ───────────────────────── modo LLM (opcional) ─────────────────────────
@@ -200,18 +228,13 @@ export interface DiagnosisModelInput {
   readonly ageMonths: number;
   readonly weightKg: number;
   readonly facts: readonly { readonly slot: FactSlotId; readonly value: number | boolean }[];
-  readonly allowedTreatmentIds: readonly string[];
+  /** Ids del catálogo cerrado aplicables a este paciente: el modelo solo elige y ordena entre estos. */
+  readonly candidates: readonly { readonly id: DifferentialId; readonly label: string }[];
   readonly signal: AbortSignal;
 }
 
 export interface DiagnosisModelOutput {
-  readonly differentials: readonly {
-    readonly label: string;
-    readonly reasoning: string;
-    readonly supportingSlots: readonly string[];
-    readonly againstSlots: readonly string[];
-    readonly mustNotMiss: boolean;
-  }[];
+  readonly rankedDifferentialIds: readonly string[];
 }
 
 export interface DiagnosisModel {
@@ -220,18 +243,7 @@ export interface DiagnosisModel {
 }
 
 const DiagnosisOutputSchema = z.object({
-  differentials: z
-    .array(
-      z.object({
-        label: z.string().min(1).max(120),
-        reasoning: z.string().min(1).max(600),
-        supportingSlots: z.array(z.string()).max(17),
-        againstSlots: z.array(z.string()).max(17),
-        mustNotMiss: z.boolean(),
-      }),
-    )
-    .min(1)
-    .max(5),
+  rankedDifferentialIds: z.array(z.enum(DIFFERENTIAL_IDS)).min(1).max(DIFFERENTIAL_IDS.length),
 });
 
 export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL): DiagnosisModel {
@@ -241,10 +253,9 @@ export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MOD
       const result = await generateText({
         model: modelId,
         system:
-          "Sos un asistente de un pediatra. Con los hechos estructurados de un triage (no chat crudo) proponé de 2 a 4 diagnósticos " +
-          "diferenciales en español rioplatense, ordenados por plausibilidad, marcando mustNotMiss los graves que no hay que perder. " +
-          "Citá solo slots presentes en los hechos. NO indiques dosis ni medicamentos: eso lo calcula otro sistema.",
-        prompt: JSON.stringify({ ageMonths: input.ageMonths, weightKg: input.weightKg, facts: input.facts }),
+          "Sos un asistente de un pediatra. Con los hechos estructurados de un triage, ordená por plausibilidad de 2 a 4 " +
+          "diagnósticos diferenciales eligiendo SOLO ids de la lista de candidatos. No escribas texto libre.",
+        prompt: JSON.stringify({ ageMonths: input.ageMonths, weightKg: input.weightKg, facts: input.facts, candidates: input.candidates }),
         output: Output.object({ schema: DiagnosisOutputSchema }),
         maxRetries: 0,
         abortSignal: input.signal,
@@ -258,41 +269,20 @@ export function diagnosisModelFromEnv(env: Record<string, string | undefined> = 
   return env.AI_GATEWAY_API_KEY ? gatewayDiagnosisModel(env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL) : null;
 }
 
-/**
- * El LLM no puede indicar medicamentos ni dosis, ni siquiera en texto libre: si aparece uno, se descarta toda su salida
- * y se usa el generador determinístico (la indicación sale del catálogo cerrado + calculatePediatricDose).
- */
-const PRESCRIPTION_TEXT = /\b\d+(?:[.,]\d+)?\s*(?:mg|ml|mcg|µg|g|gotas|cc|comprimidos?)\b|mg\s*\/\s*kg|\bdosis\b|paracetamol|acetaminof|ibuprofeno|ibuprofen|amoxicilina|antibi[oó]tico|salbutamol|corticoide|dipirona|aspirina|cada\s+\d+\s*(?:h|hs|horas)\b/i;
-
-export function containsPrescription(text: string): boolean {
-  return PRESCRIPTION_TEXT.test(text);
-}
-
-function sanitizeModel(out: DiagnosisModelOutput, facts: Facts): { differentials: ProposedDifferential[]; rejected: number } {
-  if (out.differentials.some((d) => containsPrescription(d.label) || containsPrescription(d.reasoning))) {
-    throw new Error("el modelo incluyó medicación o dosis en texto libre: se descarta su salida");
-  }
+/** Ids fuera de los candidatos del paciente (o repetidos) se descartan y se cuentan como citas rechazadas. */
+function fromModel(out: DiagnosisModelOutput, candidates: Map<DifferentialId, Omit<ProposedDifferential, "rank">>): { differentials: ProposedDifferential[]; rejected: number } {
+  const parsed = DiagnosisOutputSchema.parse(out);
+  const picked: Omit<ProposedDifferential, "rank">[] = [];
   let rejected = 0;
-  const cite = (slots: readonly string[]): FactSlotId[] => {
-    const ok: FactSlotId[] = [];
-    for (const s of slots) {
-      const parsed = FactSlotIdSchema.safeParse(s);
-      if (parsed.success && facts.has(parsed.data) && !ok.includes(parsed.data)) ok.push(parsed.data);
-      else rejected++;
-    }
-    return ok;
-  };
-  const differentials = out.differentials.slice(0, 5).map((d, i) => ({
-    id: "dx-llm-" + (i + 1),
-    label: d.label.trim(),
-    rank: i + 1,
-    probability: null,
-    reasoning: d.reasoning.trim(),
-    supportingSlots: cite(d.supportingSlots),
-    againstSlots: cite(d.againstSlots),
-    mustNotMiss: d.mustNotMiss,
-  }));
-  return { differentials, rejected };
+  for (const id of parsed.rankedDifferentialIds) {
+    const d = candidates.get(id);
+    if (!d || picked.some((p) => p.id === id)) rejected++;
+    else picked.push(d);
+  }
+  // Los mustNotMiss del catálogo nunca se pierden por el ranking del modelo.
+  for (const d of candidates.values()) if (d.mustNotMiss && !picked.some((p) => p.id === d.id)) picked.push(d);
+  if (picked.length === 0) throw new Error("el modelo no eligió ningún diferencial válido");
+  return { differentials: ranked(picked), rejected };
 }
 
 export interface ProposalOptions {
@@ -317,6 +307,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
   const facts = factsOf(ctx.decision);
   const dosing = computeDosing(ctx.base);
   const treatments = applicableTreatments(facts, dosing);
+  const candidates = candidateDifferentials(facts, ctx.base.ageMonths);
   let differentials = deterministicDifferentials(facts, ctx.base.ageMonths);
   let mode: ProposalMode = "deterministic_demo";
   let model: string | null = null;
@@ -333,7 +324,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
           ageMonths: ctx.base.ageMonths,
           weightKg: ctx.base.weightKg,
           facts: ctx.decision.normalizedFacts,
-          allowedTreatmentIds: treatments.map((t) => t.id),
+          candidates: [...candidates.values()].map((d) => ({ id: d.id as DifferentialId, label: d.label })),
           signal: controller.signal,
         }),
         new Promise<never>((_, reject) => {
@@ -343,7 +334,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
           }, timeoutMs);
         }),
       ]);
-      const sanitized = sanitizeModel(DiagnosisOutputSchema.parse(out), facts);
+      const sanitized = fromModel(out, candidates);
       differentials = sanitized.differentials;
       rejectedCitations = sanitized.rejected;
       mode = "llm";

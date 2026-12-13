@@ -113,7 +113,7 @@ const BOOLEAN_LEXICON: readonly BooleanLexeme[] = [
 const NEGATORS = new Set(["no", "sin", "nunca", "ni", "tampoco", "niega", "descarto", "descartamos"]);
 const UNCERTAIN = /\b(?:no se si|no estoy segur[oa]|capaz que|puede ser que|creo que|me parece que)\b/;
 /** La coma corta la cláusula: "no tiene fiebre, se le hunden las costillas" NO niega el tiraje. */
-const CLAUSE_BREAK = /[.,;:!?\n]|\bpero\b|\by\s+(?:ahora|encima|ademas)\b/g;
+const CLAUSE_BREAK = /[.,;:!?\n]|\bpero\b|\by\b|\be\b/g;
 
 /** Texto de la cláusula previa al match (hasta el último corte de oración o "pero"). */
 function clauseBefore(folded: string, index: number): string {
@@ -145,8 +145,9 @@ interface Draft {
 const URINE_VERB = "(?:hace pis|hizo pis|orina\\w*|orino|moja\\w* (?:el )?panal|mojo (?:el )?panal)";
 const HOURS = "(\\d{1,3})\\s*(?:horas|hs|h)\\b";
 const HOURS_WITHOUT_URINE: readonly RegExp[] = [
-  new RegExp(HOURS + "\\s*sin\\s*(?:hacer pis|orinar|mojar (?:el )?panal)", "g"),
-  new RegExp("hace\\s*" + HOURS + "\\s*que\\s*no\\s*" + URINE_VERB, "g"),
+  new RegExp(HOURS + "\\s*sin\\s*(?:hacer\\s*)?(?:pis|orinar|mojar (?:el )?panal)", "g"),
+  new RegExp("hace\\s*" + HOURS + "\\s*(?:que\\s*)?no\\s*" + URINE_VERB, "g"),
+  new RegExp("(?:ultima vez que " + URINE_VERB + "|ultimo panal mojado)[^.;!?\\n]{0,20}?hace\\s*" + HOURS, "g"),
   new RegExp("no\\s*" + URINE_VERB + "\\s*(?:desde\\s*)?(?:hace\\s*)?" + HOURS, "g"),
   new RegExp("(?:panal|panales) sec[oa]s?\\s*(?:desde\\s*)?(?:hace\\s*)?" + HOURS, "g"),
 ];
@@ -164,9 +165,9 @@ function hoursDrafts(folded: string): Draft[] {
   return out;
 }
 const RR_AFTER = /^\s*(?:respiraciones|respiros|resp\b|rpm\b)(?:\s*(?:por|x|al|en un|\/)\s*(?:minuto|min)\b)?/;
-/** "veces" solo es FR con contexto respiratorio explícito en la misma cláusula ("vomitó 3 veces" no es FR). */
+/** "veces" solo es FR pegado a "respira" o con unidad de tiempo explícita ("vomitó 3 veces" no es FR). */
+const VECES_PER_TIME = /^\s*veces\s*(?:(?:por|x|al|en un|\/)\s*(?:minuto|min)\b|en\s*\d{1,2}\s*(?:segundos|seg\b|s\b))/;
 const VECES_AFTER = /^\s*veces(?:\s*(?:por|x|al|en un|\/)\s*(?:minuto|min)\b)?/;
-const RESP_CONTEXT = /respir/;
 const RR_BEFORE = /(?:respira|frecuencia respiratoria|\bfr)\s*(?:de|a|en|:)?\s*$/;
 const TEMP_UNIT_AFTER = /^\s*(?:°|º|grados|c\b)/;
 const TEMP_BEFORE = /(?:fiebre|temperatura|termometro|marco|marca|febril|\btiene|\btuvo|volo|levanto)\s*(?:de|en|:)?\s*$/;
@@ -187,8 +188,7 @@ function numericDrafts(folded: string): Draft[] {
     const before = folded.slice(Math.max(0, start - 30), start);
 
     const win = WINDOW_SECONDS.exec(after);
-    const clause = clauseBefore(folded, start) + folded.slice(start, Math.min(folded.length, end + 40)).split(/[.,;:!?\n]/)[0];
-    const rrTail = RR_AFTER.exec(after) ?? (RR_BEFORE.test(before) || RESP_CONTEXT.test(clause) ? VECES_AFTER.exec(after) : null);
+    const rrTail = RR_AFTER.exec(after) ?? (RR_BEFORE.test(before) ? VECES_AFTER.exec(after) : VECES_PER_TIME.exec(after));
     if ((rrTail || RR_BEFORE.test(before)) && Number.isInteger(value)) {
       const seconds = win ? Number(win[1]) : 60;
       if (seconds >= 10 && seconds <= 60) {

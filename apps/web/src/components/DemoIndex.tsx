@@ -70,7 +70,7 @@ const HOW_TO: readonly {
     href: "/harness",
     steps: [
       "Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».",
-      "Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Panel (el LLM real) está desactivado en la demo archivada. Tocá «Empezar caso».",
+      "Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».",
       "Respondé el chequeo de seguridad y después las preguntas del panel.",
     ],
     look: "El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.",
@@ -304,7 +304,7 @@ export async function DemoIndex() {
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-3">
         <p className="w-fit rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold text-ink-soft">
-          <span aria-hidden="true">🗄 </span>Presentado en Ship BA 2026 (13/12/2026) · proyecto archivado
+          Presentado en Ship BA 2026 (13/12/2026)
         </p>
         <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
@@ -714,7 +714,7 @@ export async function DemoIndex() {
             <li>Abrí /pipeline, elegí «Tos con respiración rápida, 2 años» y tocá «Empezar pipeline» y «Enviar relato».</li>
             <li>Etapa 1 · Graph: respondé frecuencia respiratoria 32, tiraje «Sin tiraje» y temperatura 38,2.</li>
             <li>Etapa 2 · Jev: respondé las preguntas que elige Jev hasta que corte.</li>
-            <li>Etapa 3 · LLM: respondé las preguntas nuevas (en la demo archivada, modo simulado). Al final elegí un diagnóstico y firmá.</li>
+            <li>Etapa 3 · LLM: respondé las preguntas nuevas (sin key, en modo simulado). Al final elegí un diagnóstico y firmá.</li>
           </ol>
           <p className="mt-2 text-sm text-ink-soft">
             <span aria-hidden="true">⚠ </span>Para ver el veto: elegí «Recién nacido · 21 días», o en la etapa LLM respondé «sí, y tuvo convulsiones».

@@ -16,7 +16,7 @@ Las tres técnicas del pitch, conectadas en un solo flujo (como se presentó en 
 
 1. **Graph**: el protocolo determinístico del médico hace sus preguntas y aplica el veto de urgencias por reglas.
 2. **Jev**: cuando al protocolo no le quedan preguntas, elige la siguiente por inferencia bayesiana (ganancia de información) hasta que la ganancia baja del umbral o se alcanza la confianza objetivo.
-3. **LLM**: recién ahí hace preguntas nuevas (hasta 3) y da el diagnóstico. En la demo archivada el LLM está desactivado, así que esta etapa corre en **modo simulado** (determinístico, sin red) y la pantalla lo dice.
+3. **LLM**: recién ahí hace preguntas nuevas (hasta 3) y da el diagnóstico. Sin key el LLM del proyecto está apagado, así que esta etapa corre en **modo simulado** (determinístico, sin red) y la pantalla lo dice.
 
 Invariantes: el veto de urgencias se revisa en cada turno de cualquier etapa y ninguna etapa lo puede anular; todos los turnos van a la misma cadena SHA-256 y el identificador de cada turno dice qué etapa lo preguntó (`p06-jev-…`); al final, el médico firma con el mismo HMAC de /jev y /triage (`/api/diagnose` + `/api/sign`).
 

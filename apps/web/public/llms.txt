@@ -2,7 +2,7 @@
 
 > Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma. Upa Harness: el harness para healthtechs. Tres formas de elegir las preguntas de un triage pediátrico sobre el mismo protocolo, con veto de urgencias determinístico y firma del pediatra. Demo con casos sintéticos: no es consejo médico ni reemplaza la consulta con un profesional.
 
-> **Demo archivada (desde el cierre de Ship BA 2026):** el LLM está desactivado para no consumir créditos del AI Gateway. /harness corre con el motor Mock (simulado) y /api/diagnose responde con el ranking determinístico. Upa Harness aplica tres técnicas en secuencia: (1) Graph, un grafo determinístico que es el protocolo del médico; (2) Jev, que elige la siguiente pregunta por inferencia bayesiana (ganancia de información); (3) cuando ya no quedan preguntas del protocolo, el LLM hace preguntas nuevas hasta que corta y da el diagnóstico.
+> El LLM del proyecto está apagado por defecto (`LLM_DISABLED`) para no consumir créditos del AI Gateway. Sin key, /harness corre con el motor Mock (simulado) y /api/diagnose responde con el ranking determinístico. Upa Harness aplica tres técnicas en secuencia: (1) Graph, un grafo determinístico que es el protocolo del médico; (2) Jev, que elige la siguiente pregunta por inferencia bayesiana (ganancia de información); (3) cuando ya no quedan preguntas del protocolo, el LLM hace preguntas nuevas hasta que corta y da el diagnóstico.
 
 El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso bien contado; cuando los usa una persona común, menos del 35% ([Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)](https://www.nature.com/articles/s41591-025-04074-y)). Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa Harness hace que la conversación con el paciente funcione y quede auditada.
 
@@ -14,7 +14,7 @@ El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando recib
 
 ## Pipeline conectado · /pipeline
 
-Graph → Jev → LLM en un solo flujo: (1) el protocolo determinístico del médico pregunta y aplica el veto de urgencias por reglas; (2) cuando no le quedan preguntas, Jev elige la siguiente por inferencia bayesiana (ganancia de información); (3) después el LLM hace preguntas nuevas (hasta 3) y da el diagnóstico. Demo archivada: la etapa LLM corre en modo simulado. El veto se revisa en cada turno; todos los turnos van a la misma cadena SHA-256 con la etapa en el turnId; firma HMAC del médico al final (/api/diagnose + /api/sign). API: POST /api/pipeline/run { patientBase, events }.
+Graph → Jev → LLM en un solo flujo: (1) el protocolo determinístico del médico pregunta y aplica el veto de urgencias por reglas; (2) cuando no le quedan preguntas, Jev elige la siguiente por inferencia bayesiana (ganancia de información); (3) después el LLM hace preguntas nuevas (hasta 3) y da el diagnóstico. Sin key, la etapa LLM corre en modo simulado. El veto se revisa en cada turno; todos los turnos van a la misma cadena SHA-256 con la etapa en el turnId; firma HMAC del médico al final (/api/diagnose + /api/sign). API: POST /api/pipeline/run { patientBase, events }.
 
 ## Rutas
 
@@ -46,7 +46,7 @@ Graph → Jev → LLM en un solo flujo: (1) el protocolo determinístico del mé
 
 ## BYOK · traé tu propia key
 
-La demo archivada corre con el LLM del proyecto apagado (modo simulado). Si querés ver el LLM real, en `/triage` y en `/pipeline` hay un campo «🔑 Traé tu propia key»: pegá una key de **Vercel AI Gateway** o de **Anthropic** (empieza con `sk-ant-`).
+El LLM del proyecto está apagado por defecto (modo simulado). Si querés ver el LLM real, en `/triage` y en `/pipeline` hay un campo «🔑 Traé tu propia key»: pegá una key de **Vercel AI Gateway** o de **Anthropic** (empieza con `sk-ant-`).
 
 - La key queda solo en tu navegador (`sessionStorage`; se borra al cerrar la pestaña). Nunca va en la URL ni en el cuerpo del pedido.
 - Viaja en el header `x-upa-llm-key` de cada pedido a `/api` de este sitio. El servidor la usa solo durante ese pedido, **no la guarda ni la escribe en logs** (se oculta de errores y logs) y solo la manda al proveedor elegido (AI Gateway o Anthropic).
@@ -86,7 +86,7 @@ Demo en https://shipba.bluedot.build con casos sintéticos (simulados). No es un
 **Harness · el LLM elige — /harness**
 
 1. Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».
-2. Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Panel (el LLM real) está desactivado en la demo archivada. Tocá «Empezar caso».
+2. Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».
 3. Respondé el chequeo de seguridad y después las preguntas del panel.
 
 ### Modo simulado vs. key propia (BYOK)

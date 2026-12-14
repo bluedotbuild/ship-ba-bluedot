@@ -3,7 +3,7 @@ import { DEFAULT_TRIAGE_MODEL, hasGatewayAuth, modelExtractorFromEnv } from "../
 import { diagnosisModelFromEnv } from "../diagnosis";
 
 describe("credencial de AI Gateway", () => {
-  it("demo archivada: LLM apagado por defecto, aunque haya clave u OIDC de Vercel", () => {
+  it("LLM apagado por defecto, aunque haya clave u OIDC de Vercel", () => {
     for (const env of [{ VERCEL: "1" }, { AI_GATEWAY_API_KEY: "k" }, { VERCEL_OIDC_TOKEN: "t" }]) {
       expect(hasGatewayAuth(env)).toBe(false);
       expect(hasGatewayAuth({ ...env, LLM_DISABLED: "1" })).toBe(false);

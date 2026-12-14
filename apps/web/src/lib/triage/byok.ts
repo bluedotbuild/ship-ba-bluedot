@@ -3,7 +3,7 @@ import { createGateway, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 
 /**
- * BYOK (traé tu propia key). La demo archivada tiene el LLM del proyecto apagado. Si el visitante pega su propia key
+ * BYOK (traé tu propia key). El LLM del proyecto está apagado por defecto. Si el visitante pega su propia key
  * de Vercel AI Gateway o de Anthropic, viaja SOLO en el header `x-upa-llm-key` de cada pedido. El servidor la usa
  * durante ese pedido (AsyncLocalStorage), nunca la guarda ni la loguea, y solo la manda al proveedor elegido.
  */

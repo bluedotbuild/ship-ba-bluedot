@@ -1,10 +1,10 @@
 # Upa Harness · ship-ba-bluedot
 
-Proyecto de Blue Dot Build presentado en **Ship BA 2026** (13/12/2026), hoy archivado como pieza de portfolio. Demo online: https://shipba.bluedot.build
+Proyecto de Blue Dot Build presentado en **Ship BA 2026** (13/12/2026). Demo online: https://shipba.bluedot.build
 
 Upa Harness aplica tres técnicas en secuencia sobre el protocolo del médico: (1) **Graph**, un grafo determinístico, el protocolo del médico; (2) **Jev**, que elige la siguiente pregunta por inferencia bayesiana (ganancia de información); (3) **LLM**, que cuando ya no quedan preguntas del protocolo hace preguntas nuevas hasta que corta y da el diagnóstico. Las tres están conectadas en [/pipeline](https://shipba.bluedot.build/pipeline).
 
-Demo archivada: el LLM del proyecto está apagado (modo simulado, sin gasto de créditos). Quien quiera ver el LLM real puede pegar su propia key (BYOK).
+El LLM del proyecto está apagado por defecto (modo simulado, sin gasto de créditos). Quien quiera ver el LLM real puede pegar su propia key (BYOK).
 
 ## Pipeline conectado · /pipeline
 
@@ -47,7 +47,7 @@ Demo en https://shipba.bluedot.build con casos sintéticos (simulados). No es un
 **Harness · el LLM elige — /harness**
 
 1. Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».
-2. Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Panel (el LLM real) está desactivado en la demo archivada. Tocá «Empezar caso».
+2. Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».
 3. Respondé el chequeo de seguridad y después las preguntas del panel.
 
 ### Modo simulado vs. key propia (BYOK)

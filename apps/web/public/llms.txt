@@ -2,6 +2,8 @@
 
 > Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma. Upa Harness: el harness para healthtechs. Tres formas de elegir las preguntas de un triage pediátrico sobre el mismo protocolo, con veto de urgencias determinístico y firma del pediatra. Demo con casos sintéticos: no es consejo médico ni reemplaza la consulta con un profesional.
 
+> **Demo archivada (desde el cierre de Ship BA 2026):** el LLM está desactivado para no consumir créditos del AI Gateway. /harness corre con el motor Mock (simulado) y /api/diagnose responde con el ranking determinístico. Upa Harness aplica tres técnicas en secuencia: (1) Graph, un grafo determinístico que es el protocolo del médico; (2) Jev, que elige la siguiente pregunta por inferencia bayesiana (ganancia de información); (3) cuando ya no quedan preguntas del protocolo, el LLM hace preguntas nuevas hasta que corta y da el diagnóstico.
+
 El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso bien contado; cuando los usa una persona común, menos del 35% ([Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)](https://www.nature.com/articles/s41591-025-04074-y)). Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa Harness hace que la conversación con el paciente funcione y quede auditada.
 
 ## Variantes (tres formas de elegir las preguntas)

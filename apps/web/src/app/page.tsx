@@ -3,7 +3,7 @@ import { DemoIndex } from "@/components/DemoIndex";
 
 export const metadata: Metadata = {
   title: "Upa Harness · Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.",
-  description: "El harness clínico para healthtechs: tres formas de elegir las preguntas sobre el mismo protocolo (Graph, Jev y Harness), veto de urgencias y firma del pediatra.",
+  description: "Proyecto presentado en Ship BA 2026 (13/12/2026). Upa Harness aplica tres técnicas en secuencia: el grafo del protocolo del médico, Jev por inferencia bayesiana y el LLM, que pregunta y da el diagnóstico.",
 };
 
 /** Dinámica: la tarjeta de Harness chequea en cada request si /harness ya existe. */

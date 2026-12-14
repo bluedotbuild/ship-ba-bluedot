@@ -343,6 +343,10 @@ export const DEFAULT_TRIAGE_MODEL = "anthropic/claude-opus-5.5";
  * request (header x-vercel-oidc-token), no en process.env, así que alcanza con VERCEL=1; en local, `vercel env pull`.
  */
 export function hasGatewayAuth(env: Record<string, string | undefined> = process.env): boolean {
+  // Demo archivada (Ship BA 2026): LLM apagado por defecto para no gastar créditos del AI Gateway.
+  // Solo se reactiva con LLM_DISABLED=0 explícito. Aunque no haya AI_GATEWAY_API_KEY, en Vercel el Gateway
+  // autentica por OIDC, así que sacar la clave no alcanza: este corte va primero.
+  if (env.LLM_DISABLED?.trim() !== "0") return false;
   return Boolean(env.AI_GATEWAY_API_KEY?.trim() || env.VERCEL_OIDC_TOKEN?.trim() || env.VERCEL === "1");
 }
 

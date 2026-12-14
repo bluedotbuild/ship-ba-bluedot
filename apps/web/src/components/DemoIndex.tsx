@@ -70,12 +70,12 @@ const HOW_TO: readonly {
     href: "/harness",
     steps: [
       "Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».",
-      "Elegí el motor y el modo Manual: Panel usa el LLM real y tarda unos 2–3 minutos por caso; Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».",
+      "Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Panel (el LLM real) está desactivado en la demo archivada. Tocá «Empezar caso».",
       "Respondé el chequeo de seguridad y después las preguntas del panel.",
     ],
     look: "El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.",
     expected:
-      "Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico.",
+      "Con Mock, el mismo flujo del panel con un guion fijo y, al final, un resumen para el clínico.",
   },
 ];
 
@@ -195,6 +195,13 @@ const BAR_GROUPS: readonly {
   },
 ];
 
+/** Equipo. Perfiles de LinkedIn verificados por nombre, empresa/rol y ubicación (13/12/2026). */
+const TEAM: readonly { name: string; linkedin: string }[] = [
+  { name: "Miguel Alfaro", linkedin: "https://www.linkedin.com/in/miguelalfaro95" },
+  { name: "Pablo Alfaro", linkedin: "https://www.linkedin.com/in/pablo-elias-alfaro-951020155" },
+  { name: "Federico Temari", linkedin: "https://www.linkedin.com/in/federico-temari-822759143" },
+];
+
 /** Visión: ideas a futuro, no funcionalidades actuales. */
 const VISION: readonly { icon: string; title: string; body: string }[] = [
   {
@@ -249,7 +256,7 @@ export async function DemoIndex() {
   const cards: readonly Card[] = [
     {
       id: "graph",
-      step: "Forma 1 · preguntas fijas",
+      step: "Paso 1 · el protocolo del médico",
       title: "Graph",
       icon: "🌳",
       what: "Sigue un árbol de preguntas fijo definido por el protocolo.",
@@ -263,7 +270,7 @@ export async function DemoIndex() {
     },
     {
       id: "jev",
-      step: "Forma 2 · ganancia de información",
+      step: "Paso 2 · inferencia bayesiana",
       title: "Jev",
       systemOne: true,
       icon: "🧠",
@@ -279,7 +286,7 @@ export async function DemoIndex() {
     },
     {
       id: "harness",
-      step: "Forma 3 · el LLM elige",
+      step: "Paso 3 · el LLM pregunta y diagnostica",
       title: "Harness",
       icon: "🧩",
       what: "Un LLM elige las preguntas, con una capa de seguridad que no depende del modelo.",
@@ -296,6 +303,9 @@ export async function DemoIndex() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-3">
+        <p className="w-fit rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold text-ink-soft">
+          <span aria-hidden="true">🗄 </span>Presentado en Ship BA 2026 (13/12/2026) · proyecto archivado
+        </p>
         <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
           Los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el
@@ -321,24 +331,49 @@ export async function DemoIndex() {
           Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.
         </p>
         <p className="max-w-3xl text-lg text-ink-soft">
-          El harness clínico para healthtechs: tres formas de elegir las
-          preguntas sobre el mismo protocolo, veto de urgencias y firma del
-          pediatra.
+          El harness clínico para healthtechs: tres técnicas en secuencia sobre
+          el protocolo del médico, veto de urgencias y firma del pediatra.
         </p>
         <p className="max-w-3xl text-ink-soft">
-          Probamos tres formas de elegir las preguntas y las benchmarqueamos:{" "}
-          <b>Graph</b> (preguntas fijas del árbol), <b>Jev (</b>
-          <a
-            href="https://docs.typesafe.ai/concepts/system-one"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
-          >
-            System One models
-          </a>
-          <b>)</b>, que elige dinámicamente por ganancia de información, y{" "}
-          <b>Panel de LLMs</b> (el LLM elige las preguntas), la entrega final.
+          Upa Harness aplica tres técnicas en secuencia:
         </p>
+        <ol className="flex max-w-3xl flex-col gap-2 text-ink-soft">
+          {[
+            <>
+              <b>Graph</b>: un grafo determinístico, el protocolo del médico.
+            </>,
+            <>
+              <b>Jev (</b>
+              <a
+                href="https://docs.typesafe.ai/concepts/system-one"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
+              >
+                System One models
+              </a>
+              <b>)</b>: elige la siguiente pregunta por inferencia bayesiana
+              (ganancia de información).
+            </>,
+            <>
+              <b>LLM</b>: cuando ya no quedan preguntas del protocolo, el LLM
+              hace preguntas nuevas hasta que corta y da el diagnóstico.
+            </>,
+          ].map((t, i) => (
+            <li key={i} className="flex min-w-0 gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="sr-only">Paso {i + 1}: </span>
+                {t}
+              </span>
+            </li>
+          ))}
+        </ol>
       </header>
       <section
         id="benchmark"
@@ -576,7 +611,7 @@ export async function DemoIndex() {
       </section>
       <ul
         className="grid gap-4 lg:grid-cols-3"
-        aria-label="Tres formas de elegir las preguntas"
+        aria-label="Tres técnicas en secuencia"
       >
         {cards.map((c) => (
           <li
@@ -589,7 +624,7 @@ export async function DemoIndex() {
             <p className="eyebrow">
               {c.final && (
                 <span className="mr-1 rounded-full bg-brand px-2 py-0.5 text-white">
-                  ★ Entrega final
+                  ★ Cierre
                 </span>
               )}
               {c.step}
@@ -743,7 +778,8 @@ export async function DemoIndex() {
           ))}
         </div>
       </section>
-      <footer className="flex flex-col gap-1 border-t border-line pt-4 text-sm text-ink-mute sm:flex-row sm:flex-wrap sm:gap-4">
+      <footer className="flex flex-col gap-4 border-t border-line pt-4 text-sm text-ink-mute">
+      <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-4">
         <span>
           Casos simulados. No reemplaza la consulta con un profesional.
         </span>
@@ -765,6 +801,29 @@ export async function DemoIndex() {
         >
           Repo en GitHub
         </a>
+      </div>
+      <section aria-labelledby="equipo-title" className="flex flex-col gap-2">
+        <h2 id="equipo-title" className="text-sm font-bold uppercase tracking-wide text-ink">
+          Blue Dot Team
+        </h2>
+        <ul className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-6">
+          {TEAM.map((m) => (
+            <li key={m.name}>
+              <a
+                href={m.linkedin}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline decoration-brand underline-offset-2 hover:text-brand-deep"
+              >
+                <span aria-hidden="true">in</span>
+                {m.name}
+                <span className="sr-only"> en LinkedIn (se abre en una pestaña nueva)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       </footer>
     </main>
   );

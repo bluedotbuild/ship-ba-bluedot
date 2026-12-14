@@ -722,6 +722,19 @@ export async function DemoIndex() {
           <p className="mt-2 text-sm text-ink">
             <span aria-hidden="true">🔑 </span>BYOK: sin key, la etapa LLM corre en modo simulado. Si pegás tu propia key de AI Gateway o Anthropic en «Traé tu propia key», la etapa LLM usa el LLM real con tu key. La key queda solo en tu navegador y el servidor no la guarda.
           </p>
+          <div className="mt-3 text-sm text-ink">
+            <h4 className="font-bold">Modo simulado vs. key propia (BYOK)</h4>
+            <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+              <li><b>Modo simulado (sin key):</b> es el modo por defecto. El LLM del proyecto está apagado, así que la etapa 3 de /pipeline sigue un guion fijo y /triage usa solo reglas. El indicador dice «⚙ Modo simulado (sin key)».</li>
+              <li><b>LLM real con tu key:</b> en /triage o /pipeline, en «🔑 Traé tu propia key», pegá tu key y tocá «Usar mi key». El indicador pasa a «🔑 LLM real con tu key». «✕ Borrar mi key» vuelve al modo simulado.</li>
+              <li><b>Dónde conseguir una key:</b> Vercel AI Gateway, en vercel.com/dashboard → AI Gateway → API Keys; o Anthropic, en console.anthropic.com → API Keys (empieza con <code>sk-ant-</code>). El consumo se cobra a tu cuenta.</li>
+              <li><b>Privacidad:</b> la key queda solo en tu navegador (sessionStorage, se borra al cerrar la pestaña), viaja en el header <code>x-upa-llm-key</code> y el servidor no la guarda ni la escribe en logs. /harness y /ui siguen en Mock aunque pongas una key.</li>
+            </ul>
+            <h4 className="mt-3 font-bold">Correrlo local</h4>
+            <p className="mt-1">Node.js 20 o superior y pnpm 9. <code>pnpm install</code>, después <code>pnpm dev</code> (http://localhost:3000). <code>pnpm typecheck</code>, <code>pnpm test</code> y <code>pnpm build</code> verifican el proyecto. Variables en <code>apps/web/.env.example</code>: <code>UPA_AUDIT_SECRET</code> (sellos y firma) y <code>LLM_DISABLED</code> (el LLM del proyecto está apagado salvo <code>LLM_DISABLED=0</code>).</p>
+            <h4 className="mt-3 font-bold">Correr los evals</h4>
+            <p className="mt-1">Desde <code>apps/web</code>: <code>npx tsx ../../evals/runner/graphjev.ts</code> (Graph y Jev, 18 casos sintéticos). Detalle en el README y en <code>evals/README.md</code>.</p>
+          </div>
           <p className="mt-2">
             <a className="btn btn-ghost" href="/pipeline">Abrir /pipeline <span aria-hidden="true">→</span></a>
           </p>

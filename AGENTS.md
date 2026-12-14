@@ -79,7 +79,7 @@ Urgencias — 11 casos sintéticos en común (8 urgentes):
 
 - Casos sintéticos y n chico: resultados indicativos, sin significancia estadística.
 - En Harness y en el LLM directo el padre simulado es un LLM; Graph y Jev responden con un oráculo determinístico a partir de los mismos hechos.
-- Evals completos (runner, resultados de los casos sintéticos y casos reales desidentificados sin texto): https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals
+- Evals completos (runner, resultados de los casos sintéticos): https://github.com/bluedotbuild/ship-ba-bluedot/tree/main/evals
 
 ## Reglas del repo
 

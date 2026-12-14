@@ -6,7 +6,7 @@ Benchmark de triage pediátrico (bench3, 13/12/2026). Resultados indicativos: n 
 
 - `runner/`: código del runner (TypeScript + `roc.py`). `cases.ts` trae solo los 18 casos sintéticos (`syn-*`).
 - `results/`: `metrics.json` (agregados), `common11.json` (11 casos en común a las 4 variantes), `REPORT.md`, `roc.png` + `roc-metrics.json`, `results.jsonl` y `raw-*.jsonl` (solo casos sintéticos, completos).
-- `results/real-cases-anon.jsonl` / `.csv`: 39 casos reales como datos estructurados desidentificados, sin texto (ver `results/real-cases-README.md`).
+- Los casos reales del benchmark no están en el repo: se retiraron, junto con su historial, por ser datos de salud (Ley 25.326). Solo quedan agregados en `results/metrics.json` y `results/roc-metrics.json`.
 
 ## Cómo correrlo
 

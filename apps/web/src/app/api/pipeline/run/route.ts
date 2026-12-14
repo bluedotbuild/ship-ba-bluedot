@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export function POST(req: Request) {
-  return handleJson(req, PipelineRunRequestSchema, (body) => runPipeline(body.patientBase, body.events));
+  return handleJson(req, PipelineRunRequestSchema, (body) => runPipeline(body.patientBase, body.events, { consultationId: body.consultationId, startedAt: body.startedAt }));
 }

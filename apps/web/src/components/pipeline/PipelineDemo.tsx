@@ -37,9 +37,16 @@ const EXTRA_CASES = [
 
 type Run = PipelineRunResult;
 
-async function postRun(patientBase: PatientBaseInput, events: readonly PipelineEvent[]): Promise<{ ok: true; data: Run } | { ok: false; reason: string }> {
+interface Consultation { readonly consultationId: string; readonly startedAt: string }
+
+function newConsultation(): Consultation {
+  const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+  return { consultationId: id, startedAt: new Date().toISOString() };
+}
+
+async function postRun(patientBase: PatientBaseInput, events: readonly PipelineEvent[], consultation: Consultation | null): Promise<{ ok: true; data: Run } | { ok: false; reason: string }> {
   try {
-    const res = await fetch("/api/pipeline/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ patientBase, events }) });
+    const res = await fetch("/api/pipeline/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ patientBase, events, ...(consultation ?? {}) }) });
     const json = await res.json().catch(() => null);
     if (!res.ok || !json) return { ok: false, reason: json?.error?.message ?? "No se pudo correr el pipeline (HTTP " + res.status + ")." };
     return { ok: true, data: json as Run };
@@ -126,6 +133,7 @@ export function PipelineDemo() {
   }, []);
   const [events, setEvents] = useState<PipelineEvent[]>([]);
   const [base, setBase] = useState<PatientBaseInput | null>(null);
+  const [consultation, setConsultation] = useState<Consultation | null>(null);
   const [relato, setRelato] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +160,9 @@ export function PipelineDemo() {
     setBase(pb);
     setEvents([]);
     setRelato(chosen.consultText);
-    const r = await postRun(pb, []);
+    const cons = newConsultation();
+    setConsultation(cons);
+    const r = await postRun(pb, [], cons);
     if (r.ok) setRun(r.data);
     else setError(r.reason);
     setBusy(false);
@@ -163,7 +173,7 @@ export function PipelineDemo() {
     setBusy(true);
     setError(null);
     const next = [...events, ev];
-    const r = await postRun(base, next);
+    const r = await postRun(base, next, consultation);
     if (r.ok) {
       setEvents(next);
       setRun(r.data);
@@ -306,7 +316,7 @@ export function PipelineDemo() {
                 <p className="text-sm font-bold text-slate-900">
                   <span aria-hidden="true">💬 </span>Etapa 3 · {q.source === "llm" ? "Pregunta nueva del LLM" : "Pregunta nueva (modo simulado)"} · {run.llmTurns + 1} de hasta {run.llmMaxTurns}
                 </p>
-                <LlmAnswer text={q.text} busy={busy} onAnswer={(answer, text) => void send({ kind: "llm", questionId: q.questionId!, text, answer, source: q.source ?? "mock" })} />
+                <LlmAnswer text={q.text} busy={busy} onAnswer={(answer, text) => void send({ kind: "llm", questionId: q.questionId!, text, answer, source: q.source ?? "mock", questionText: q.text, ...(q.questionSeal ? { questionSeal: q.questionSeal } : {}) })} />
               </div>
             )}
 

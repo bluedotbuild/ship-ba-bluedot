@@ -4,7 +4,8 @@ import { startSession, prepareTurn, commitTurn } from "@/components/triage/sessi
 import { extractFactsEs } from "@/components/triage/extract-es";
 import { planNextQuestion } from "@/components/triage/question-spec";
 import { generateDiagnosisProposal } from "@/lib/triage/diagnosis";
-import { loadCases, type BenchCase } from "./cases-synth60.ts";
+import { loadSynthetic60 } from "./cases-synth60.ts";
+import type { BenchCase } from "./cases.ts";
 import { slotValue, bankValue } from "./oracle.ts";
 
 const draft = (slot: string, value: number | boolean) => ({ slot, value, confidence: 0.9, quote: null, source: "parent_text" });

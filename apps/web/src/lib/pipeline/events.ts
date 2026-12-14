@@ -28,6 +28,9 @@ export const PipelineEventSchema = z.discriminatedUnion("kind", [
     text: z.string().min(1).max(300).nullable(),
     answer: z.enum(["yes", "no", "unsure"]).nullable(),
     source: z.enum(["llm", "mock"]),
+    /** Texto exacto de la pregunta que se respondió, tal como la emitió el servidor, con su sello. */
+    questionText: z.string().min(1).max(300).optional(),
+    questionSeal: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   }),
 ]);
 export type PipelineEvent = z.infer<typeof PipelineEventSchema>;
@@ -35,6 +38,10 @@ export type PipelineEvent = z.infer<typeof PipelineEventSchema>;
 export const PipelineRunRequestSchema = z.object({
   patientBase: PatientBaseInputSchema,
   events: z.array(PipelineEventSchema).max(40).default([]),
+  /** Id aleatorio de esta consulta (lo genera el navegador al empezar). Separa consultas del mismo paciente. */
+  consultationId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/).optional(),
+  /** Instante de inicio de la consulta (ISO). Hace que los timestamps y hashes de turnos previos no cambien al re-ejecutar. */
+  startedAt: z.string().datetime({ offset: true }).optional(),
 });
 export type PipelineRunRequest = z.infer<typeof PipelineRunRequestSchema>;
 

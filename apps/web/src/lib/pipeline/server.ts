@@ -4,6 +4,7 @@ import {
   createCaseState,
   jevDecide,
   jevQuestion,
+  JEV_QUESTION_BANK,
   PEDIATRIC_PROTOCOL,
   reduceTurn,
   sha256Hex,
@@ -42,6 +43,8 @@ export interface PipelineQuestion {
   readonly help: string | null;
   /** Etapa LLM: quién la generó. */
   readonly source?: "llm" | "mock";
+  /** Sello de la pregunta (etapa LLM): el navegador lo devuelve con la respuesta. */
+  readonly questionSeal?: string;
   readonly bits?: number | null;
   /** Spec de la pregunta del protocolo, para pintarla con el mismo widget que /graph. */
   readonly spec?: QuestionSpec | null;
@@ -86,6 +89,8 @@ export interface PipelineRunResult {
   readonly sealMode: string;
   readonly transitions: readonly { seq: number; from: PipelineStage; to: PipelineStage }[];
   readonly notes: readonly string[];
+  /** Preguntas y respuestas de la etapa 3 (para mostrarlas; el diagnóstico usa hechos y banco). */
+  readonly llmTranscript: readonly { question: string; answer: string }[];
 }
 
 // Un solo sealer por instancia: sin UPA_AUDIT_SECRET el modo efímero genera un secreto nuevo en cada llamada.
@@ -94,8 +99,14 @@ function pipelineSealer(): Sealer {
   return (sealerCache ??= sealerFromEnv());
 }
 
-function caseIdFor(base: PatientBaseInput): string {
-  return "pipe-" + sha256Hex(JSON.stringify([base.childName, base.birthDate, base.weightKg, base.conditions, base.allergies])).slice(0, 24);
+function caseIdFor(base: PatientBaseInput, consultationId?: string): string {
+  // Con consultationId (lo genera el navegador por consulta), repetir el mismo paciente es un caso nuevo.
+  return "pipe-" + sha256Hex(JSON.stringify([base.childName, base.birthDate, base.weightKg, base.conditions, base.allergies, consultationId ?? null])).slice(0, 24);
+}
+
+/** Sello de una pregunta emitida en la etapa LLM, para re-ejecutar con la pregunta que vio la persona y no con otra. */
+async function questionSealFor(caseId: string, questionId: string, text: string, source: string): Promise<string> {
+  return pipelineSealer().seal("pipeline-question", [caseId, questionId, text, source]);
 }
 
 function deriveBase(input: PatientBaseInput, observedAt: string): PatientBase {
@@ -120,11 +131,16 @@ interface Cursor {
   notes: string[];
   llmFellBack: boolean;
   observedMs: number;
+  /** true desde que el pipeline entró a la etapa LLM: no vuelve a Jev aunque Jev quisiera preguntar. */
+  enteredLlm: boolean;
+  caseId: string;
+  fixedClock: boolean;
 }
 
 function nextObservedAt(c: Cursor): string {
   const last = c.state.lastObservedAt ? Date.parse(c.state.lastObservedAt) : Number.NEGATIVE_INFINITY;
-  c.observedMs = Math.max(Date.now(), last + 1, c.observedMs + 1);
+  // Con startedAt fijo, los turnos quedan en startedAt + n ms: re-ejecutar no cambia timestamps ni hashes.
+  c.observedMs = c.fixedClock ? Math.max(last + 1, c.observedMs + 1) : Math.max(Date.now(), last + 1, c.observedMs + 1);
   return new Date(c.observedMs).toISOString();
 }
 
@@ -187,16 +203,17 @@ async function decide(c: Cursor): Promise<{ stage: PipelineStage; status: Pipeli
   }
   if (!e.canProceedToDiagnosis || e.needsManualReview) return { stage: stageOfLast(c), status: "manual_review", question: null, jev };
   // Etapa 2 · Jev: elige la próxima pregunta del banco por ganancia de información.
-  if (jev.action === "ask" && jev.questionId && !jev.coreSlot) {
+  // Una vez en la etapa LLM no se vuelve a Jev (el veto ya se revisó arriba).
+  if (!c.enteredLlm && jev.action === "ask" && jev.questionId && !jev.coreSlot) {
     const q = jevQuestion(jev.questionId);
     const bits = jev.candidates.find((x) => x.questionId === jev.questionId)?.bits ?? null;
     return { stage: "jev", status: "asking", question: { stage: "jev", slot: null, questionId: jev.questionId, text: q?.text ?? jev.questionId, help: q?.help ?? null, bits }, jev };
   }
-  if (jev.action === "ask" && jev.coreSlot) {
+  if (!c.enteredLlm && jev.action === "ask" && jev.coreSlot) {
     const slot = PEDIATRIC_PROTOCOL.slots.find((s) => s.id === jev.coreSlot);
     return { stage: "jev", status: "asking", question: { stage: "jev", slot: jev.coreSlot, questionId: jev.questionId, text: slot?.question ?? jev.coreSlot, help: null, spec: planQuestionForSlot(e, jev.coreSlot) }, jev };
   }
-  if (jev.action === "urgent") return { stage: stageOfLast(c), status: "urgent", question: null, jev };
+  if (!c.enteredLlm && jev.action === "urgent") return { stage: stageOfLast(c), status: "urgent", question: null, jev };
   // Etapa 3 · LLM: preguntas nuevas hasta que corta o llega al tope.
   if (!c.llmDone && c.llmTurns < LLM_MAX_TURNS) {
     const next = await nextLlmQuestion({
@@ -230,10 +247,15 @@ function stageOfLast(c: Cursor): PipelineStage {
   return s === "base" ? "graph" : s;
 }
 
-export async function runPipeline(patientBase: PatientBaseInput, events: readonly PipelineEvent[]): Promise<PipelineRunResult> {
-  const t0 = new Date().toISOString();
+export interface PipelineRunOptions {
+  readonly consultationId?: string;
+  readonly startedAt?: string;
+}
+
+export async function runPipeline(patientBase: PatientBaseInput, events: readonly PipelineEvent[], opts: PipelineRunOptions = {}): Promise<PipelineRunResult> {
+  const t0 = opts.startedAt ? new Date(opts.startedAt).toISOString() : new Date().toISOString();
   const base = deriveBase(patientBase, t0);
-  const caseId = caseIdFor(patientBase);
+  const caseId = caseIdFor(patientBase, opts.consultationId);
   const c: Cursor = {
     state: createCaseState({ caseId, base }),
     skipped: [],
@@ -245,7 +267,10 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
     llmAsked: [],
     llmTranscript: [],
     notes: [],
-    observedMs: 0,
+    observedMs: Date.parse(t0) - 1,
+    enteredLlm: false,
+    caseId,
+    fixedClock: Boolean(opts.startedAt),
   };
   // Turno base (perfil), igual que /triage.
   const baseTurn = reduceTurn(c.state, { turnId: "p01-base", observedAt: nextObservedAt(c), base, ranOn: "server" });
@@ -259,7 +284,13 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
     if (current.status !== "asking") {
       throw new TriageHttpError(409, "invalid_request", "El pipeline ya terminó (" + current.status + "): sobra el evento " + (i + 1) + ".");
     }
-    const q = current.question!;
+    let q = current.question!;
+    // Etapa LLM: usar la pregunta sellada que se le mostró a la persona (el LLM real puede generar otra al re-ejecutar).
+    if (ev.kind === "llm" && q.stage === "llm" && ev.questionText && ev.questionSeal) {
+      const ok = await pipelineSealer().verify("pipeline-question", [caseId, ev.questionId, ev.questionText, ev.source], ev.questionSeal);
+      if (!ok) throw new TriageHttpError(409, "invalid_request", "La pregunta del evento " + (i + 1) + " no tiene un sello válido.");
+      q = { ...q, questionId: ev.questionId, text: ev.questionText, source: ev.source };
+    }
     const stageBefore = current.stage;
     const seq = c.state.seq + 1;
     if (ev.kind === "graph" || ev.kind === "graph_skip") {
@@ -306,19 +337,40 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
         const turnId = "p" + pad(seq) + "-llm-" + ev.questionId + "-" + ev.answer;
         const observedAt = nextObservedAt(c);
         const facts = await factsFor({ kind: "text", text: ev.text }, turnId, observedAt, c.state.base?.ageMonths ?? null);
-        const result = reduceTurn(c.state, { ...facts, turnId, observedAt, ranOn: "server" });
+        // «Sí» a una pregunta de seguridad del LLM (p. ej. «¿Tuvo convulsiones?»): el «sí» solo no dice nada,
+        // así que se evalúa también el texto de la pregunta. Con «No» o «No sé» no se usa la pregunta.
+        let ruleFacts = facts.ruleFacts;
+        if (ev.answer === "yes") {
+          const fromQuestion = await factsFor({ kind: "text", text: q.text }, turnId, observedAt, c.state.base?.ageMonths ?? null);
+          const have = new Set(ruleFacts.map((f) => f.slot));
+          ruleFacts = [...ruleFacts, ...fromQuestion.ruleFacts.filter((f) => !have.has(f.slot))];
+        }
+        const result = reduceTurn(c.state, { ...facts, ruleFacts, turnId, observedAt, ranOn: "server" });
         c.state = result.state;
         evals.set(c, result.evaluation);
         c.llmTranscript.push({ question: q.text, answer: ev.text });
+        // Pregunta nueva del LLM real (id llm-N): si coincide con una pregunta del banco de Jev, su respuesta entra al banco
+        // y así llega al diagnóstico. Si no coincide, queda registrada en llmTranscript.
+        if (!jevQuestion(ev.questionId)) {
+          const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+          const match = JEV_QUESTION_BANK.find((b) => !b.coreSlot && norm(b.text) === norm(q.text));
+          if (match) c.bank = [...c.bank.filter((b) => b.questionId !== match.id), { questionId: match.id, answer: ev.answer, source: "pregunta" }];
+        }
         if (!jevQuestion(ev.questionId)?.coreSlot && jevQuestion(ev.questionId)) {
           c.bank = [...c.bank.filter((b) => b.questionId !== ev.questionId), { questionId: ev.questionId, answer: ev.answer, source: "pregunta" }];
         }
       }
     }
     current = await decide(c);
+    if (current.stage === "llm") c.enteredLlm = true;
     if (current.stage !== stageBefore) transitions.push({ seq: c.state.seq, from: stageBefore, to: current.stage });
   }
 
+  // Sellar la pregunta emitida en la etapa LLM para que el navegador la devuelva con la respuesta.
+  let question: PipelineQuestion | null = current.question;
+  if (question && question.stage === "llm" && question.questionId) {
+    question = { ...question, questionSeal: await questionSealFor(caseId, question.questionId, question.text, question.source ?? "mock") };
+  }
   const trail = c.state.audit;
   const verification = verifyCaseAuditChain(trail, { protocol: PEDIATRIC_PROTOCOL });
   const sealer = pipelineSealer();
@@ -338,7 +390,7 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
     revision: trail.length,
     stage: current.stage,
     status: current.status,
-    question: current.question,
+    question,
     // "llm" solo si la etapa 3 efectivamente usó el LLM: con una key inválida cae al guion simulado y se informa así.
     llmMode: llmStageAvailable() && !c.llmFellBack ? "llm" : "mock",
     llmTurns: c.llmTurns,
@@ -362,6 +414,7 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
     sealMode: sealer.mode,
     transitions,
     notes: c.notes,
+    llmTranscript: c.llmTranscript,
   };
 }
 

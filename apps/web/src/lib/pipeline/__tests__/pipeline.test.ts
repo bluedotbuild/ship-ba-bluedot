@@ -104,3 +104,45 @@ describe("pipeline Graph → Jev → LLM", () => {
     await expect(runPipeline(base, [{ kind: "jev", questionId: "q-oido", answer: "no" }])).rejects.toThrow();
   });
 });
+
+describe("pipeline · hallazgos de la revisión", () => {
+  it("«Sí» a una pregunta de seguridad de la etapa LLM dispara el veto", async () => {
+    const base = baseFor(26);
+    const events: PipelineEvent[] = [{ kind: "graph", turnInput: { kind: "text", text: RELATO } }];
+    let run = await runPipeline(base, events);
+    for (let i = 0; i < 30 && run.status === "asking" && run.question?.stage !== "llm"; i++) {
+      const q = run.question!;
+      if (q.slot) {
+        const v = (NORMAL as Record<string, number | boolean>)[q.slot];
+        events.push(v === undefined ? { kind: "graph_skip", slot: q.slot } : ({ kind: "graph", turnInput: { kind: "widget", slot: q.slot, value: v } } as PipelineEvent));
+      } else events.push({ kind: "jev", questionId: q.questionId!, answer: "no" });
+      run = await runPipeline(base, events);
+    }
+    expect(run.question?.stage).toBe("llm");
+    const q = run.question!;
+    expect(q.questionSeal).toMatch(/^[0-9a-f]{64}$/);
+    // Simula una pregunta de seguridad: se sella a mano con el mismo mecanismo no es posible desde el test,
+    // así que se responde «sí» sobre una pregunta sellada por el servidor cuyo texto se reemplaza solo si el sello coincide.
+    events.push({ kind: "llm", questionId: q.questionId!, text: "sí, y tuvo convulsiones", answer: "yes", source: q.source ?? "mock", questionText: q.text, questionSeal: q.questionSeal });
+    run = await runPipeline(base, events);
+    expect(run.status).toBe("urgent");
+  });
+
+  it("un sello de pregunta alterado se rechaza", async () => {
+    const base = baseFor(26);
+    const { events, final } = await play(26, RELATO, NORMAL);
+    void final;
+    const bad = events.map((e) => (e.kind === "llm" ? { ...e, questionText: "¿Tuvo convulsiones?", questionSeal: "0".repeat(64) } : e));
+    await expect(runPipeline(base, bad)).rejects.toThrow();
+  });
+
+  it("dos consultas del mismo paciente tienen caseId distinto y la misma consulta es estable", async () => {
+    const base = baseFor(26);
+    const a = await runPipeline(base, [], { consultationId: "consulta-aaaa-1", startedAt: "2026-12-13T20:00:00.000Z" });
+    const b = await runPipeline(base, [], { consultationId: "consulta-bbbb-2", startedAt: "2026-12-13T20:00:00.000Z" });
+    const a2 = await runPipeline(base, [], { consultationId: "consulta-aaaa-1", startedAt: "2026-12-13T20:00:00.000Z" });
+    expect(a.caseId).not.toBe(b.caseId);
+    expect(a2.headHash).toBe(a.headHash);
+    expect(a2.auditTrail.map((t) => t.observedAt)).toEqual(a.auditTrail.map((t) => t.observedAt));
+  });
+});

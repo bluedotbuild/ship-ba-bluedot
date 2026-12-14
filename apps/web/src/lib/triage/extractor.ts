@@ -1,3 +1,4 @@
+import { currentByok, llmModelFor, redactSecrets, safeErrorMessage } from "@/lib/triage/byok";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { FactSlotIdSchema, slotValueIssue, type FactSlotId, type SlotObservation } from "@upa/contracts";
@@ -343,6 +344,10 @@ export const DEFAULT_TRIAGE_MODEL = "anthropic/claude-opus-5.5";
  * request (header x-vercel-oidc-token), no en process.env, así que alcanza con VERCEL=1; en local, `vercel env pull`.
  */
 export function hasGatewayAuth(env: Record<string, string | undefined> = process.env): boolean {
+  // Demo archivada (Ship BA 2026): LLM apagado por defecto para no gastar créditos del AI Gateway.
+  // Solo se reactiva con LLM_DISABLED=0 explícito. Aunque no haya AI_GATEWAY_API_KEY, en Vercel el Gateway
+  // autentica por OIDC, así que sacar la clave no alcanza: este corte va primero.
+  if (env.LLM_DISABLED?.trim() !== "0") return false;
   return Boolean(env.AI_GATEWAY_API_KEY?.trim() || env.VERCEL_OIDC_TOKEN?.trim() || env.VERCEL === "1");
 }
 
@@ -350,7 +355,7 @@ export function hasGatewayAuth(env: Record<string, string | undefined> = process
 export function gatewayModelExtractor(modelId = process.env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL): ModelExtractor {
   return async (text, ctx) => {
     const result = await generateText({
-      model: modelId,
+      model: llmModelFor(modelId),
       system: MODEL_SYSTEM,
       prompt: "Edad del paciente: " + (ctx.ageMonths ?? "desconocida") + " meses.\nMensaje del padre:\n<<<" + text + ">>>",
       output: Output.object({ schema: ModelFactsSchema }),
@@ -364,6 +369,14 @@ export function gatewayModelExtractor(modelId = process.env.TRIAGE_EXTRACTOR_MOD
 /** Modelo activo solo si hay credencial de AI Gateway; si no, null (100 % determinístico). */
 export function modelExtractorFromEnv(env: Record<string, string | undefined> = process.env): ModelExtractor | null {
   return hasGatewayAuth(env) ? gatewayModelExtractor(env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL) : null;
+}
+
+/**
+ * Extractor por pedido: si el visitante mandó su key (BYOK), usa esa key aunque el LLM del proyecto esté apagado.
+ * Si no, lo que diga el entorno (en la demo archivada, null).
+ */
+export function modelExtractorForRequest(env: Record<string, string | undefined> = process.env): ModelExtractor | null {
+  return currentByok() ? gatewayModelExtractor(env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL) : modelExtractorFromEnv(env);
 }
 
 const DEFAULT_MODEL_TIMEOUT_MS = 6000;
@@ -452,7 +465,7 @@ export async function extractFacts(input: TurnInputRequest, ctx: ExtractionConte
       ruleFacts,
       modelFacts: [],
       rejectedModelFacts: 0,
-      modelError: e instanceof Error ? e.message.slice(0, 200) : "error del modelo",
+      modelError: e instanceof Error ? redactSecrets(e.message).slice(0, 200) : "error del modelo",
       tapMeasurement: null,
     };
   }

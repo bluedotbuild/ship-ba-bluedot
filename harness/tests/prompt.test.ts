@@ -216,10 +216,15 @@ describe("proveedor del LLM", () => {
   it("detecta el gateway por clave o por OIDC de Vercel, y el CLI solo si se pide", async () => {
     const { llmProvider, hasGatewayAuth } = await import("../server/llm");
     expect(llmProvider({})).toBe("none");
-    expect(llmProvider({ AI_GATEWAY_API_KEY: "k" })).toBe("gateway");
-    expect(llmProvider({ VERCEL: "1" })).toBe("gateway");
-    expect(llmProvider({ VERCEL_OIDC_TOKEN: "t" })).toBe("gateway");
-    expect(llmProvider({ LLM_PROVIDER: "claude-cli" })).toBe("claude-cli");
+    // Demo archivada: apagado por defecto aunque haya credencial.
+    expect(llmProvider({ AI_GATEWAY_API_KEY: "k" })).toBe("none");
+    expect(llmProvider({ VERCEL: "1" })).toBe("none");
+    expect(llmProvider({ VERCEL: "1", LLM_DISABLED: "1" })).toBe("none");
+    const on = { LLM_DISABLED: "0" };
+    expect(llmProvider({ ...on, AI_GATEWAY_API_KEY: "k" })).toBe("gateway");
+    expect(llmProvider({ ...on, VERCEL: "1" })).toBe("gateway");
+    expect(llmProvider({ ...on, VERCEL_OIDC_TOKEN: "t" })).toBe("gateway");
+    expect(llmProvider({ ...on, LLM_PROVIDER: "claude-cli" })).toBe("claude-cli");
     expect(hasGatewayAuth({ AI_GATEWAY_API_KEY: "  ", VERCEL: "0" })).toBe(false);
   });
 });

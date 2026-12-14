@@ -1,6 +1,8 @@
 import type { z } from "zod";
 import { TriageHttpError } from "./errors";
 import { MAX_BODY_BYTES } from "./schemas";
+import { byokFromRequest, safeErrorMessage, withByok } from "./byok";
+import { rateLimitResponse } from "./rate-limit";
 
 const NO_STORE = { "cache-control": "no-store" } as const;
 
@@ -31,6 +33,17 @@ export async function handleJson<S extends z.ZodType>(
   schema: S,
   handler: (body: z.output<S>, req: Request) => Promise<unknown>,
 ): Promise<Response> {
+  const limited = rateLimitResponse(req);
+  if (limited) return limited;
+  // BYOK: la key del visitante vive solo durante este pedido; nunca se guarda ni se loguea.
+  return withByok(byokFromRequest(req), () => handleJsonInner(req, schema, handler));
+}
+
+async function handleJsonInner<S extends z.ZodType>(
+  req: Request,
+  schema: S,
+  handler: (body: z.output<S>, req: Request) => Promise<unknown>,
+): Promise<Response> {
   try {
     const parsed = schema.safeParse(await readJson(req));
     if (!parsed.success) {
@@ -40,7 +53,7 @@ export async function handleJson<S extends z.ZodType>(
     return Response.json(await handler(parsed.data, req), { status: 200, headers: NO_STORE });
   } catch (e) {
     if (e instanceof TriageHttpError) return errorResponse(e.status, e.code, e.message, e.detail);
-    console.error("[triage-api] error inesperado", e);
+    console.error("[triage-api] error inesperado", safeErrorMessage(e));
     return errorResponse(500, "internal", "Error interno.");
   }
 }

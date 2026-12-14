@@ -1,3 +1,4 @@
+import { currentByok, llmModelFor, redactSecrets, safeErrorMessage } from "@/lib/triage/byok";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { FactSlotIdSchema, type FactSlotId, type PatientBase } from "@upa/contracts";
@@ -387,7 +388,7 @@ export function gatewayDiagnosisModel(modelId = process.env.TRIAGE_DIAGNOSIS_MOD
     id: "gateway:" + modelId,
     async run(input) {
       const result = await generateText({
-        model: modelId,
+        model: llmModelFor(modelId),
         system:
           "Sos un asistente de un pediatra. Con los hechos estructurados de un triage, las respuestas del banco de preguntas " +
           "y la posterior bayesiana de la política Jev (borrador), ordená por plausibilidad los 3 diagnósticos diferenciales " +
@@ -486,7 +487,7 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
       mode = "llm";
       model = options.model.id;
     } catch (e) {
-      modelError = e instanceof Error ? e.message.slice(0, 200) : "error del modelo";
+      modelError = e instanceof Error ? redactSecrets(e.message).slice(0, 200) : "error del modelo";
     } finally {
       clearTimeout(timer);
     }
@@ -523,4 +524,9 @@ export async function generateDiagnosisProposal(ctx: DiagnosisContext, options: 
   };
   const proposalHash = computeProposalHash(proposal);
   return { proposal, proposalHash, proposalId: "prop_" + proposalHash.slice(0, 16), modelError };
+}
+
+/** Modelo de diagnóstico por pedido: con BYOK usa la key del visitante; si no, lo que diga el entorno. */
+export function diagnosisModelForRequest(env: Record<string, string | undefined> = process.env): DiagnosisModel | null {
+  return currentByok() ? gatewayDiagnosisModel(env.TRIAGE_DIAGNOSIS_MODEL || DEFAULT_TRIAGE_MODEL) : diagnosisModelFromEnv(env);
 }

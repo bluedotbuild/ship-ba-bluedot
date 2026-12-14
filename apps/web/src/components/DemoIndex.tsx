@@ -70,12 +70,12 @@ const HOW_TO: readonly {
     href: "/harness",
     steps: [
       "Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».",
-      "Elegí el motor y el modo Manual: Panel usa el LLM real y tarda unos 2–3 minutos por caso; Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».",
+      "Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Panel (el LLM real) está desactivado en la demo archivada. Tocá «Empezar caso».",
       "Respondé el chequeo de seguridad y después las preguntas del panel.",
     ],
     look: "El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.",
     expected:
-      "Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico.",
+      "Con Mock, el mismo flujo del panel con un guion fijo y, al final, un resumen para el clínico.",
   },
 ];
 
@@ -195,6 +195,13 @@ const BAR_GROUPS: readonly {
   },
 ];
 
+/** Equipo. Perfiles de LinkedIn verificados por nombre, empresa/rol y ubicación (13/12/2026). */
+const TEAM: readonly { name: string; linkedin: string }[] = [
+  { name: "Miguel Alfaro", linkedin: "https://www.linkedin.com/in/miguelalfaro95" },
+  { name: "Pablo Alfaro", linkedin: "https://www.linkedin.com/in/pablo-elias-alfaro-951020155" },
+  { name: "Federico Temari", linkedin: "https://www.linkedin.com/in/federico-temari-822759143" },
+];
+
 /** Visión: ideas a futuro, no funcionalidades actuales. */
 const VISION: readonly { icon: string; title: string; body: string }[] = [
   {
@@ -249,7 +256,7 @@ export async function DemoIndex() {
   const cards: readonly Card[] = [
     {
       id: "graph",
-      step: "Forma 1 · preguntas fijas",
+      step: "Paso 1 · el protocolo del médico",
       title: "Graph",
       icon: "🌳",
       what: "Sigue un árbol de preguntas fijo definido por el protocolo.",
@@ -263,7 +270,7 @@ export async function DemoIndex() {
     },
     {
       id: "jev",
-      step: "Forma 2 · ganancia de información",
+      step: "Paso 2 · inferencia bayesiana",
       title: "Jev",
       systemOne: true,
       icon: "🧠",
@@ -279,7 +286,7 @@ export async function DemoIndex() {
     },
     {
       id: "harness",
-      step: "Forma 3 · el LLM elige",
+      step: "Paso 3 · el LLM pregunta y diagnostica",
       title: "Harness",
       icon: "🧩",
       what: "Un LLM elige las preguntas, con una capa de seguridad que no depende del modelo.",
@@ -296,6 +303,9 @@ export async function DemoIndex() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <header className="flex flex-col gap-3">
+        <p className="w-fit rounded-full border border-line bg-white px-3 py-1 text-sm font-semibold text-ink-soft">
+          <span aria-hidden="true">🗄 </span>Presentado en Ship BA 2026 (13/12/2026) · proyecto archivado
+        </p>
         <p className="eyebrow">El problema</p>
         <h1 className="font-display text-3xl leading-tight text-ink sm:text-5xl">
           Los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el
@@ -321,24 +331,49 @@ export async function DemoIndex() {
           Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma.
         </p>
         <p className="max-w-3xl text-lg text-ink-soft">
-          El harness clínico para healthtechs: tres formas de elegir las
-          preguntas sobre el mismo protocolo, veto de urgencias y firma del
-          pediatra.
+          El harness clínico para healthtechs: tres técnicas en secuencia sobre
+          el protocolo del médico, veto de urgencias y firma del pediatra.
         </p>
         <p className="max-w-3xl text-ink-soft">
-          Probamos tres formas de elegir las preguntas y las benchmarqueamos:{" "}
-          <b>Graph</b> (preguntas fijas del árbol), <b>Jev (</b>
-          <a
-            href="https://docs.typesafe.ai/concepts/system-one"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
-          >
-            System One models
-          </a>
-          <b>)</b>, que elige dinámicamente por ganancia de información, y{" "}
-          <b>Panel de LLMs</b> (el LLM elige las preguntas), la entrega final.
+          Upa Harness aplica tres técnicas en secuencia:
         </p>
+        <ol className="flex max-w-3xl flex-col gap-2 text-ink-soft">
+          {[
+            <>
+              <b>Graph</b>: un grafo determinístico, el protocolo del médico.
+            </>,
+            <>
+              <b>Jev (</b>
+              <a
+                href="https://docs.typesafe.ai/concepts/system-one"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-brand underline-offset-2 hover:text-brand-deep"
+              >
+                System One models
+              </a>
+              <b>)</b>: elige la siguiente pregunta por inferencia bayesiana
+              (ganancia de información).
+            </>,
+            <>
+              <b>LLM</b>: cuando ya no quedan preguntas del protocolo, el LLM
+              hace preguntas nuevas hasta que corta y da el diagnóstico.
+            </>,
+          ].map((t, i) => (
+            <li key={i} className="flex min-w-0 gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
+              >
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="sr-only">Paso {i + 1}: </span>
+                {t}
+              </span>
+            </li>
+          ))}
+        </ol>
       </header>
       <section
         id="benchmark"
@@ -574,9 +609,32 @@ export async function DemoIndex() {
           </a>
         </p>
       </section>
+      <section
+        id="pipeline"
+        aria-labelledby="pipeline-title"
+        className="card flex flex-col gap-3 border-2 border-brand p-5"
+      >
+        <p className="eyebrow">Pipeline conectado</p>
+        <h2 id="pipeline-title" className="font-display text-2xl text-ink">
+          <span aria-hidden="true">🌳 </span>Graph →{" "}
+          <span aria-hidden="true">🧠 </span>Jev → <span aria-hidden="true">💬 </span>LLM,
+          en un solo flujo
+        </h2>
+        <p className="max-w-3xl text-ink-soft">
+          Las tres técnicas conectadas como en el pitch: primero pregunta el
+          protocolo, después Jev, y al final el LLM hace preguntas nuevas y da el
+          diagnóstico. El veto de urgencias se revisa en cada turno y todo queda
+          en la misma cadena de auditoría, con la etapa que preguntó cada cosa.
+        </p>
+        <p>
+          <Link href="/pipeline" className="btn btn-primary">
+            Probar el pipeline <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+      </section>
       <ul
         className="grid gap-4 lg:grid-cols-3"
-        aria-label="Tres formas de elegir las preguntas"
+        aria-label="Tres técnicas en secuencia"
       >
         {cards.map((c) => (
           <li
@@ -589,7 +647,7 @@ export async function DemoIndex() {
             <p className="eyebrow">
               {c.final && (
                 <span className="mr-1 rounded-full bg-brand px-2 py-0.5 text-white">
-                  ★ Entrega final
+                  ★ Cierre
                 </span>
               )}
               {c.step}
@@ -648,6 +706,39 @@ export async function DemoIndex() {
         <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">
           Cómo probarlo
         </h2>
+        <div className="rounded-xl border-2 border-brand bg-brand-tint p-4">
+          <h3 className="font-display text-xl text-ink">
+            <span aria-hidden="true">🔗 </span>Pipeline conectado · /pipeline
+          </h3>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-sm text-ink">
+            <li>Abrí /pipeline, elegí «Tos con respiración rápida, 2 años» y tocá «Empezar pipeline» y «Enviar relato».</li>
+            <li>Etapa 1 · Graph: respondé frecuencia respiratoria 32, tiraje «Sin tiraje» y temperatura 38,2.</li>
+            <li>Etapa 2 · Jev: respondé las preguntas que elige Jev hasta que corte.</li>
+            <li>Etapa 3 · LLM: respondé las preguntas nuevas (en la demo archivada, modo simulado). Al final elegí un diagnóstico y firmá.</li>
+          </ol>
+          <p className="mt-2 text-sm text-ink-soft">
+            <span aria-hidden="true">⚠ </span>Para ver el veto: elegí «Recién nacido · 21 días», o en la etapa LLM respondé «sí, y tuvo convulsiones».
+          </p>
+          <p className="mt-2 text-sm text-ink">
+            <span aria-hidden="true">🔑 </span>BYOK: sin key, la etapa LLM corre en modo simulado. Si pegás tu propia key de AI Gateway o Anthropic en «Traé tu propia key», la etapa LLM usa el LLM real con tu key. La key queda solo en tu navegador y el servidor no la guarda.
+          </p>
+          <div className="mt-3 text-sm text-ink">
+            <h4 className="font-bold">Modo simulado vs. key propia (BYOK)</h4>
+            <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+              <li><b>Modo simulado (sin key):</b> es el modo por defecto. El LLM del proyecto está apagado, así que la etapa 3 de /pipeline sigue un guion fijo y /triage usa solo reglas. El indicador dice «⚙ Modo simulado (sin key)».</li>
+              <li><b>LLM real con tu key:</b> en /triage o /pipeline, en «🔑 Traé tu propia key», pegá tu key y tocá «Usar mi key». El indicador pasa a «🔑 LLM real con tu key». «✕ Borrar mi key» vuelve al modo simulado.</li>
+              <li><b>Dónde conseguir una key:</b> Vercel AI Gateway, en vercel.com/dashboard → AI Gateway → API Keys; o Anthropic, en console.anthropic.com → API Keys (empieza con <code>sk-ant-</code>). El consumo se cobra a tu cuenta.</li>
+              <li><b>Privacidad:</b> la key queda solo en tu navegador (sessionStorage, se borra al cerrar la pestaña), viaja en el header <code>x-upa-llm-key</code> y el servidor no la guarda ni la escribe en logs. /harness y /ui siguen en Mock aunque pongas una key.</li>
+            </ul>
+            <h4 className="mt-3 font-bold">Correrlo local</h4>
+            <p className="mt-1">Node.js 20 o superior y pnpm 9. <code>pnpm install</code>, después <code>pnpm dev</code> (http://localhost:3000). <code>pnpm typecheck</code>, <code>pnpm test</code> y <code>pnpm build</code> verifican el proyecto. Variables en <code>apps/web/.env.example</code>: <code>UPA_AUDIT_SECRET</code> (sellos y firma) y <code>LLM_DISABLED</code> (el LLM del proyecto está apagado salvo <code>LLM_DISABLED=0</code>).</p>
+            <h4 className="mt-3 font-bold">Correr los evals</h4>
+            <p className="mt-1">Desde <code>apps/web</code>: <code>npx tsx ../../evals/runner/graphjev.ts</code> (Graph y Jev, 18 casos sintéticos). Detalle en el README y en <code>evals/README.md</code>.</p>
+          </div>
+          <p className="mt-2">
+            <a className="btn btn-ghost" href="/pipeline">Abrir /pipeline <span aria-hidden="true">→</span></a>
+          </p>
+        </div>
         <HowToTabs
           juries={
             <div className="grid gap-4 lg:grid-cols-3">
@@ -743,7 +834,8 @@ export async function DemoIndex() {
           ))}
         </div>
       </section>
-      <footer className="flex flex-col gap-1 border-t border-line pt-4 text-sm text-ink-mute sm:flex-row sm:flex-wrap sm:gap-4">
+      <footer className="flex flex-col gap-4 border-t border-line pt-4 text-sm text-ink-mute">
+      <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-4">
         <span>
           Casos simulados. No reemplaza la consulta con un profesional.
         </span>
@@ -765,6 +857,29 @@ export async function DemoIndex() {
         >
           Repo en GitHub
         </a>
+      </div>
+      <section aria-labelledby="equipo-title" className="flex flex-col gap-2">
+        <h2 id="equipo-title" className="text-sm font-bold uppercase tracking-wide text-ink">
+          Blue Dot Team
+        </h2>
+        <ul className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-6">
+          {TEAM.map((m) => (
+            <li key={m.name}>
+              <a
+                href={m.linkedin}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline decoration-brand underline-offset-2 hover:text-brand-deep"
+              >
+                <span aria-hidden="true">in</span>
+                {m.name}
+                <span className="sr-only"> en LinkedIn (se abre en una pestaña nueva)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       </footer>
     </main>
   );

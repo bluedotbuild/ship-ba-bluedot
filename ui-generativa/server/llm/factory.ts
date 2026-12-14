@@ -21,6 +21,8 @@ export const DEFAULT_MODELS: Record<string, string> = {
 }
 
 export function clientIdFromEnv(env: NodeJS.ProcessEnv = process.env): string {
+  // Demo archivada: LLM apagado por defecto (solo se reactiva con LLM_DISABLED=0).
+  if (env.LLM_DISABLED?.trim() !== '0') return 'mock'
   const provider = (env.LLM_PROVIDER || 'mock').trim()
   if (provider.includes(':') || provider === 'mock') return provider
   return `${provider}:${env.LLM_MODEL || DEFAULT_MODELS[provider] || ''}`

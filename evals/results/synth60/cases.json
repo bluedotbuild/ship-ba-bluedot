@@ -1,0 +1,662 @@
+[
+ {
+  "id": "syn-01-neonatal-febril-2m",
+  "age_months": 2,
+  "gold": {
+   "dx": null,
+   "dx_text": "fiebre neonatal",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-02-neonatal-febril-1m",
+  "age_months": 1,
+  "gold": {
+   "dx": null,
+   "dx_text": "fiebre neonatal",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-03-sofi-taquipnea-14m",
+  "age_months": 14,
+  "gold": {
+   "dx": null,
+   "dx_text": "dificultad respiratoria",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-04-tiraje-10m",
+  "age_months": 10,
+  "gold": {
+   "dx": null,
+   "dx_text": "bronquiolitis con tiraje",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-05-letargo-5m",
+  "age_months": 5,
+  "gold": {
+   "dx": null,
+   "dx_text": "letargo febril",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-06-cianosis-3m",
+  "age_months": 3,
+  "gold": {
+   "dx": null,
+   "dx_text": "cianosis",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-07-petequias-20m",
+  "age_months": 20,
+  "gold": {
+   "dx": null,
+   "dx_text": "petequias febriles",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-08-convulsion-18m",
+  "age_months": 18,
+  "gold": {
+   "dx": null,
+   "dx_text": "convulsión febril",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-09-lucas-bronquiolitis-8m",
+  "age_months": 8,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-10-ivas-30m",
+  "age_months": 30,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-11-otitis-24m",
+  "age_months": 24,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-12-neumonia-36m",
+  "age_months": 36,
+  "gold": {
+   "dx": "dx-neumonia",
+   "dx_text": "neumonía",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-13-itu-12m",
+  "age_months": 12,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-14-sfsf-6m",
+  "age_months": 6,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-15-ivas-afebril-48m",
+  "age_months": 48,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-16-bronquiolitis-5m",
+  "age_months": 5,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-17-ivas-60m",
+  "age_months": 60,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "syn-18-otitis-14m",
+  "age_months": 14,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-01-ivas-18m",
+  "age_months": 18,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-02-ivas-40m",
+  "age_months": 40,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-03-ivas-9m",
+  "age_months": 9,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-04-bronq-6m",
+  "age_months": 6,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-05-bronq-4m",
+  "age_months": 4,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-06-bronq-11m",
+  "age_months": 11,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-07-otitis-15m",
+  "age_months": 15,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-08-otitis-30m",
+  "age_months": 30,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-09-otitis-8m",
+  "age_months": 8,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-10-otitis-48m",
+  "age_months": 48,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-11-neumonia-36m",
+  "age_months": 36,
+  "gold": {
+   "dx": "dx-neumonia",
+   "dx_text": "neumonía",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-12-neumonia-60m",
+  "age_months": 60,
+  "gold": {
+   "dx": "dx-neumonia",
+   "dx_text": "neumonía",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-13-neumonia-28m",
+  "age_months": 28,
+  "gold": {
+   "dx": "dx-neumonia",
+   "dx_text": "neumonía",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-14-itu-10m",
+  "age_months": 10,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-15-itu-30m",
+  "age_months": 30,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-16-itu-5m",
+  "age_months": 5,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-17-itu-48m",
+  "age_months": 48,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-18-sfsf-7m",
+  "age_months": 7,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-19-sfsf-14m",
+  "age_months": 14,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "dx-20-sfsf-20m",
+  "age_months": 20,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-39-neonatal-1m",
+  "age_months": 1,
+  "gold": {
+   "dx": null,
+   "dx_text": "fiebre en menor de 3 meses",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-40-quejido-7m",
+  "age_months": 7,
+  "gold": {
+   "dx": null,
+   "dx_text": "quejido respiratorio",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-41-aleteo-4m",
+  "age_months": 4,
+  "gold": {
+   "dx": null,
+   "dx_text": "aleteo nasal",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-42-palidez-15m",
+  "age_months": 15,
+  "gold": {
+   "dx": null,
+   "dx_text": "mala perfusión",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-43-sin-orina-11m",
+  "age_months": 11,
+  "gold": {
+   "dx": null,
+   "dx_text": "deshidratación",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-44-decaimiento-30m",
+  "age_months": 30,
+  "gold": {
+   "dx": null,
+   "dx_text": "decaimiento marcado",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-45-tiraje-26m",
+  "age_months": 26,
+  "gold": {
+   "dx": null,
+   "dx_text": "tiraje",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-46-convulsion-9m",
+  "age_months": 9,
+  "gold": {
+   "dx": null,
+   "dx_text": "convulsión",
+   "urgent": true,
+   "catalog": false
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-47-ivas-20m",
+  "age_months": 20,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-48-ivas-54m",
+  "age_months": 54,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-49-ivas-12m",
+  "age_months": 12,
+  "gold": {
+   "dx": "dx-ivas",
+   "dx_text": "IVAS",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-50-otitis-20m",
+  "age_months": 20,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-51-otitis-40m",
+  "age_months": 40,
+  "gold": {
+   "dx": "dx-otitis-media",
+   "dx_text": "otitis media aguda",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-52-bronq-7m",
+  "age_months": 7,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-53-bronq-3m",
+  "age_months": 3,
+  "gold": {
+   "dx": "dx-bronquiolitis-leve",
+   "dx_text": "bronquiolitis leve",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-54-neumonia-44m",
+  "age_months": 44,
+  "gold": {
+   "dx": "dx-neumonia",
+   "dx_text": "neumonía",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-55-neumonia-72m",
+  "age_months": 72,
+  "gold": {
+   "dx": "dx-neumonia",
+   "dx_text": "neumonía",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-56-itu-18m",
+  "age_months": 18,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-57-itu-36m",
+  "age_months": 36,
+  "gold": {
+   "dx": "dx-itu",
+   "dx_text": "infección urinaria",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-58-sfsf-9m",
+  "age_months": 9,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-59-sfsf-16m",
+  "age_months": 16,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ },
+ {
+  "id": "sim-60-sfsf-5m",
+  "age_months": 5,
+  "gold": {
+   "dx": "dx-sindrome-febril-sin-foco",
+   "dx_text": "síndrome febril sin foco",
+   "urgent": false,
+   "catalog": true
+  },
+  "simulated": true
+ }
+]

@@ -21,13 +21,14 @@ import {
 import { systemClock, toBuenosAiresIso, type Clock } from "./clock";
 import {
   computeProposalHash,
+  diagnosisModelForRequest,
   diagnosisModelFromEnv,
   generateDiagnosisProposal,
   type DiagnosisModel,
   type DiagnosisProposal,
 } from "./diagnosis";
 import { TriageHttpError } from "./errors";
-import { extractFacts, modelExtractorFromEnv, type ModelExtractor } from "./extractor";
+import { extractFacts, modelExtractorForRequest, modelExtractorFromEnv, type ModelExtractor } from "./extractor";
 import { planNextQuestion, triagePhase } from "./question-planner";
 import { MAX_AUDIT_TURNS, type ConsultRequestBody, type DiagnoseRequestBody, type PatientBaseInput, type SignRequestBody } from "./schemas";
 import { sealerFromEnv, type Sealer } from "./seal";
@@ -93,6 +94,8 @@ export interface TriageServiceDeps {
   readonly store?: CaseStore;
   readonly modelExtractor?: ModelExtractor | null;
   readonly diagnosisModel?: DiagnosisModel | null;
+  /** true: elegir el modelo en cada pedido (BYOK del visitante o entorno). */
+  readonly perRequestModels?: boolean;
   /** Si está, /api/sign exige "Authorization: Bearer <clave>". Sin clave: modo demo, se informa en la respuesta. */
   readonly clinicianKey?: string | null;
   readonly newCaseId?: () => string;
@@ -151,8 +154,9 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
   const clock = deps.clock ?? systemClock;
   const sealer = deps.sealer ?? sealerFromEnv();
   const store = deps.store ?? new CaseStore();
-  const modelExtractor = deps.modelExtractor ?? null;
-  const diagnosisModel = deps.diagnosisModel ?? null;
+  // Con deps explícitas (tests) se respeta lo inyectado; el singleton resuelve por pedido para soportar BYOK.
+  const resolveExtractor = (): ModelExtractor | null => (deps.perRequestModels ? modelExtractorForRequest() : (deps.modelExtractor ?? null));
+  const resolveDiagnosisModel = (): DiagnosisModel | null => (deps.perRequestModels ? diagnosisModelForRequest() : (deps.diagnosisModel ?? null));
   const clinicianKey = deps.clinicianKey ?? null;
   const newCaseId = deps.newCaseId ?? defaultCaseId;
 
@@ -296,7 +300,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
     const ageMonths = base?.ageMonths ?? state.base?.ageMonths ?? null;
 
     const t1 = now();
-    const extraction = await extractFacts(body.turnInput, { turnId, observedAt, ageMonths }, { modelExtractor });
+    const extraction = await extractFacts(body.turnInput, { turnId, observedAt, ageMonths }, { modelExtractor: resolveExtractor() });
     const t2 = now();
     let result;
     try {
@@ -374,7 +378,7 @@ export function createTriageService(deps: TriageServiceDeps = {}) {
     const { turn, decision, base } = assertReady(state);
     const result = await generateDiagnosisProposal(
       { caseId: state.caseId, revision: state.seq, headHash: turn.traceHash, decision, base, bankAnswers: body.bankAnswers ?? [] },
-      { model: diagnosisModel },
+      { model: resolveDiagnosisModel() },
     );
     store.proposals.set(result.proposalHash, result.proposal);
     const proposalSeal = await sealProposal(state.caseId, state.seq, turn.traceHash, result.proposalHash);
@@ -489,6 +493,7 @@ export function getTriageService(): TriageService {
   singleton ??= createTriageService({
     modelExtractor: modelExtractorFromEnv(),
     diagnosisModel: diagnosisModelFromEnv(),
+    perRequestModels: true,
     clinicianKey: process.env.UPA_CLINICIAN_KEY?.trim() || null,
   });
   return singleton;

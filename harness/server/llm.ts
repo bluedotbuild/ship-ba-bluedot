@@ -60,6 +60,9 @@ export function hasGatewayAuth(env: Record<string, string | undefined> = process
 
 /** LLM_PROVIDER=claude-cli usa el CLI local (tu suscripción); si no, AI Gateway (clave u OIDC); si no, mock. */
 export function llmProvider(env: Record<string, string | undefined> = process.env): LlmProvider {
+  // Demo archivada (Ship BA 2026): LLM apagado por defecto (solo se reactiva con LLM_DISABLED=0).
+  // Con "none", /harness usa su motor Mock, igual que cuando no hay modelo disponible.
+  if (env.LLM_DISABLED?.trim() !== "0") return "none";
   if (env.LLM_PROVIDER?.trim() === "claude-cli") return "claude-cli";
   return hasGatewayAuth(env) ? "gateway" : "none";
 }

@@ -2,6 +2,8 @@
 
 > Traé tu LLM. Upa Harness pone el protocolo, la urgencia y la firma. Upa Harness: el harness para healthtechs. Tres formas de elegir las preguntas de un triage pediátrico sobre el mismo protocolo, con veto de urgencias determinístico y firma del pediatra. Demo con casos sintéticos: no es consejo médico ni reemplaza la consulta con un profesional.
 
+> **Demo archivada (desde el cierre de Ship BA 2026):** el LLM está desactivado para no consumir créditos del AI Gateway. /harness corre con el motor Mock (simulado) y /api/diagnose responde con el ranking determinístico. Upa Harness aplica tres técnicas en secuencia: (1) Graph, un grafo determinístico que es el protocolo del médico; (2) Jev, que elige la siguiente pregunta por inferencia bayesiana (ganancia de información); (3) cuando ya no quedan preguntas del protocolo, el LLM hace preguntas nuevas hasta que corta y da el diagnóstico.
+
 El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando reciben el caso bien contado; cuando los usa una persona común, menos del 35% ([Bean et al., Oxford · Nature Medicine, 2026 (n=1.298)](https://www.nature.com/articles/s41591-025-04074-y)). Upa Harness: el harness para healthtechs. El LLM sabe medicina; Upa Harness hace que la conversación con el paciente funcione y quede auditada.
 
 ## Variantes (tres formas de elegir las preguntas)
@@ -10,12 +12,17 @@ El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando recib
 - [Jev](https://shipba.bluedot.build/jev): política determinística (jev-policy-v1). En cada turno elige la pregunta del banco con mayor ganancia de información esperada (bits) usando P(respuesta | diagnóstico) y priors por edad; actualiza la posterior bayesiana. Las reglas de urgencia siempre fuerzan "urgente" (Jev puede escalar, nunca bajar). Corta por urgencia, ganancia < 0,1 bits, top ≥ 85 % o tope de 8 preguntas; recién ahí el LLM (Vercel AI Gateway) arma el top 3 de diferenciales con plan. Pantalla dividida familia / médico. Hash de decisión (jevHash) con paridad navegador/servidor.
 - [Harness](https://shipba.bluedot.build/harness): entrega final. Chequeo inicial determinístico de seguridad (aspecto general, trabajo respiratorio, color) que declara emergencia sin consultar al modelo; después un LLM actúa como panel de cinco roles (hipótesis, selector de preguntas, abogado del diablo, carga para el cuidador, checklist) y propone la próxima pregunta en cada turno; un validador revisa cada pregunta y hay reglas de corte y un resumen para el clínico.
 
+## Pipeline conectado · /pipeline
+
+Graph → Jev → LLM en un solo flujo: (1) el protocolo determinístico del médico pregunta y aplica el veto de urgencias por reglas; (2) cuando no le quedan preguntas, Jev elige la siguiente por inferencia bayesiana (ganancia de información); (3) después el LLM hace preguntas nuevas (hasta 3) y da el diagnóstico. Demo archivada: la etapa LLM corre en modo simulado. El veto se revisa en cada turno; todos los turnos van a la misma cadena SHA-256 con la etapa en el turnId; firma HMAC del médico al final (/api/diagnose + /api/sign). API: POST /api/pipeline/run { patientBase, events }.
+
 ## Rutas
 
 - [/](https://shipba.bluedot.build/): índice entregable con las tres variantes y el benchmark.
 - [/graph](https://shipba.bluedot.build/graph): variante Graph.
 - [/jev](https://shipba.bluedot.build/jev): variante Jev.
 - [/harness](https://shipba.bluedot.build/harness): variante Harness.
+- [/pipeline](https://shipba.bluedot.build/pipeline): pipeline conectado Graph → Jev → LLM.
 - [/status](https://shipba.bluedot.build/status): estado del sistema (contrato, protocolo y hash del motor).
 - /demo redirige a /. /triage es la demo original completa (guiada, consulta + grafo, auditoría, replay de 200 casos).
 
@@ -37,39 +44,90 @@ El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando recib
 - Next.js 16 en Vercel, monorepo pnpm: apps/web, packages/triage-core (motor determinístico, reglas de urgencia, info-gain de Jev), packages/contracts, ui-generativa (componentes de UI generativa), harness (variante Harness, Vite).
 - LLM vía Vercel AI Gateway. Sellos HMAC y SHA-256 para auditoría.
 
+## BYOK · traé tu propia key
+
+La demo archivada corre con el LLM del proyecto apagado (modo simulado). Si querés ver el LLM real, en `/triage` y en `/pipeline` hay un campo «🔑 Traé tu propia key»: pegá una key de **Vercel AI Gateway** o de **Anthropic** (empieza con `sk-ant-`).
+
+- La key queda solo en tu navegador (`sessionStorage`; se borra al cerrar la pestaña). Nunca va en la URL ni en el cuerpo del pedido.
+- Viaja en el header `x-upa-llm-key` de cada pedido a `/api` de este sitio. El servidor la usa solo durante ese pedido, **no la guarda ni la escribe en logs** (se oculta de errores y logs) y solo la manda al proveedor elegido (AI Gateway o Anthropic).
+- Sin key: modo simulado. El indicador muestra con ícono y texto el modo: «⚙ Modo simulado (sin key)» o «🔑 LLM real con tu key».
+- Con tu key, `/triage` usa el LLM para extraer datos del relato y ordenar el diagnóstico, y la etapa 3 de `/pipeline` hace preguntas con el LLM. `/harness` y `/ui` siguen en Mock.
+
+Otras protecciones: límite de pedidos por IP en todas las rutas `/api` (120 por minuto por instancia; `API_RATE_LIMIT` y `API_RATE_WINDOW_MS`), descargo médico visible en todas las páginas y licencia MIT (`LICENSE`).
+
 ## Cómo probarlo
 
-Demo con casos sintéticos en https://shipba.bluedot.build. No reemplaza la consulta con un profesional.
+### Probar online
 
-### Graph · preguntas fijas — [/graph](https://shipba.bluedot.build/graph)
+Demo en https://shipba.bluedot.build con casos sintéticos (simulados). No es un dispositivo médico y no reemplaza la consulta con un profesional.
+
+**Pipeline conectado · /pipeline**
+
+1. Abrí /pipeline, elegí «Tos con respiración rápida, 2 años» y tocá «Empezar pipeline» y «Enviar relato».
+2. Etapa 1 · Graph: respondé frecuencia respiratoria 32, tiraje «Sin tiraje» y temperatura 38,2.
+3. Etapa 2 · Jev: respondé las preguntas que elige Jev hasta que corte.
+4. Etapa 3 · LLM: respondé las preguntas nuevas (sin key, en modo simulado). Al final elegí un diagnóstico y firmá.
+
+- Para ver el veto: elegí «Recién nacido · 21 días», o en la etapa LLM respondé «sí, y tuvo convulsiones».
+
+**Graph · preguntas fijas — /graph**
 
 1. Abrí /graph. Ya está cargado el caso «Tos con respiración rápida, 2 años (mismo caso que Harness)». Tocá «Enviar relato».
 2. Respondé: frecuencia respiratoria 32 (escribila y tocá «Enviar»), tiraje «No», temperatura 38,2.
 3. Urgencia: en «Caso» elegí «Bebé 2m fiebre neonatal» y tocá «Enviar relato».
 
-- Qué mirar: Las preguntas son siempre las mismas y en el mismo orden: las fija el árbol del protocolo. El grafo poda ramas con cada respuesta y el veto de urgencia no consulta a ningún modelo.
-- Resultado esperado: En el caso compartido aparece «✓ Triage completo · Listo para diagnóstico y firma». En el neonatal se dispara la urgencia en el primer turno (fiebre en menor de 3 meses) y el caso se cierra.
-
-### Jev · ganancia de información — [/jev](https://shipba.bluedot.build/jev)
+**Jev · ganancia de información — /jev**
 
 1. Abrí /jev, elegí «★ Tos con respiración rápida, 2 años», tocá «Empezar consulta» y después «Enviar consulta» (el relato viene precargado).
 2. Respondé las preguntas de seguridad (32, «No», 38,2) y las que elige Jev.
 3. Tocá «Nuevo caso», repetí el mismo caso y cambiá una respuesta de Jev (por ejemplo, la primera).
 4. Cuando Jev corta, en la vista médico elegí uno de los 3 diagnósticos y tocá «Enviar tratamiento».
 
-- Qué mirar: En «Jev en vivo»: la pregunta elegida (★) con los bits de información que aporta, las que descarta (✂) y el % de cada diagnóstico que sube (▲) o baja (▼) con cada respuesta.
-- Resultado esperado: La siguiente pregunta cambia según lo que respondés. Al cortar ves el top 3 con %, el tratamiento y la firma sellada; del lado de la familia aparece «Pablo te envió el plan». El caso neonatal también dispara la urgencia.
-
-### Harness · el LLM elige — [/harness](https://shipba.bluedot.build/harness)
+**Harness · el LLM elige — /harness**
 
 1. Abrí /harness y elegí la viñeta «Tos con respiración rápida, 2 años».
-2. Elegí el motor y el modo Manual: Panel usa el LLM real y tarda unos 2–3 minutos por caso; Mock es guionado, sin red, y muestra el flujo al instante. Tocá «Empezar caso».
+2. Elegí el motor y el modo Manual: Mock es guionado, sin red, y muestra el flujo al instante. Panel (el LLM real) está desactivado en la demo archivada. Tocá «Empezar caso».
 3. Respondé el chequeo de seguridad y después las preguntas del panel.
 
-- Qué mirar: El chequeo inicial de seguridad no consulta al modelo. Después, a la derecha, qué pensó cada rol del panel en cada turno y cómo evoluciona el diferencial.
-- Resultado esperado: Con Panel, preguntas propuestas por el LLM turno a turno; con Mock, el mismo flujo con un guion fijo. En los dos, al final, un resumen para el clínico.
+### Modo simulado vs. key propia (BYOK)
 
-Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com/bluedotbuild/ship-ba-bluedot · índice para agentes: /llms.txt
+- **Modo simulado (sin key):** es el modo por defecto. El LLM del proyecto está apagado, así que la etapa 3 de /pipeline sigue un guion fijo y /triage usa solo reglas. El indicador dice «⚙ Modo simulado (sin key)».
+- **LLM real con tu key:** en /triage o /pipeline, en «🔑 Traé tu propia key», pegá tu key y tocá «Usar mi key». El indicador pasa a «🔑 LLM real con tu key». «✕ Borrar mi key» vuelve al modo simulado.
+- **Dónde conseguir una key:** Vercel AI Gateway, en https://vercel.com/dashboard → AI Gateway → API Keys; o Anthropic, en https://console.anthropic.com → API Keys (empieza con `sk-ant-`). El consumo se cobra a tu cuenta.
+- **Privacidad:** la key queda solo en tu navegador (sessionStorage, se borra al cerrar la pestaña), viaja en el header `x-upa-llm-key` y el servidor no la guarda ni la escribe en logs. /harness y /ui siguen en Mock aunque pongas una key.
+
+### Correrlo local
+
+Requisitos: Node.js 20 o superior y pnpm 9 (`corepack enable` lo activa).
+
+```bash
+git clone https://github.com/bluedotbuild/ship-ba-bluedot.git
+cd ship-ba-bluedot
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # opcional: completá UPA_AUDIT_SECRET
+pnpm dev        # http://localhost:3000
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Variables de `apps/web/.env.example`:
+
+- `UPA_AUDIT_SECRET`: secreto HMAC de los sellos de auditoría y de la firma. Poné uno propio de 32 caracteres o más. Sin él, `next start` (modo producción) usa un secreto efímero y la firma puede fallar con 409.
+- `LLM_DISABLED`: el LLM del proyecto está apagado por defecto. Solo `LLM_DISABLED=0` lo reactiva con una credencial del servidor (`AI_GATEWAY_API_KEY`). La key propia del visitante funciona igual, sin esta variable.
+- `API_RATE_LIMIT` y `API_RATE_WINDOW_MS`: límite de pedidos por IP en /api (por defecto 120 por minuto).
+
+### Correr los evals
+
+Desde `apps/web`, con `tsx`:
+
+```bash
+cd apps/web
+npx tsx ../../evals/runner/graphjev.ts      # Graph y Jev, 18 casos sintéticos
+npx tsx ../../evals/runner/graphjev-dx.ts   # Graph y Jev, 20 casos sintéticos dx-*
+```
+
+Los 60 casos sintéticos (simulados) están en `evals/runner/cases-synth60.ts` y el runner es `evals/runner/graphjev-synth60.ts`; como vive fuera de `apps/web`, hay que copiarlo junto con `cases-synth60.ts` y `oracle.ts` a una carpeta dentro de `apps/web` para que resuelva las dependencias. Resultados en `evals/results/synth60/`. La variante LLM de los evals necesita una key o el CLI de Claude y no se corrió en el cierre. Detalle en `evals/README.md`.
 
 ## Benchmark
 

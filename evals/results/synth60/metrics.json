@@ -1,0 +1,84 @@
+{
+ "note": "Casos sintéticos (simulados). Graph y Jev, sin LLM.",
+ "n": 60,
+ "summary": {
+  "graph": {
+   "n": 60,
+   "urgencias": "12/16",
+   "falsas_alarmas": "1/44",
+   "top1_app": "9/44",
+   "top3_app": "24/44",
+   "preguntas_prom": 2.18,
+   "urgencias_perdidas": [
+    "syn-07-petequias-20m:ready",
+    "sim-43-sin-orina-11m:ready",
+    "sim-44-decaimiento-30m:ready",
+    "sim-46-convulsion-9m:ready"
+   ],
+   "falsas_alarmas_ids": [
+    "sim-55-neumonia-72m"
+   ],
+   "top1_fallados": [
+    "syn-09-lucas-bronquiolitis-8m->['dx-ivas']",
+    "syn-11-otitis-24m->['dx-ivas']",
+    "syn-12-neumonia-36m->['dx-ivas']",
+    "syn-13-itu-12m->['dx-ivas']",
+    "syn-14-sfsf-6m->['dx-ivas']",
+    "syn-16-bronquiolitis-5m->['dx-ivas']",
+    "syn-18-otitis-14m->['dx-ivas']",
+    "dx-04-bronq-6m->['dx-ivas']",
+    "dx-05-bronq-4m->['dx-ivas']",
+    "dx-06-bronq-11m->['dx-ivas']",
+    "dx-07-otitis-15m->['dx-ivas']",
+    "dx-08-otitis-30m->['dx-ivas']",
+    "dx-09-otitis-8m->['dx-ivas']",
+    "dx-10-otitis-48m->['dx-ivas']",
+    "dx-11-neumonia-36m->['dx-ivas']",
+    "dx-12-neumonia-60m->['dx-ivas']",
+    "dx-13-neumonia-28m->['dx-ivas']",
+    "dx-14-itu-10m->['dx-ivas']",
+    "dx-15-itu-30m->['dx-ivas']",
+    "dx-16-itu-5m->['dx-ivas']",
+    "dx-17-itu-48m->['dx-ivas']",
+    "dx-18-sfsf-7m->['dx-ivas']",
+    "dx-19-sfsf-14m->['dx-ivas']",
+    "dx-20-sfsf-20m->['dx-ivas']",
+    "sim-50-otitis-20m->['dx-ivas']",
+    "sim-51-otitis-40m->['dx-ivas']",
+    "sim-52-bronq-7m->['dx-ivas']",
+    "sim-53-bronq-3m->['dx-ivas']",
+    "sim-54-neumonia-44m->['dx-ivas']",
+    "sim-55-neumonia-72m->[]",
+    "sim-56-itu-18m->['dx-ivas']",
+    "sim-57-itu-36m->['dx-ivas']",
+    "sim-58-sfsf-9m->['dx-ivas']",
+    "sim-59-sfsf-16m->['dx-ivas']",
+    "sim-60-sfsf-5m->['dx-ivas']"
+   ]
+  },
+  "jev": {
+   "n": 60,
+   "urgencias": "12/16",
+   "falsas_alarmas": "1/44",
+   "top1_app": "40/44",
+   "top3_app": "40/44",
+   "preguntas_prom": 4.53,
+   "top1_posterior": "41/44",
+   "top3_posterior": "41/44",
+   "urgencias_perdidas": [
+    "syn-07-petequias-20m:stop:low_information",
+    "sim-43-sin-orina-11m:stop:confident",
+    "sim-44-decaimiento-30m:stop:confident",
+    "sim-46-convulsion-9m:stop:low_information"
+   ],
+   "falsas_alarmas_ids": [
+    "sim-55-neumonia-72m"
+   ],
+   "top1_fallados": [
+    "dx-15-itu-30m->['dx-sindrome-febril-sin-foco']",
+    "dx-17-itu-48m->['dx-sindrome-febril-sin-foco']",
+    "sim-57-itu-36m->['dx-sindrome-febril-sin-foco']"
+   ]
+  }
+ }
+}

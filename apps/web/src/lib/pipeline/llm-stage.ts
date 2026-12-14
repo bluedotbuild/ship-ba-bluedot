@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { currentByok, llmModelFor, redactSecrets, safeErrorMessage } from "@/lib/triage/byok";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { JEV_QUESTION_BANK, jevQuestion, type JevBankAnswer } from "@upa/triage-core";
@@ -15,7 +17,7 @@ export interface LlmQuestion {
 }
 
 export type LlmNext =
-  | { kind: "ask"; question: LlmQuestion; source: "llm" | "mock" }
+  | { kind: "ask"; question: LlmQuestion; source: "llm" | "mock"; note?: string | null }
   | { kind: "stop"; source: "llm" | "mock"; note: string | null };
 
 export interface LlmStageInput {
@@ -30,7 +32,8 @@ export interface LlmStageInput {
 
 /** true si la etapa 3 puede usar el LLM real (hay credencial y el corte no está activo). */
 export function llmStageAvailable(env: Record<string, string | undefined> = process.env): boolean {
-  return hasGatewayAuth(env);
+  // BYOK: la key del visitante habilita el LLM real solo para su pedido, aunque el LLM del proyecto esté apagado.
+  return currentByok() !== null || hasGatewayAuth(env);
 }
 
 /** Mock: preguntas del banco de Jev que todavía no se respondieron, en orden fijo; determinístico y sin red. */
@@ -51,13 +54,16 @@ const cache = new Map<string, LlmNext>();
 
 export async function nextLlmQuestion(input: LlmStageInput): Promise<LlmNext> {
   if (!llmStageAvailable() || input.turnsLeft <= 0) return mockNextLlmQuestion(input);
-  const key = JSON.stringify([input.ageMonths, input.facts, input.bankAnswers, input.transcript, input.asked, input.turnsLeft]);
+  // La caché separa simulado/real y cada key de visitante (huella, nunca la key) para no mezclar respuestas.
+  const byok = currentByok();
+  const who = byok ? "byok:" + createHash("sha256").update(byok.key).digest("hex").slice(0, 16) : "server";
+  const key = JSON.stringify([who, input.ageMonths, input.facts, input.bankAnswers, input.transcript, input.asked, input.turnsLeft]);
   const hit = cache.get(key);
   if (hit) return hit;
   let out: LlmNext;
   try {
     const result = await generateText({
-      model: process.env.TRIAGE_PIPELINE_MODEL || DEFAULT_TRIAGE_MODEL,
+      model: llmModelFor(process.env.TRIAGE_PIPELINE_MODEL || DEFAULT_TRIAGE_MODEL),
       system:
         "Sos el asistente de un pediatra en la última etapa de un interrogatorio. El protocolo y Jev ya preguntaron lo suyo. " +
         "Decidí si hace falta UNA pregunta nueva y breve para el padre o la madre (action=ask y question), o si ya alcanza para proponer el diagnóstico (action=stop). " +

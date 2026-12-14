@@ -1,4 +1,6 @@
 "use client";
+import { ByokField } from "@/components/byok/ByokField";
+import { getByokKey, onByokChange } from "@/components/byok/byok-client";
 
 import { useEffect, useMemo, useState } from "react";
 import { jevQuestion, URGENT_GUIDANCE, type BankQuestion, type JevAnswer } from "@upa/triage-core";
@@ -116,6 +118,12 @@ function LlmAnswer({ text, busy, onAnswer }: { text: string; busy: boolean; onAn
 export function PipelineDemo() {
   const [caseId, setCaseId] = useState<string>(CASES[0]?.id ?? "tos2a");
   const [run, setRun] = useState<Run | null>(null);
+  const [byok, setByok] = useState(false);
+  useEffect(() => {
+    const sync = () => setByok(!!getByokKey());
+    sync();
+    return onByokChange(sync);
+  }, []);
   const [events, setEvents] = useState<PipelineEvent[]>([]);
   const [base, setBase] = useState<PatientBaseInput | null>(null);
   const [relato, setRelato] = useState("");
@@ -206,12 +214,18 @@ export function PipelineDemo() {
         </p>
       </header>
 
+      <ByokField />
+
       <StageBar run={run} />
 
       {run && (
         <p role="status" className="w-fit rounded-full border-2 border-slate-600 bg-white px-3 py-1 text-sm font-semibold text-slate-900">
-          {llmSimulated ? "⚙ Etapa LLM: modo simulado (LLM desactivado)" : "🤖 Etapa LLM: LLM real"}
+          {llmSimulated ? "⚙ Etapa LLM: modo simulado (sin key)" : byok ? "🔑 Etapa LLM: LLM real con tu key" : "🤖 Etapa LLM: LLM real"}
         </p>
+      )}
+
+      {run && run.notes.length > 0 && (
+        <p role="status" className="rounded-lg border-2 border-slate-600 bg-slate-50 p-2 text-sm font-semibold text-slate-900">⚙ {run.notes.join(" ")}</p>
       )}
 
       {error && <p role="alert" className="rounded-lg border-2 border-orange-700 bg-orange-50 p-2 text-sm font-semibold text-orange-950">⚠ {error}</p>}

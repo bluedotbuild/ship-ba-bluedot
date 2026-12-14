@@ -44,9 +44,22 @@ Graph → Jev → LLM en un solo flujo: (1) el protocolo determinístico del mé
 - Next.js 16 en Vercel, monorepo pnpm: apps/web, packages/triage-core (motor determinístico, reglas de urgencia, info-gain de Jev), packages/contracts, ui-generativa (componentes de UI generativa), harness (variante Harness, Vite).
 - LLM vía Vercel AI Gateway. Sellos HMAC y SHA-256 para auditoría.
 
+## BYOK · traé tu propia key
+
+La demo archivada corre con el LLM del proyecto apagado (modo simulado). Si querés ver el LLM real, en `/triage` y en `/pipeline` hay un campo «🔑 Traé tu propia key»: pegá una key de **Vercel AI Gateway** o de **Anthropic** (empieza con `sk-ant-`).
+
+- La key queda solo en tu navegador (`sessionStorage`; se borra al cerrar la pestaña). Nunca va en la URL ni en el cuerpo del pedido.
+- Viaja en el header `x-upa-llm-key` de cada pedido a `/api` de este sitio. El servidor la usa solo durante ese pedido, **no la guarda ni la escribe en logs** (se oculta de errores y logs) y solo la manda al proveedor elegido (AI Gateway o Anthropic).
+- Sin key: modo simulado. El indicador muestra con ícono y texto el modo: «⚙ Modo simulado (sin key)» o «🔑 LLM real con tu key».
+- Con tu key, `/triage` usa el LLM para extraer datos del relato y ordenar el diagnóstico, y la etapa 3 de `/pipeline` hace preguntas con el LLM. `/harness` y `/ui` siguen en Mock.
+
+Otras protecciones: límite de pedidos por IP en todas las rutas `/api` (120 por minuto por instancia; `API_RATE_LIMIT` y `API_RATE_WINDOW_MS`), descargo médico visible en todas las páginas y licencia MIT (`LICENSE`).
+
 ## Cómo probarlo
 
-Demo con casos sintéticos en https://shipba.bluedot.build. No reemplaza la consulta con un profesional.
+Demo con casos sintéticos en https://shipba.bluedot.build. No es un dispositivo médico y no reemplaza la consulta con un profesional.
+
+- BYOK: en /triage y /pipeline podés pegar tu propia key de AI Gateway o Anthropic para usar el LLM real. Sin key, modo simulado.
 
 ### Graph · preguntas fijas — [/graph](https://shipba.bluedot.build/graph)
 

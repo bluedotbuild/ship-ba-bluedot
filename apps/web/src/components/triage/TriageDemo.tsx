@@ -1,4 +1,5 @@
 "use client";
+import { ByokField } from "@/components/byok/ByokField";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuditTab } from "./AuditTab";
@@ -157,6 +158,7 @@ export default function TriageDemo({ initialTab = "guiada" }: { initialTab?: Tab
             {demo.script}
           </p>
         )}
+        <ByokField />
         <nav aria-label="Vistas" className="flex flex-wrap gap-1" role="tablist">
           {TABS.map((t) => (
             <button

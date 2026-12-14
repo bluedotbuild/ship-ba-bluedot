@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { ArchiveBanner } from "@/components/ArchiveBanner";
+import { ArchiveBanner, MedicalDisclaimer } from "@/components/ArchiveBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="es-AR">
       <body className="min-h-screen antialiased">
         <ArchiveBanner />
+        <MedicalDisclaimer />
         {children}
       </body>
     </html>

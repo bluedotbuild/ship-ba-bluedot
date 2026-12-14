@@ -118,6 +118,7 @@ interface Cursor {
   llmAsked: string[];
   llmTranscript: { question: string; answer: string }[];
   notes: string[];
+  llmFellBack: boolean;
   observedMs: number;
 }
 
@@ -207,6 +208,8 @@ async function decide(c: Cursor): Promise<{ stage: PipelineStage; status: Pipeli
       turnsLeft: LLM_MAX_TURNS - c.llmTurns,
       posterior: jev.posterior.map((p) => ({ id: p.id, label: p.label, probability: p.probability })),
     });
+    if (next.note && !c.notes.includes(next.note)) c.notes.push(next.note);
+    if (llmStageAvailable() && next.source === "mock") c.llmFellBack = true;
     if (next.kind === "ask") {
       return {
         stage: "llm",
@@ -238,6 +241,7 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
     bank: [],
     llmTurns: 0,
     llmDone: false,
+    llmFellBack: false,
     llmAsked: [],
     llmTranscript: [],
     notes: [],
@@ -335,7 +339,8 @@ export async function runPipeline(patientBase: PatientBaseInput, events: readonl
     stage: current.stage,
     status: current.status,
     question: current.question,
-    llmMode: llmStageAvailable() ? "llm" : "mock",
+    // "llm" solo si la etapa 3 efectivamente usó el LLM: con una key inválida cae al guion simulado y se informa así.
+    llmMode: llmStageAvailable() && !c.llmFellBack ? "llm" : "mock",
     llmTurns: c.llmTurns,
     llmMaxTurns: LLM_MAX_TURNS,
     evaluation: {

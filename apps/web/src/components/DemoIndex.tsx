@@ -719,6 +719,9 @@ export async function DemoIndex() {
           <p className="mt-2 text-sm text-ink-soft">
             <span aria-hidden="true">⚠ </span>Para ver el veto: elegí «Recién nacido · 21 días», o en la etapa LLM respondé «sí, y tuvo convulsiones».
           </p>
+          <p className="mt-2 text-sm text-ink">
+            <span aria-hidden="true">🔑 </span>BYOK: sin key, la etapa LLM corre en modo simulado. Si pegás tu propia key de AI Gateway o Anthropic en «Traé tu propia key», la etapa LLM usa el LLM real con tu key. La key queda solo en tu navegador y el servidor no la guarda.
+          </p>
           <p className="mt-2">
             <a className="btn btn-ghost" href="/pipeline">Abrir /pipeline <span aria-hidden="true">→</span></a>
           </p>

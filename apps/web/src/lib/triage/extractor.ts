@@ -1,3 +1,4 @@
+import { currentByok, llmModelFor, redactSecrets, safeErrorMessage } from "@/lib/triage/byok";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { FactSlotIdSchema, slotValueIssue, type FactSlotId, type SlotObservation } from "@upa/contracts";
@@ -354,7 +355,7 @@ export function hasGatewayAuth(env: Record<string, string | undefined> = process
 export function gatewayModelExtractor(modelId = process.env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL): ModelExtractor {
   return async (text, ctx) => {
     const result = await generateText({
-      model: modelId,
+      model: llmModelFor(modelId),
       system: MODEL_SYSTEM,
       prompt: "Edad del paciente: " + (ctx.ageMonths ?? "desconocida") + " meses.\nMensaje del padre:\n<<<" + text + ">>>",
       output: Output.object({ schema: ModelFactsSchema }),
@@ -368,6 +369,14 @@ export function gatewayModelExtractor(modelId = process.env.TRIAGE_EXTRACTOR_MOD
 /** Modelo activo solo si hay credencial de AI Gateway; si no, null (100 % determinístico). */
 export function modelExtractorFromEnv(env: Record<string, string | undefined> = process.env): ModelExtractor | null {
   return hasGatewayAuth(env) ? gatewayModelExtractor(env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL) : null;
+}
+
+/**
+ * Extractor por pedido: si el visitante mandó su key (BYOK), usa esa key aunque el LLM del proyecto esté apagado.
+ * Si no, lo que diga el entorno (en la demo archivada, null).
+ */
+export function modelExtractorForRequest(env: Record<string, string | undefined> = process.env): ModelExtractor | null {
+  return currentByok() ? gatewayModelExtractor(env.TRIAGE_EXTRACTOR_MODEL || DEFAULT_TRIAGE_MODEL) : modelExtractorFromEnv(env);
 }
 
 const DEFAULT_MODEL_TIMEOUT_MS = 6000;
@@ -456,7 +465,7 @@ export async function extractFacts(input: TurnInputRequest, ctx: ExtractionConte
       ruleFacts,
       modelFacts: [],
       rejectedModelFacts: 0,
-      modelError: e instanceof Error ? e.message.slice(0, 200) : "error del modelo",
+      modelError: e instanceof Error ? redactSecrets(e.message).slice(0, 200) : "error del modelo",
       tapMeasurement: null,
     };
   }

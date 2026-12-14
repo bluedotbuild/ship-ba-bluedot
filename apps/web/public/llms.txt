@@ -12,12 +12,17 @@ El problema: los LLMs aciertan el 95% de los diagnósticos médicos cuando recib
 - [Jev](https://shipba.bluedot.build/jev): política determinística (jev-policy-v1). En cada turno elige la pregunta del banco con mayor ganancia de información esperada (bits) usando P(respuesta | diagnóstico) y priors por edad; actualiza la posterior bayesiana. Las reglas de urgencia siempre fuerzan "urgente" (Jev puede escalar, nunca bajar). Corta por urgencia, ganancia < 0,1 bits, top ≥ 85 % o tope de 8 preguntas; recién ahí el LLM (Vercel AI Gateway) arma el top 3 de diferenciales con plan. Pantalla dividida familia / médico. Hash de decisión (jevHash) con paridad navegador/servidor.
 - [Harness](https://shipba.bluedot.build/harness): entrega final. Chequeo inicial determinístico de seguridad (aspecto general, trabajo respiratorio, color) que declara emergencia sin consultar al modelo; después un LLM actúa como panel de cinco roles (hipótesis, selector de preguntas, abogado del diablo, carga para el cuidador, checklist) y propone la próxima pregunta en cada turno; un validador revisa cada pregunta y hay reglas de corte y un resumen para el clínico.
 
+## Pipeline conectado · /pipeline
+
+Graph → Jev → LLM en un solo flujo: (1) el protocolo determinístico del médico pregunta y aplica el veto de urgencias por reglas; (2) cuando no le quedan preguntas, Jev elige la siguiente por inferencia bayesiana (ganancia de información); (3) después el LLM hace preguntas nuevas (hasta 3) y da el diagnóstico. Demo archivada: la etapa LLM corre en modo simulado. El veto se revisa en cada turno; todos los turnos van a la misma cadena SHA-256 con la etapa en el turnId; firma HMAC del médico al final (/api/diagnose + /api/sign). API: POST /api/pipeline/run { patientBase, events }.
+
 ## Rutas
 
 - [/](https://shipba.bluedot.build/): índice entregable con las tres variantes y el benchmark.
 - [/graph](https://shipba.bluedot.build/graph): variante Graph.
 - [/jev](https://shipba.bluedot.build/jev): variante Jev.
 - [/harness](https://shipba.bluedot.build/harness): variante Harness.
+- [/pipeline](https://shipba.bluedot.build/pipeline): pipeline conectado Graph → Jev → LLM.
 - [/status](https://shipba.bluedot.build/status): estado del sistema (contrato, protocolo y hash del motor).
 - /demo redirige a /. /triage es la demo original completa (guiada, consulta + grafo, auditoría, replay de 200 casos).
 

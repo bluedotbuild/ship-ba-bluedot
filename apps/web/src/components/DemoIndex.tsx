@@ -609,6 +609,29 @@ export async function DemoIndex() {
           </a>
         </p>
       </section>
+      <section
+        id="pipeline"
+        aria-labelledby="pipeline-title"
+        className="card flex flex-col gap-3 border-2 border-brand p-5"
+      >
+        <p className="eyebrow">Pipeline conectado</p>
+        <h2 id="pipeline-title" className="font-display text-2xl text-ink">
+          <span aria-hidden="true">🌳 </span>Graph →{" "}
+          <span aria-hidden="true">🧠 </span>Jev → <span aria-hidden="true">💬 </span>LLM,
+          en un solo flujo
+        </h2>
+        <p className="max-w-3xl text-ink-soft">
+          Las tres técnicas conectadas como en el pitch: primero pregunta el
+          protocolo, después Jev, y al final el LLM hace preguntas nuevas y da el
+          diagnóstico. El veto de urgencias se revisa en cada turno y todo queda
+          en la misma cadena de auditoría, con la etapa que preguntó cada cosa.
+        </p>
+        <p>
+          <Link href="/pipeline" className="btn btn-primary">
+            Probar el pipeline <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+      </section>
       <ul
         className="grid gap-4 lg:grid-cols-3"
         aria-label="Tres técnicas en secuencia"
@@ -683,6 +706,23 @@ export async function DemoIndex() {
         <h2 id="como-probarlo-title" className="font-display text-2xl text-ink">
           Cómo probarlo
         </h2>
+        <div className="rounded-xl border-2 border-brand bg-brand-tint p-4">
+          <h3 className="font-display text-xl text-ink">
+            <span aria-hidden="true">🔗 </span>Pipeline conectado · /pipeline
+          </h3>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-sm text-ink">
+            <li>Abrí /pipeline, elegí «Tos con respiración rápida, 2 años» y tocá «Empezar pipeline» y «Enviar relato».</li>
+            <li>Etapa 1 · Graph: respondé frecuencia respiratoria 32, tiraje «Sin tiraje» y temperatura 38,2.</li>
+            <li>Etapa 2 · Jev: respondé las preguntas que elige Jev hasta que corte.</li>
+            <li>Etapa 3 · LLM: respondé las preguntas nuevas (en la demo archivada, modo simulado). Al final elegí un diagnóstico y firmá.</li>
+          </ol>
+          <p className="mt-2 text-sm text-ink-soft">
+            <span aria-hidden="true">⚠ </span>Para ver el veto: elegí «Recién nacido · 21 días», o en la etapa LLM respondé «sí, y tuvo convulsiones».
+          </p>
+          <p className="mt-2">
+            <a className="btn btn-ghost" href="/pipeline">Abrir /pipeline <span aria-hidden="true">→</span></a>
+          </p>
+        </div>
         <HowToTabs
           juries={
             <div className="grid gap-4 lg:grid-cols-3">

@@ -38,6 +38,20 @@ Extra: `/api/health` devuelve JSON con `"ok": true`. Código: https://github.com
 
 Guía para agentes: [AGENTS.md](AGENTS.md) · índice en https://shipba.bluedot.build/llms.txt
 
+## Pipeline conectado · [/pipeline](https://shipba.bluedot.build/pipeline)
+
+Las tres técnicas del pitch, conectadas en un solo flujo (como se presentó en Ship BA 2026):
+
+1. **Graph**: el protocolo determinístico del médico hace sus preguntas y aplica el veto de urgencias por reglas.
+2. **Jev**: cuando al protocolo no le quedan preguntas, elige la siguiente por inferencia bayesiana (ganancia de información) hasta que la ganancia baja del umbral o se alcanza la confianza objetivo.
+3. **LLM**: recién ahí hace preguntas nuevas (hasta 3) y da el diagnóstico. En la demo archivada el LLM está desactivado, así que esta etapa corre en **modo simulado** (determinístico, sin red) y la pantalla lo dice.
+
+Invariantes: el veto de urgencias se revisa en cada turno de cualquier etapa y ninguna etapa lo puede anular; todos los turnos van a la misma cadena SHA-256 y el identificador de cada turno dice qué etapa lo preguntó (`p06-jev-…`); al final, el médico firma con el mismo HMAC de /jev y /triage (`/api/diagnose` + `/api/sign`).
+
+Cómo probarlo: abrí `/pipeline`, elegí un caso simulado, tocá «Empezar pipeline» y «Enviar relato». Respondé frecuencia respiratoria 32, tiraje «Sin tiraje» y temperatura 38,2; seguí con las preguntas de Jev y las del LLM. Al final elegí un diagnóstico y firmá. Para ver el veto, elegí «Recién nacido · 21 días», o en la etapa LLM respondé «sí, y tuvo convulsiones».
+
+Código: `apps/web/src/lib/pipeline/` (servidor y etapa LLM), `apps/web/src/app/api/pipeline/run`, `apps/web/src/components/pipeline/PipelineDemo.tsx`. Las preguntas de Jev se pintan con la UI generativa de Fede (`@upa/ui-generativa`, `SpecView`), igual que en /jev. No se tocó la lógica de `harness/`.
+
 ## Estructura
 
 - `apps/web` — Next.js (App Router) para Vercel, Root Directory `apps/web` (dominio futuro `upa.bluedot.build`)
